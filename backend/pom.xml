@@ -28,7 +28,9 @@
 	</scm>
 	<properties>
 		<java.version>17</java.version>
+		<hibernate.version>6.6.13.Final</hibernate.version> <!-- Ensure you use the latest version of Hibernate 6 -->
 	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -50,6 +52,7 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+
 		<!-- SQLite JDBC Driver -->
 		<dependency>
 			<groupId>org.xerial</groupId>
@@ -57,15 +60,21 @@
 			<version>3.36.0.3</version>
 		</dependency>
 
+		<!-- Hibernate Core -->
 		<dependency>
-			<groupId>org.hibernate</groupId>
+			<groupId>org.hibernate.orm</groupId>
 			<artifactId>hibernate-core</artifactId>
-			<version>6.0.0.Final</version>  <!-- Or the latest stable version -->
+			<version>${hibernate.version}</version>
 		</dependency>
 
-
-
+		<!-- Hibernate Community Dialects for SQLite -->
+		<dependency>
+			<groupId>org.hibernate.orm</groupId>
+			<artifactId>hibernate-community-dialects</artifactId>
+			<version>${hibernate.version}</version>
+		</dependency>
 	</dependencies>
+
 
 	<build>
 		<plugins>
@@ -73,7 +82,21 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-resources-plugin</artifactId>
+				<version>3.2.0</version>
+			</plugin>
+
+			<!-- Example of maven-jar-plugin -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<version>3.2.0</version> <!-- Or any stable version -->
+			</plugin>
 		</plugins>
+
 	</build>
 
 </project>
