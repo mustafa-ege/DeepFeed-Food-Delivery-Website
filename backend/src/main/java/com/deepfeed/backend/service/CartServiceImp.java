@@ -21,6 +21,7 @@ public class CartServiceImpl implements CartService {
     private final CustomerRepository customerRepository;
     private final MenuItemRepository menuItemRepository;
 
+    // Makes sure a customer always has a cart.
     @Override
     public Cart getOrCreateCart(Long customerId) {
         Customer customer = customerRepository.findById(customerId)
