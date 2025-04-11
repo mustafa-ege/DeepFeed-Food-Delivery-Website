@@ -8,8 +8,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class UserService {
 
+    private final UserRepository userRepository;
+
     @Autowired
-    private UserRepository userRepository;
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     // Method to add a default user to the database
     public User addDefaultUser() {
@@ -17,16 +21,25 @@ public class UserService {
         User user = new User();
         user.setName("Default DeepFeed User");
 
-        // Save the user to the database
+        // Save the user to the database and return the saved user
+        return userRepository.save(user);
+    }
+
+    // TODO, since email is already a column is this check relevant?
+
+    public User createUser(User user) {
+        // Check if email already exists
+        if (userRepository.findByEmail(user.getEmail()) != null) {
+            throw new IllegalStateException("Email already in use");
+        }
         return userRepository.save(user);
     }
 
     // Method to get a user by ID from the database
-    public User getUserById(Long userId) {
-        return userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
-    }
-
-    public User createUser(User user) {
-        return userRepository.save(user);
+    public User getUserById(Long id) {
+        return userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found"));
     }
 }
+
+
+
