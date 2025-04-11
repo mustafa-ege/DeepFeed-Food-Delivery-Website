@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Column;
 
 @Entity
 public class User {
@@ -13,6 +14,9 @@ public class User {
     private Long id;
 
     private String name;
+    
+    @Column(unique = true)
+    private String email;
 
     // Getters and Setters
     public Long getId() {
@@ -29,5 +33,13 @@ public class User {
 
     public void setName(String name) {
         this.name = name;
+    }
+    
+    public String getEmail() {
+        return email;
+    }
+    
+    public void setEmail(String email) {
+        this.email = email;
     }
 }

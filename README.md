@@ -1,93 +1,127 @@
-# DeepFeed
+# DeepFeed Restaurant and Menu API
 
+This document provides information about the available API endpoints and sample request bodies for testing with Postman.
 
+## Restaurant Endpoints
 
-## Getting started
+### Create a new restaurant
+**POST** `http://localhost:8080/api/restaurants`
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+**Request Body:**
+```json
+{
+  "name": "Delicious Restaurant",
+  "address": "123 Main Street, City",
+  "contactInfo": "contact@restaurant.com",
+  "description": "A fantastic dining experience",
+  "addressId": 1,
+  "phoneNumber": "555-123-4567",
+  "cuisineType": "Italian",
+  "deliveryRange": 10,
+  "businessHours": "Mon-Fri 9AM-9PM, Sat-Sun 10AM-10PM",
+  "status": "OPEN",
+  "userId": 1
+}
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/bbm384-25/deepfeed.git
-git branch -M main
-git push -uf origin main
+
+### Get all restaurants
+**GET** `http://localhost:8080/api/restaurants`
+
+### Get restaurant by ID
+**GET** `http://localhost:8080/api/restaurants/{id}`
+
+### Update a restaurant
+**PUT** `http://localhost:8080/api/restaurants/{id}`
+
+**Request Body:**
+```json
+{
+  "name": "Updated Restaurant Name",
+  "address": "456 New Address, City",
+  "contactInfo": "new-contact@restaurant.com",
+  "description": "Updated restaurant description",
+  "addressId": 1,
+  "phoneNumber": "555-987-6543",
+  "cuisineType": "Mexican",
+  "deliveryRange": 15,
+  "businessHours": "Mon-Sun 8AM-10PM",
+  "status": "OPEN",
+  "userId": 1
+}
 ```
 
-## Integrate with your tools
+### Delete a restaurant
+**DELETE** `http://localhost:8080/api/restaurants/{id}`
 
-- [ ] [Set up project integrations](https://gitlab.com/bbm384-25/deepfeed/-/settings/integrations)
+### Add a default restaurant (for testing)
+**POST** `http://localhost:8080/api/restaurants/default`
 
-## Collaborate with your team
+## Menu Item Endpoints
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+### Get all menu items
+**GET** `http://localhost:8080/api/menu-items`
 
-## Test and Deploy
+### Get menu item by ID
+**GET** `http://localhost:8080/api/menu-items/{id}`
 
-Use the built-in continuous integration in GitLab.
+### Get menu items for a restaurant
+**GET** `http://localhost:8080/api/menu-items/restaurant/{restaurantId}`
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Restaurant Menu Item Endpoints
 
-***
+### Add a new menu item to a restaurant
+**POST** `http://localhost:8080/api/restaurants/{restaurantId}/menu-items`
 
-# Editing this README
+**Request Body:**
+```json
+{
+  "name": "Margherita Pizza",
+  "description": "Classic pizza with tomato sauce, mozzarella, and basil",
+  "price": 12.99,
+  "calories": 850,
+  "allergens": "Gluten, Dairy",
+  "category": "Pizza",
+  "isAvailable": true,
+  "imageUrl": "https://example.com/images/pizza.jpg",
+  "userId": 1
+}
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### Get all menu items for a restaurant
+**GET** `http://localhost:8080/api/restaurants/{restaurantId}/menu-items`
 
-## Suggestions for a good README
+### Get available menu items for a restaurant
+**GET** `http://localhost:8080/api/restaurants/{restaurantId}/menu-items/available`
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Get a specific menu item from a restaurant
+**GET** `http://localhost:8080/api/restaurants/{restaurantId}/menu-items/{itemId}`
 
-## Name
-Choose a self-explaining name for your project.
+### Update a menu item for a restaurant
+**PUT** `http://localhost:8080/api/restaurants/{restaurantId}/menu-items/{itemId}`
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**Request Body:**
+```json
+{
+  "name": "Updated Pizza Name",
+  "description": "New description for this delicious pizza",
+  "price": 14.99,
+  "calories": 900,
+  "allergens": "Gluten, Dairy, Eggs",
+  "category": "Specialty Pizza",
+  "isAvailable": true,
+  "imageUrl": "https://example.com/images/updated-pizza.jpg",
+  "userId": 1
+}
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Delete a menu item from a restaurant
+**DELETE** `http://localhost:8080/api/restaurants/{restaurantId}/menu-items/{itemId}`
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Add a default menu item for testing
+**POST** `http://localhost:8080/api/restaurants/{restaurantId}/menu-items/default`
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Notes for Testing
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+1. Replace `{id}`, `{restaurantId}`, and `{itemId}` with actual numeric values
+2. For POST and PUT requests, set the Content-Type header to "application/json"
+3. Make sure your Spring Boot application is running on port 8080
