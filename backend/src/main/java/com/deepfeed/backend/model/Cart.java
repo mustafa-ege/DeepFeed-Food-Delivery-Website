@@ -13,6 +13,7 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Table(name = "carts") // for Order class
 public class Cart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

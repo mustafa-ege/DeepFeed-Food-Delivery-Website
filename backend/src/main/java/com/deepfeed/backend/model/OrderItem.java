@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Table(name = "order_items") // for Order class
 public class OrderItem {
 
     @EmbeddedId
