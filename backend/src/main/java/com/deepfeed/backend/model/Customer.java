@@ -1,27 +1,24 @@
 package com.deepfeed.backend.model;
 
 import jakarta.persistence.*;
-
-import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Customer {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;  // Primary key for Customer
+    private Long customerId;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)  // Foreign key to User (inherits from User)
-    private User user;  // Link to User entity
+    @OneToOne
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
 
-    @OneToMany(mappedBy = "customer")
-    private List<Order> orders;  // List of orders placed by the customer
-
-    @OneToOne(mappedBy = "customer", cascade = CascadeType.ALL)  // One active cart for the customer
-    private Cart cart;  // The active cart of the customer
-
-    private String address;  // Customer's address
-    private String phoneNumber;  // Customer's phone number
-
-    // Getters and Setters
+    // TODO, address can be an entity
+    private String defaultAddress;
 }
