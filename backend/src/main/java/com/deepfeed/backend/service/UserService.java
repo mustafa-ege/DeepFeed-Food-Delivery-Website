@@ -22,7 +22,11 @@ public class UserService {
     }
 
     // Method to get a user by ID from the database
-    public User getUserById(Long id) {
-        return userRepository.findById(id).orElse(null); // Return null if user is not found
+    public User getUserById(Long userId) {
+        return userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    public User createUser(User user) {
+        return userRepository.save(user);
     }
 }
