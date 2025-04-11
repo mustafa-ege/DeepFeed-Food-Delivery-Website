@@ -1,11 +1,14 @@
 package com.deepfeed.backend.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Column;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "menu_items")
 @Entity
 public class MenuItem {
 
@@ -43,7 +46,7 @@ public class MenuItem {
     @Column(nullable = false)
     private Long userId;
 
-    // Getters and Setters
+    /*// Getters and Setters
     public Long getId() {
         return id;
     }
@@ -154,5 +157,5 @@ public class MenuItem {
 
     public void setUserId(Long userId) {
         this.userId = userId;
-    }
+    }*/
 }
