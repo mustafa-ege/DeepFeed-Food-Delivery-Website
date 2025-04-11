@@ -5,6 +5,7 @@ import com.deepfeed.backend.repository.CourierRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,7 +23,7 @@ public class CourierService {
     public Courier addCourier(Courier courier) {
         return courierRepository.save(courier);
     }
-    public List<Courier> getAllCouriers(Long id) {
+    public List<Courier> getAllCouriers() {
         return courierRepository.findAll();
     }
     public Optional<Courier> getCourierById(Long id) {
@@ -41,6 +42,25 @@ public class CourierService {
             return courierRepository.save(courier);
         }
         return null; // Or throw an exception if courier not found
+    }
+
+    // Create a default courier (for testing)
+    public Courier addDefaultCourier() {
+        Courier courier = new Courier();
+
+        // Set mandatory fields
+        courier.setVehicleDetails("Default vehicle details");
+        courier.setAverageRating(4.5); // Default rating
+        courier.setCurrentLocation("Not set"); // Default location
+
+//        courier.setAvailabilityStatus(Courier.AvailabilityStatus.AVAILABLE);
+//
+//        // Set timestamps
+//        LocalDateTime now = new java.sql.Timestamp(System.currentTimeMillis());
+//        courier.setCreatedAt(now);
+
+        // Save the courier to the repository
+        return courierRepository.save(courier);
     }
 
 
