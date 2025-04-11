@@ -1,6 +1,7 @@
 package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -32,4 +33,13 @@ public class OrderController {
     public ResponseEntity<Order> getOrderById(@PathVariable Long orderId) {
         return ResponseEntity.ok(orderService.getOrderById(orderId));
     }
+
+    @PatchMapping("/{orderId}/status")
+    public ResponseEntity<Order> updateStatus(
+            @PathVariable Long orderId,
+            @RequestParam OrderStatus newStatus
+    ) {
+        return ResponseEntity.ok(orderService.updateOrderStatus(orderId, newStatus));
+    }
+
 }

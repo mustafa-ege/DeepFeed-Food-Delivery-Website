@@ -28,5 +28,5 @@ public class OrderItem {
     private int quantity;
 
     private Double priceAtOrder;
-    private String specialInstructions;
+    private String address;
 }

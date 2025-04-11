@@ -26,7 +26,6 @@ public class UserService {
     }
 
     // TODO, since email is already a column is this check relevant?
-
     public User createUser(User user) {
         // Check if email already exists
         if (userRepository.findByEmail(user.getEmail()) != null) {

@@ -1,6 +1,4 @@
 package com.deepfeed.backend.service;
-
-
 import com.deepfeed.backend.model.*;
 import com.deepfeed.backend.model.embeddable.OrderItemId;
 import com.deepfeed.backend.model.enums.OrderStatus;
@@ -106,4 +104,24 @@ public class OrderServiceImpl implements OrderService {
         return orderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Order not found"));
     }
+
+    @Override
+    public Order updateOrderStatus(Long orderId, OrderStatus newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+
+        order.setOrderStatus(newStatus);
+
+        // Set timestamps optionally
+        if (newStatus == OrderStatus.CONFIRMED) {
+            order.setAcceptedAt(Timestamp.from(Instant.now()));
+        } else if (newStatus == OrderStatus.PICKED_UP) {
+            order.setPickedUpAt(Timestamp.from(Instant.now()));
+        } else if (newStatus == OrderStatus.DELIVERED) {
+            order.setDeliveredAt(Timestamp.from(Instant.now()));
+        }
+
+        return orderRepository.save(order);
+    }
+
 }
