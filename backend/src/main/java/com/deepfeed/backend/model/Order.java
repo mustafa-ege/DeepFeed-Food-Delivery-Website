@@ -1,31 +1,58 @@
 package com.deepfeed.backend.model;
 
+import com.deepfeed.backend.model.enums.OrderStatus;
+import com.deepfeed.backend.model.enums.PaymentStatus;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Order {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;  // Primary key for Order
+    private Long orderId;
 
     @ManyToOne
-    @JoinColumn(name = "customer_id", nullable = false)  // Foreign key to Customer
-    private Customer customer;  // The customer who placed the order
+    @JoinColumn(name = "customer_id", nullable = false)
+    private Customer customer;
 
-    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)  // One-to-many relationship with OrderItems
-    private List<OrderItem> orderItems = new ArrayList<>();  // Items in the order
+    @ManyToOne
+    @JoinColumn(name = "restaurant_id", nullable = false)
+    private Restaurant restaurant;
 
-    private double totalAmount;  // Total price of the order
-
-    private Timestamp orderDate;  // Time when the order was placed
+    @ManyToOne
+    @JoinColumn(name = "courier_id")
+    private Courier courier;
 
     @Enumerated(EnumType.STRING)
-    private OrderStatus orderStatus = OrderStatus.PENDING;  // Order status (PENDING, COMPLETED, etc.)
+    private OrderStatus orderStatus;
 
-    // Getters and Setters
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus paymentStatus;
+
+    private String specialInstructions;
+
+    private BigDecimal totalAmount;
+    private Integer totalCalories;
+
+    private Timestamp placedAt;
+    private Timestamp acceptedAt;
+    private Timestamp pickedUpAt;
+    private Timestamp deliveredAt;
+
+    @Column(nullable = false, length = 500)
+    private String deliveryAddress;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderItem> orderItems = new ArrayList<>();
 }
-

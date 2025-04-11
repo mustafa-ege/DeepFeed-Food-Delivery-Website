@@ -3,7 +3,6 @@ package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
 import com.deepfeed.backend.model.embeddable.CartItemId;
 import com.deepfeed.backend.repository.*;
-import com.deepfeed.backend.service.CartService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

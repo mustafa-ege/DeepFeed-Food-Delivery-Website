@@ -1,19 +1,32 @@
 package com.deepfeed.backend.model;
 
+import com.deepfeed.backend.model.embeddable.OrderItemId;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class OrderItem {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;  // Primary key for OrderItem
 
+    @EmbeddedId
+    private OrderItemId id;
+
+    @MapsId("orderId")
     @ManyToOne
-    @JoinColumn(name = "menu_item_id", nullable = false)  // Foreign key to MenuItem
-    private MenuItem menuItem;  // The menu item in the order
+    @JoinColumn(name = "order_id", nullable = false)
+    private Order order;
 
-    private int quantity;  // Quantity of the item in the order
-    private double priceAtOrder;  // Price of the item at the time the order was placed
+    @MapsId("menuItemId")
+    @ManyToOne
+    @JoinColumn(name = "menu_item_id", nullable = false)
+    private MenuItem menuItem;
 
-    // Getters and Setters
+    private int quantity;
+
+    private Double priceAtOrder;
+    private String specialInstructions;
 }

@@ -1,5 +1,6 @@
 package com.deepfeed.backend.model;
 
+import com.deepfeed.backend.model.enums.UserRole;
 import jakarta.persistence.*;
 
 import jakarta.validation.constraints.Email;
