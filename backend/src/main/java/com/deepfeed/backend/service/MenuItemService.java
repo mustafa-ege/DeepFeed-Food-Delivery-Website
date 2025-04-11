@@ -1,0 +1,179 @@
+package com.deepfeed.backend.service;
+
+import com.deepfeed.backend.model.MenuItem;
+import com.deepfeed.backend.repository.MenuItemRepository;
+import com.deepfeed.backend.repository.RestaurantRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class MenuItemService {
+
+    @Autowired
+    private MenuItemRepository menuItemRepository;
+
+    @Autowired
+    private RestaurantRepository restaurantRepository;
+
+    // Create a new menu item
+    public MenuItem addMenuItem(MenuItem menuItem) {
+        // Validate that the restaurant exists
+        if (menuItem.getRestaurantId() == null || 
+            !restaurantRepository.existsById(menuItem.getRestaurantId())) {
+            throw new IllegalArgumentException("Restaurant with ID " + menuItem.getRestaurantId() + " does not exist");
+        }
+        return menuItemRepository.save(menuItem);
+    }
+
+    // Get all menu items
+    public List<MenuItem> getAllMenuItems() {
+        return menuItemRepository.findAll();
+    }
+
+    // Get a menu item by ID
+    public MenuItem getMenuItemById(Long id) {
+        return menuItemRepository.findById(id).orElse(null);
+    }
+
+    // Get all menu items for a specific restaurant
+    public List<MenuItem> getMenuItemsByRestaurantId(Long restaurantId) {
+        return menuItemRepository.findByRestaurantId(restaurantId);
+    }
+
+    // Get available menu items for a specific restaurant
+    public List<MenuItem> getAvailableMenuItemsByRestaurantId(Long restaurantId) {
+        return menuItemRepository.findByRestaurantIdAndIsAvailableTrue(restaurantId);
+    }
+
+    // Update a menu item
+    public MenuItem updateMenuItem(Long id, MenuItem menuItemDetails) {
+        Optional<MenuItem> optionalMenuItem = menuItemRepository.findById(id);
+        
+        if (optionalMenuItem.isPresent()) {
+            MenuItem existingMenuItem = optionalMenuItem.get();
+            
+            // If the restaurant ID is being updated, validate that the new restaurant exists
+            if (menuItemDetails.getRestaurantId() != null && 
+                !existingMenuItem.getRestaurantId().equals(menuItemDetails.getRestaurantId())) {
+                
+                if (!restaurantRepository.existsById(menuItemDetails.getRestaurantId())) {
+                    throw new IllegalArgumentException("Restaurant with ID " + menuItemDetails.getRestaurantId() + " does not exist");
+                }
+                existingMenuItem.setRestaurantId(menuItemDetails.getRestaurantId());
+            }
+            
+            // Update basic properties
+            existingMenuItem.setName(menuItemDetails.getName());
+            existingMenuItem.setDescription(menuItemDetails.getDescription());
+            existingMenuItem.setPrice(menuItemDetails.getPrice());
+            existingMenuItem.setCalories(menuItemDetails.getCalories());
+            existingMenuItem.setAllergens(menuItemDetails.getAllergens());
+            existingMenuItem.setCategory(menuItemDetails.getCategory());
+            existingMenuItem.setIsAvailable(menuItemDetails.getIsAvailable());
+            
+            // Update new properties
+            existingMenuItem.setImageUrl(menuItemDetails.getImageUrl());
+            // Only update updatedAt, not createdAt
+            existingMenuItem.setUpdatedAt(new java.sql.Timestamp(System.currentTimeMillis()));
+            existingMenuItem.setAllergene(menuItemDetails.getAllergene());
+            
+            return menuItemRepository.save(existingMenuItem);
+        }
+        
+        return null;
+    }
+
+    // Delete a menu item
+    public boolean deleteMenuItem(Long id) {
+        Optional<MenuItem> optionalMenuItem = menuItemRepository.findById(id);
+        
+        if (optionalMenuItem.isPresent()) {
+            menuItemRepository.deleteById(id);
+            return true;
+        }
+        
+        return false;
+    }
+    
+    // Create a default menu item (for testing)
+    public MenuItem addDefaultMenuItem(Long restaurantId) {
+        // Validate that the restaurant exists
+        if (restaurantId == null || !restaurantRepository.existsById(restaurantId)) {
+            throw new IllegalArgumentException("Restaurant with ID " + restaurantId + " does not exist");
+        }
+        
+        MenuItem menuItem = new MenuItem();
+        // Set mandatory fields
+        menuItem.setName("Default Menu Item");
+        menuItem.setPrice(9.99);
+        menuItem.setRestaurantId(restaurantId);
+        menuItem.setUserId(1L); // Default user ID
+        
+        // Set optional fields with default values
+        menuItem.setDescription("A delicious default menu item");
+        menuItem.setCalories(500);
+        menuItem.setAllergens("None");
+        menuItem.setAllergene("None");
+        menuItem.setCategory("Main Course");
+        menuItem.setIsAvailable(true);
+        menuItem.setImageUrl("https://example.com/default-food-image.jpg");
+        
+        // Set timestamps
+        java.sql.Timestamp now = new java.sql.Timestamp(System.currentTimeMillis());
+        menuItem.setCreatedAt(now);
+        menuItem.setUpdatedAt(now);
+        
+        return menuItemRepository.save(menuItem);
+    }
+
+    // Add a new menu item specifically for a restaurant (no restaurant validation needed)
+    public MenuItem addMenuItemForRestaurant(MenuItem menuItem) {
+        // Set timestamps if not already set
+        java.sql.Timestamp now = new java.sql.Timestamp(System.currentTimeMillis());
+        if (menuItem.getCreatedAt() == null) {
+            menuItem.setCreatedAt(now);
+        }
+        if (menuItem.getUpdatedAt() == null) {
+            menuItem.setUpdatedAt(now);
+        }
+        
+        // If userId is not set, set a default value of 1
+        if (menuItem.getUserId() == null) {
+            menuItem.setUserId(1L); // Default user ID for testing
+        }
+        
+        // Restaurant ID is already set and validated by the controller
+        return menuItemRepository.save(menuItem);
+    }
+
+    // Update a menu item specifically for a restaurant
+    public MenuItem updateMenuItemForRestaurant(Long id, MenuItem menuItemDetails) {
+        Optional<MenuItem> optionalMenuItem = menuItemRepository.findById(id);
+        
+        if (optionalMenuItem.isPresent()) {
+            MenuItem existingMenuItem = optionalMenuItem.get();
+            
+            // Update basic properties (restaurant ID is already validated and set by the controller)
+            existingMenuItem.setName(menuItemDetails.getName());
+            existingMenuItem.setDescription(menuItemDetails.getDescription());
+            existingMenuItem.setPrice(menuItemDetails.getPrice());
+            existingMenuItem.setCalories(menuItemDetails.getCalories());
+            existingMenuItem.setAllergens(menuItemDetails.getAllergens());
+            existingMenuItem.setCategory(menuItemDetails.getCategory());
+            existingMenuItem.setIsAvailable(menuItemDetails.getIsAvailable());
+            
+            // Update new properties
+            existingMenuItem.setImageUrl(menuItemDetails.getImageUrl());
+            // Only update updatedAt, not createdAt
+            existingMenuItem.setUpdatedAt(new java.sql.Timestamp(System.currentTimeMillis()));
+            existingMenuItem.setAllergene(menuItemDetails.getAllergene());
+            
+            return menuItemRepository.save(existingMenuItem);
+        }
+        
+        return null;
+    }
+}

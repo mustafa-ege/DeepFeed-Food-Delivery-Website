@@ -3,27 +3,22 @@ package com.deepfeed.backend.controller;
 import com.deepfeed.backend.model.User;
 import com.deepfeed.backend.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/user")
 public class UserController {
-
     @Autowired
     private UserService userService;
 
-    // Endpoint to add a default user
-    @PostMapping("/addUser")
-    public User addUser() {
-        return userService.addDefaultUser();
+    @PostMapping("/create")
+    public ResponseEntity<User> createUser(@RequestBody User user) {
+        return ResponseEntity.ok(userService.createUser(user));
     }
 
-    // Endpoint to get a user by ID
-    @GetMapping("/getUser/{id}")
-    public User getUser(@PathVariable Long id) {
-        return userService.getUserById(id);
+    @GetMapping("/{userId}")
+    public ResponseEntity<User> getUserById(@PathVariable Long userId) {
+        return ResponseEntity.ok(userService.getUserById(userId));
     }
 }
