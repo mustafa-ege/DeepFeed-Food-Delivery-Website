@@ -1,17 +1,33 @@
 package com.deepfeed.backend.model;
 
+import com.deepfeed.backend.model.embeddable.CartItemId;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 @Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class CartItem {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long cartItemId;  // Primary key for CartItem
 
+    @EmbeddedId
+    private CartItemId id;
+
+    @MapsId("cartId") // Links this field to id.menuItemId
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cart_id", nullable = false)
+    private Cart cart;
+
+    @MapsId("menuItemId") //  Links this field to id.menuItemId
     @ManyToOne
-    @JoinColumn(name = "menu_item_id", nullable = false)  // Foreign key to MenuItem
-    private MenuItem menuItem;  // The food item in the cart
+    @JoinColumn(name = "menu_item_id")
+    private MenuItem menuItem;
 
-    private int quantity;  // Quantity of the menu item in the cart
-    private double priceAtCart;  // Price of the item at the time it was added to the cart
+    private int quantity;
 
-    // Getters and Setters
+    private String specialInstructions;
 }
+
+

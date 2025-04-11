@@ -1,19 +1,33 @@
 package com.deepfeed.backend.model;
 
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Cart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long cartId;  // Primary key for Cart
+    private Long id;  // Primary key for Cart
 
-    @ManyToOne
+    @OneToOne
     @JoinColumn(name = "customer_id", nullable = false)  // Foreign key to Customer
     private Customer customer;  // The customer who owns the cart
 
-    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)  // Cart has many items (CartItems)
-    private List<CartItem> cartItems = new ArrayList<>();  // Items in the cart
+    @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<CartItem> cartItems = new ArrayList<>();
 
     private double totalAmount;  // Total price of the cart
+
+    private Integer totalCalories;
 
     private boolean isCheckedOut = false;  // Whether the cart has been checked out (converted to an order)
 

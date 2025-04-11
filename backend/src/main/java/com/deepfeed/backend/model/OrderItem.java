@@ -1,10 +1,12 @@
 package com.deepfeed.backend.model;
 
+import jakarta.persistence.*;
+
 @Entity
 public class OrderItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long orderItemId;  // Primary key for OrderItem
+    private Long id;  // Primary key for OrderItem
 
     @ManyToOne
     @JoinColumn(name = "menu_item_id", nullable = false)  // Foreign key to MenuItem

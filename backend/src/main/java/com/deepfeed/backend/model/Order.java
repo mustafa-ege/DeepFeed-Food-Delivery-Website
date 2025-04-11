@@ -1,10 +1,16 @@
 package com.deepfeed.backend.model;
 
+import jakarta.persistence.*;
+
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long orderId;  // Primary key for Order
+    private Long id;  // Primary key for Order
 
     @ManyToOne
     @JoinColumn(name = "customer_id", nullable = false)  // Foreign key to Customer

@@ -1,10 +1,14 @@
 package com.deepfeed.backend.model;
 
+import jakarta.persistence.*;
+
+import java.util.List;
+
 @Entity
 public class Customer {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long customerId;  // Primary key for Customer
+    private Long id;  // Primary key for Customer
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)  // Foreign key to User (inherits from User)
