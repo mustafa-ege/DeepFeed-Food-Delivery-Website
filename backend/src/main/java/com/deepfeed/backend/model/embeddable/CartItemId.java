@@ -1,4 +1,4 @@
-package com.deepfeed.backend.model.embeddable;
+/*package com.deepfeed.backend.model.embeddable;
 import jakarta.persistence.Embeddable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -14,7 +14,7 @@ import java.io.Serializable;
 public class CartItemId implements Serializable {
     private Long cartId;
     private Long menuItemId;
-}
+}*/
 
 
 

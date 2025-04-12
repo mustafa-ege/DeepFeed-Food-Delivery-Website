@@ -30,7 +30,7 @@ public class OrderServiceImpl implements OrderService {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
 
-        Cart cart = cartRepository.findByCustomer(customer)
+        Cart cart = cartRepository.findByCustomerWithItems(customer)
                 .orElseThrow(() -> new IllegalStateException("No active cart"));
 
         if (cart.getCartItems().isEmpty()) {

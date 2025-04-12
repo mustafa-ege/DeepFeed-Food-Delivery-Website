@@ -62,6 +62,7 @@ public class OrderCartFlowTest {
 
 
 
+
     @Test
     void testAddItemsAndCheckout() {
         // Create a restaurant
@@ -69,7 +70,7 @@ public class OrderCartFlowTest {
         restaurant.setName("Testaurant");
         restaurant.setStatus("ACTIVE");
         restaurant.setAddress("123 Food St.");
-        restaurant.setUserId(1L); // or any valid value
+        restaurant.setUserId(1L);
         restaurant.setAddressId(1);
         restaurant = restaurantRepository.save(restaurant);
 
@@ -113,12 +114,18 @@ public class OrderCartFlowTest {
         assertEquals(2, cart.getCartItems().size());
         assertTrue(cart.getTotalAmount() > 0);
 
-        Long item1Id = item1.getId();
-        cart = cartService.updateItemQuantity(customerId, item1Id, 3);
-        assertEquals(3, cart.getCartItems().stream()
-                .filter(i -> i.getMenuItem().getId().equals(item1Id))
-                .findFirst().get().getQuantity());
+        // Update quantity
+        cartService.updateItemQuantity(customerId, item1.getId(), 3);
 
+        // Re-fetch updated cart with items (to avoid lazy init / stale data)
+        Cart updatedCart = cartRepository.findByIdWithItems(cart.getId())
+                .orElseThrow(() -> new RuntimeException("Cart not found"));
+
+        // Verify updated quantity
+        MenuItem finalItem = item1;
+        assertEquals(3, updatedCart.getCartItems().stream()
+                .filter(i -> i.getMenuItem().getId().equals(finalItem.getId()))
+                .findFirst().get().getQuantity());
 
         // Checkout
         Order order = orderService.placeOrderFromCart(customerId, "Test Street 123");
@@ -132,6 +139,7 @@ public class OrderCartFlowTest {
         assertEquals(0, clearedCart.getCartItems().size());
         assertTrue(clearedCart.isCheckedOut());
     }
+
 
 /*
     @Test

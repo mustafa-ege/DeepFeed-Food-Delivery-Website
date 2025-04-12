@@ -1,11 +1,11 @@
 package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.*;
-import com.deepfeed.backend.model.embeddable.CartItemId;
 import com.deepfeed.backend.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -20,13 +20,13 @@ public class CartServiceImpl implements CartService {
     private final CustomerRepository customerRepository;
     private final MenuItemRepository menuItemRepository;
 
-    // Makes sure a customer always has a cart.
     @Override
+    @Transactional
     public Cart getOrCreateCart(Long customerId) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
 
-        return cartRepository.findByCustomer(customer)
+        return cartRepository.findByCustomerWithItems(customer)
                 .orElseGet(() -> {
                     Cart newCart = new Cart();
                     newCart.setCustomer(customer);
@@ -39,13 +39,13 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
+    @Transactional
     public Cart addItemToCart(Long customerId, Long menuItemId, int quantity, String specialInstructions) {
         Cart cart = getOrCreateCart(customerId);
         MenuItem menuItem = menuItemRepository.findById(menuItemId)
                 .orElseThrow(() -> new EntityNotFoundException("Menu item not found"));
 
-        CartItemId itemId = new CartItemId(cart.getId(), menuItem.getId());
-        Optional<CartItem> existingItem = cartItemRepository.findById(itemId);
+        Optional<CartItem> existingItem = cartItemRepository.findByCartAndMenuItem(cart, menuItem);
 
         if (existingItem.isPresent()) {
             CartItem item = existingItem.get();
@@ -53,7 +53,6 @@ public class CartServiceImpl implements CartService {
             cartItemRepository.save(item);
         } else {
             CartItem item = new CartItem();
-            item.setId(itemId);
             item.setCart(cart);
             item.setMenuItem(menuItem);
             item.setQuantity(quantity);
@@ -65,27 +64,49 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
+    @Transactional
     public Cart updateItemQuantity(Long customerId, Long menuItemId, int newQuantity) {
-        Cart cart = getOrCreateCart(customerId);
-        CartItemId itemId = new CartItemId(cart.getId(), menuItemId);
-        CartItem item = cartItemRepository.findById(itemId)
+        // Get customer and validate it exists
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
+
+        // Get cart with items using the repository method that fetches the cart with its items
+        Cart cart = cartRepository.findByCustomerWithItems(customer)
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found for customer"));
+
+        // Find menu item
+        MenuItem menuItem = menuItemRepository.findById(menuItemId)
+                .orElseThrow(() -> new EntityNotFoundException("Menu item not found"));
+
+        // Find the cart item directly from repository to ensure fresh state
+        CartItem item = cartItemRepository.findByCartIdAndMenuItemId(cart.getId(), menuItemId)
                 .orElseThrow(() -> new EntityNotFoundException("Cart item not found"));
 
+        // Update the quantity
         item.setQuantity(newQuantity);
         cartItemRepository.save(item);
 
+        // Force a flush to ensure changes are written to the database
+        cartItemRepository.flush();
+
+        // Refresh cart totals to reflect the updated quantity
+        // Use a separate fetch to ensure we get the latest data
         return refreshCartTotals(cart);
     }
 
     @Override
+    @Transactional
     public void removeItemFromCart(Long customerId, Long menuItemId) {
         Cart cart = getOrCreateCart(customerId);
-        CartItemId itemId = new CartItemId(cart.getId(), menuItemId);
-        cartItemRepository.deleteById(itemId);
+        MenuItem menuItem = menuItemRepository.findById(menuItemId)
+                .orElseThrow(() -> new EntityNotFoundException("Menu item not found"));
+
+        cartItemRepository.deleteByCartAndMenuItem(cart, menuItem);
         refreshCartTotals(cart);
     }
 
     @Override
+    @Transactional
     public void clearCart(Long customerId) {
         Cart cart = getOrCreateCart(customerId);
         cartItemRepository.deleteAll(cart.getCartItems());
@@ -95,18 +116,25 @@ public class CartServiceImpl implements CartService {
         cartRepository.save(cart);
     }
 
-    private Cart refreshCartTotals(Cart cart) {
+    @Transactional
+    protected Cart refreshCartTotals(Cart cart) {
+        // Reload cart with items to ensure we have the latest state
+        Cart refreshedCart = cartRepository.findByIdWithItems(cart.getId())
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
+
         double total = 0;
         int calories = 0;
 
-        for (CartItem item : cartItemRepository.findByCart_Id(cart.getId())) {
-            total += item.getMenuItem().getPrice().doubleValue() * item.getQuantity();
-            calories += item.getMenuItem().getCalories() * item.getQuantity();
+        for (CartItem item : refreshedCart.getCartItems()) {
+            double itemPrice = item.getMenuItem().getPrice() != null ? item.getMenuItem().getPrice() : 0.0;
+            int itemCalories = item.getMenuItem().getCalories() != null ? item.getMenuItem().getCalories() : 0;
+
+            total += itemPrice * item.getQuantity();
+            calories += itemCalories * item.getQuantity();
         }
 
-        cart.setTotalAmount(total);
-        cart.setTotalCalories(calories);
-        return cartRepository.save(cart);
+        refreshedCart.setTotalAmount(total);
+        refreshedCart.setTotalCalories(calories);
+        return cartRepository.save(refreshedCart);
     }
 }
-

@@ -1,6 +1,6 @@
 package com.deepfeed.backend.model;
 
-import com.deepfeed.backend.model.embeddable.CartItemId;
+//import com.deepfeed.backend.model.embeddable.CartItemId;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -10,24 +10,27 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "cart_items") // for Order class
+@Table(
+        name = "cart_items",
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"cart_id", "menu_item_id"})
+        }
+)
 public class CartItem {
 
-    @EmbeddedId
-    private CartItemId id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    @MapsId("cartId") // Links this field to id.menuItemId
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "cart_id", nullable = false)
     private Cart cart;
 
-    @MapsId("menuItemId") //  Links this field to id.menuItemId
     @ManyToOne
-    @JoinColumn(name = "menu_item_id")
+    @JoinColumn(name = "menu_item_id", nullable = false)
     private MenuItem menuItem;
 
     private int quantity;
-
     private String specialInstructions;
 }
 
