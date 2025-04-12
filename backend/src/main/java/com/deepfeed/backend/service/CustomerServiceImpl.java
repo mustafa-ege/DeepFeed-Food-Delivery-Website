@@ -42,6 +42,7 @@ public class CustomerServiceImpl implements CustomerService {
         return customerRepository.save(customer);
     }
 
+
     @Override
     public Customer updateDefaultAddress(Long customerId, String newAddress) {
         Customer customer = getCustomerById(customerId);
