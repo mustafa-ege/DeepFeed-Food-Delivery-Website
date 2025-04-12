@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Container, Row, Col, Card, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import './UseCaseSelection.css';
+import { Container, Row, Col, Card, Button } from 'react-bootstrap';
+import '../styles/UseCaseSelection.css';
 
 const UseCaseSelection = () => {
   const navigate = useNavigate();

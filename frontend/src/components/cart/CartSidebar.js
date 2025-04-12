@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCart } from './CartContext';
+import { useCart } from '../../context/CartContext';
 import { Button, Spinner } from 'react-bootstrap';
-import './CartSidebar.css';
+import '../../styles/CartSidebar.css';
 
 const CartSidebar = () => {
     const {
@@ -138,7 +138,7 @@ const CartSidebar = () => {
                                                 className="remove-btn"
                                                 onClick={() => removeItem(cart.customer_id, item.menu_item_id)}
                                             >
-                                                <i className="bi bi-trash"></i>
+                                                🗑️
                                             </button>
                                         </div>
 

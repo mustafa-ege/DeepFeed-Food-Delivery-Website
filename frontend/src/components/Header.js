@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Container, Row, Col, Button } from 'react-bootstrap';
-import { useCart } from './CartContext';
-import './Header.css';
+import { useCart } from '../context/CartContext';
+//import '../styles/Header.css';
 
 const Header = () => {
   const location = useLocation();
@@ -49,7 +49,7 @@ const Header = () => {
                       variant="outline-primary"
                       onClick={toggleCart}
                   >
-                    <i className="bi bi-cart"></i> Cart
+                    <span className="cart-icon">🛒</span> Cart
                     {totalItemsInCart > 0 && (
                         <span className="cart-counter">{totalItemsInCart}</span>
                     )}
