@@ -76,7 +76,7 @@ public class RestaurantControllerTest {
         MenuItem menuItem = new MenuItem();
         menuItem.setName("Spaghetti");
         menuItem.setDescription("Classic pasta");
-        menuItem.setPrice(9.99);
+        menuItem.setPrice(9.99f);
         menuItem.setCalories(600);
         menuItem.setAllergens("Gluten");
         menuItem.setCategory("Main");
