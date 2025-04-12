@@ -5,7 +5,10 @@ import { getRestaurantId, setRestaurantId } from '../../utils/restaurantUtils';
 import CategoryList from './CategoryList';
 import MenuItemList from './MenuItemList';
 import AddCategoryModal from './AddCategoryModal';
+import EditCategoryModal from './EditCategoryModal';
 import AddMenuItemModal from './AddMenuItemModal';
+import EditMenuItemModal from './EditMenuItemModal';
+import { deleteFile } from '../../services/fileService';
 import '../../styles/MenuManagement.css';
 
 const MenuManagement = () => {
@@ -43,8 +46,17 @@ const MenuManagement = () => {
   };
 
   const showError = (err) => {
-    setError(err.message || 'An error occurred');
-    setErrorDetails(err.details || null);
+    if (typeof err === 'string') {
+      setError(err);
+      setErrorDetails(null);
+    } else if (err && err.message) {
+      setError(err.message);
+      setErrorDetails(err.details || null);
+    } else {
+      setError('An unexpected error occurred');
+      setErrorDetails(null);
+    }
+    
     setTimeout(() => {
       setError(null);
       setErrorDetails(null);
@@ -75,13 +87,23 @@ const MenuManagement = () => {
         
         // Get menu items first
         const menuItemsData = await menuService.getMenuItems(restaurantId);
-        setMenuItems(menuItemsData);
+        
+        // Ensure all menu items have required properties
+        const validatedMenuItems = menuItemsData.map(item => ({
+          ...item,
+          name: item.name || 'Unnamed Item',
+          description: item.description || '',
+          price: item.price || 0,
+          isAvailable: item.isAvailable !== undefined ? item.isAvailable : true
+        }));
+        
+        setMenuItems(validatedMenuItems);
         
         // Get categories
         const categoriesData = await menuService.getCategories(restaurantId);
         
         // Calculate item counts for each category
-        const categoriesWithCounts = calculateCategoryCounts(categoriesData, menuItemsData);
+        const categoriesWithCounts = calculateCategoryCounts(categoriesData, validatedMenuItems);
         setCategories(categoriesWithCounts);
         
         setLoading(false);
@@ -188,12 +210,22 @@ const MenuManagement = () => {
       setErrorDetails(null);
       setOperationLoading('add-menu-item');
       const newMenuItem = await menuService.addMenuItem(restaurantId, menuItem);
-      setMenuItems([...menuItems, newMenuItem]);
+      
+      // Ensure the new menu item has all required fields for rendering
+      const validatedMenuItem = {
+        ...newMenuItem,
+        name: newMenuItem.name || 'Unnamed Item',
+        description: newMenuItem.description || '',
+        price: newMenuItem.price || 0,
+        isAvailable: newMenuItem.isAvailable !== undefined ? newMenuItem.isAvailable : true
+      };
+      
+      setMenuItems([...menuItems, validatedMenuItem]);
       
       // Update category item counts if the new item belongs to a category
-      if (newMenuItem.categoryId) {
+      if (validatedMenuItem.categoryId) {
         const updatedCategories = categories.map(category => {
-          if (category.id === newMenuItem.categoryId) {
+          if (category.id === validatedMenuItem.categoryId) {
             return { ...category, itemCount: (category.itemCount || 0) + 1 };
           }
           return category;
@@ -211,69 +243,87 @@ const MenuManagement = () => {
   };
 
   // Handler for updating a menu item
-  const handleUpdateMenuItem = async (menuItemId, updatedMenuItem) => {
+  const handleUpdateMenuItem = async (itemId, updatedItem) => {
     try {
-      setError(null);
-      setErrorDetails(null);
-      setOperationLoading(`update-menu-item-${menuItemId}`);
-      const originalItem = menuItems.find(item => item.id === menuItemId);
-      const updated = await menuService.updateMenuItem(restaurantId, menuItemId, updatedMenuItem);
+      setOperationLoading(`update-menu-item-${itemId}`);
       
-      // Update menuItems state
-      setMenuItems(menuItems.map(item => item.id === menuItemId ? updated : item));
-      
-      // Update category counts if the category has changed
-      if (originalItem && originalItem.categoryId !== updated.categoryId) {
-        const updatedCategories = categories.map(category => {
-          if (category.id === originalItem.categoryId) {
-            // Decrease count for old category
-            return { ...category, itemCount: Math.max(0, (category.itemCount || 0) - 1) };
-          }
-          if (category.id === updated.categoryId) {
-            // Increase count for new category
-            return { ...category, itemCount: (category.itemCount || 0) + 1 };
-          }
-          return category;
-        });
-        setCategories(updatedCategories);
+      // First check if we have a valid item ID
+      if (!itemId) {
+        showError({message: 'Invalid menu item ID'});
+        setOperationLoading('');
+        return;
       }
       
-      showSuccess(`Menu item "${updatedMenuItem.name}" updated successfully!`);
-      setOperationLoading(null);
-    } catch (err) {
-      setOperationLoading(null);
-      showError(err);
+      // Get the original menu item to check for image changes
+      const originalItem = menuItems.find(item => item.id === itemId);
+      if (!originalItem) {
+        showError({message: 'Menu item not found'});
+        setOperationLoading('');
+        return;
+      }
+      
+      // Update the menu item in the database
+      const updatedMenuItem = await menuService.updateMenuItem(restaurantId, itemId, updatedItem);
+      
+      if (updatedMenuItem) {
+        // Update state with the updated menu item
+        setMenuItems(
+          menuItems.map(item => 
+            item.id === itemId ? updatedMenuItem : item
+          )
+        );
+        
+        showSuccess('Menu item updated successfully');
+      } else {
+        // Handle case where update might return null (e.g., item not found)
+        showError({message: 'Failed to update menu item. Item might not exist.'});
+      }
+    } catch (error) {
+      console.error('Error updating menu item:', error);
+      showError({message: 'Failed to update menu item', details: error.message || 'Please try again'});
+    } finally {
+      setOperationLoading('');
     }
   };
 
   // Handler for deleting a menu item
-  const handleDeleteMenuItem = async (menuItemId, itemName) => {
+  const handleDeleteMenuItem = async (itemId) => {
     try {
-      setError(null);
-      setErrorDetails(null);
-      setOperationLoading(`delete-menu-item-${menuItemId}`);
-      // Find the item before deleting to know its category
-      const itemToDelete = menuItems.find(item => item.id === menuItemId);
+      setOperationLoading(`delete-menu-item-${itemId}`);
       
-      await menuService.deleteMenuItem(restaurantId, menuItemId);
-      setMenuItems(menuItems.filter(item => item.id !== menuItemId));
-      
-      // Update category counts if the deleted item had a category
-      if (itemToDelete && itemToDelete.categoryId) {
-        const updatedCategories = categories.map(category => {
-          if (category.id === itemToDelete.categoryId) {
-            return { ...category, itemCount: Math.max(0, (category.itemCount || 0) - 1) };
-          }
-          return category;
-        });
-        setCategories(updatedCategories);
+      // First check if we have a valid item ID
+      if (!itemId) {
+        showError({message: 'Invalid menu item ID'});
+        setOperationLoading('');
+        return;
       }
       
-      showSuccess(`Menu item "${itemName}" deleted successfully!`);
-      setOperationLoading(null);
-    } catch (err) {
-      setOperationLoading(null);
-      showError(err);
+      // Get the menu item details first
+      const itemToDelete = menuItems.find(item => item.id === itemId);
+      if (!itemToDelete) {
+        showError({message: 'Menu item not found'});
+        setOperationLoading('');
+        return;
+      }
+      
+      // Call the backend to delete the menu item (backend handles file deletion)
+      // If this await completes without throwing, assume success (axios throws for non-2xx status)
+      await menuService.deleteMenuItem(restaurantId, itemId); 
+      
+      // Update state first to remove the deleted item
+      setMenuItems(menuItems.filter(item => item.id !== itemId));
+      showSuccess('Menu item deleted successfully');
+
+    } catch (error) {
+      console.error('Error deleting menu item:', error);
+      // Check if the error response status indicates 'Not Found' (e.g., 404)
+      if (error.response && error.response.status === 404) {
+         showError({message: 'Failed to delete menu item. Item might not exist on the server.'});
+      } else {
+         showError({message: 'Failed to delete menu item', details: error.message || 'Please try again'});
+      }
+    } finally {
+      setOperationLoading('');
     }
   };
 
