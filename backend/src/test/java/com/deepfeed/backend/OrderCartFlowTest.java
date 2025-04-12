@@ -4,10 +4,7 @@ import com.deepfeed.backend.model.*;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
 import com.deepfeed.backend.model.enums.UserRole;
-import com.deepfeed.backend.repository.MenuItemRepository;
-import com.deepfeed.backend.repository.OrderRepository;
-import com.deepfeed.backend.repository.RestaurantRepository;
-import com.deepfeed.backend.repository.UserRepository;
+import com.deepfeed.backend.repository.*;
 import com.deepfeed.backend.service.CartService;
 import com.deepfeed.backend.service.CustomerService;
 import com.deepfeed.backend.service.OrderService;
@@ -31,6 +28,9 @@ public class OrderCartFlowTest {
     @Autowired private MenuItemRepository menuItemRepository;
     @Autowired private OrderRepository orderRepository;
     @Autowired private RestaurantRepository restaurantRepository;
+    @Autowired private CartItemRepository cartItemRepository;
+    @Autowired private CustomerRepository customerRepository;
+    @Autowired private CartRepository cartRepository;
 
 
     private Customer testCustomer;
@@ -39,33 +39,28 @@ public class OrderCartFlowTest {
 
     @BeforeEach
     void setup() {
-        // Create test user
+        // Clear all relevant repositories in the correct order (children before parents)
+        orderRepository.deleteAll();
+        cartItemRepository.deleteAll();
+        cartRepository.deleteAll();
+        customerRepository.deleteAll();
+        menuItemRepository.deleteAll();
+        restaurantRepository.deleteAll();
+        userRepository.deleteAll();
+
+        // Now set up fresh test data as needed
         User user = new User();
         user.setUsername("testuser");
         user.setEmail("test@example.com");
         user.setPasswordHash("fakehash");
         user.setCreatedAt(Timestamp.from(Instant.now()));
+        user.setRole(UserRole.CUSTOMER);
         user = userRepository.save(user);
 
-
-        // Register test customer
         testCustomer = customerService.registerCustomer(user.getId(), "Test Street 123");
-
-        // Create menu items
-        item1 = new MenuItem();
-        item1.setName("Burger");
-        item1.setPrice(10.0);
-        item1.setCalories(500);
-        item1.setIsAvailable(true);
-        item1 = menuItemRepository.save(item1);
-
-        item2 = new MenuItem();
-        item2.setName("Fries");
-        item2.setPrice(5.0);
-        item2.setCalories(300);
-        item2.setIsAvailable(true);
-        item2 = menuItemRepository.save(item2);
     }
+
+
 
     @Test
     void testAddItemsAndCheckout() {
@@ -99,9 +94,9 @@ public class OrderCartFlowTest {
 
         // Create a user and register as customer
         User user = new User();
-        user.setUsername("testuser");
+        user.setUsername("testuser1");
         user.setPasswordHash("pass123");
-        user.setEmail("test@example.com");
+        user.setEmail("test@example1.com");
         user.setName("Test User");
         user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         user.setRole(UserRole.CUSTOMER);
