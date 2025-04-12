@@ -1,5 +1,6 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
+import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
 import com.deepfeed.backend.repository.*;
@@ -24,6 +25,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
+    //private final CourierRepository courierRepository;
 
     @Override
     @Transactional
@@ -134,5 +136,57 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional
+    public Order assignCourier(Long orderId, Long courierId) {
+
+        /*Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+
+        Courier courier = courierRepository.findById(courierId)
+                .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
+
+        order.setCourier(courier);
+
+        // Update courier status to ON_DELIVERY if they're assigned
+        courier.setAvailabilityStatus(CourierAvailabilityStatus.ON_DELIVERY);
+
+        return orderRepository.save(order);*/
+
+        // TODO
+        return null;
+    }
+
+    @Override
+    @Transactional
+    public Order updateOrderStatusAndAssignCourier(Long orderId, OrderStatus newStatus, Long courierId) {
+        /*Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+
+        Courier courier = courierRepository.findById(courierId)
+                .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
+
+        order.setCourier(courier);
+        order.setOrderStatus(newStatus);
+
+        // Update courier status to ON_DELIVERY if they're assigned
+        courier.setAvailabilityStatus(CourierAvailabilityStatus.ON_DELIVERY);
+
+        // Set timestamps based on status
+        if (newStatus == OrderStatus.CONFIRMED) {
+            order.setAcceptedAt(Timestamp.from(Instant.now()));
+        } else if (newStatus == OrderStatus.PICKED_UP) {
+            order.setPickedUpAt(Timestamp.from(Instant.now()));
+        } else if (newStatus == OrderStatus.DELIVERED) {
+            order.setDeliveredAt(Timestamp.from(Instant.now()));
+            // Update courier status to available when delivery is completed
+            courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
+        }
+
+        return orderRepository.save(order);*/
+        // TODO
+        return null;
     }
 }

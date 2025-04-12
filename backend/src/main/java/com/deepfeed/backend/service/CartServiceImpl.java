@@ -101,7 +101,13 @@ public class CartServiceImpl implements CartService {
         MenuItem menuItem = menuItemRepository.findById(menuItemId)
                 .orElseThrow(() -> new EntityNotFoundException("Menu item not found"));
 
+        // Delete the cart item from the database
         cartItemRepository.deleteByCartAndMenuItem(cart, menuItem);
+
+        // Also remove it from the in-memory cart items collection to keep it in sync
+        cart.getCartItems().removeIf(item -> item.getMenuItem().getId().equals(menuItemId));
+
+        // Refresh cart totals after removing the item
         refreshCartTotals(cart);
     }
 

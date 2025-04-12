@@ -37,6 +37,7 @@ public class OrderCartFlowTest {
     private Customer testCustomer;
     private MenuItem item1;
     private MenuItem item2;
+    private Restaurant restaurant;
 
     @BeforeEach
     void setup() {
@@ -59,12 +60,9 @@ public class OrderCartFlowTest {
         user = userRepository.save(user);
 
         testCustomer = customerService.registerCustomer(user.getId(), "Test Street 123");
-    }
 
-    @Test
-    void testAddItemsAndCheckout() {
-        // Create a restaurant
-        Restaurant restaurant = new Restaurant();
+        // Create a restaurant - moved from testAddItemsAndCheckout to setup
+        restaurant = new Restaurant();
         restaurant.setName("Testaurant");
         restaurant.setStatus("ACTIVE");
         restaurant.setAddress("123 Food St.");
@@ -72,8 +70,8 @@ public class OrderCartFlowTest {
         restaurant.setAddressId(1);
         restaurant = restaurantRepository.save(restaurant);
 
-        // Create two menu items linked to the same restaurant
-        MenuItem item1 = new MenuItem();
+        // Create two menu items linked to the same restaurant - moved from testAddItemsAndCheckout to setup
+        item1 = new MenuItem();
         item1.setName("Burger");
         item1.setPrice(10.0);
         item1.setCalories(500);
@@ -82,7 +80,7 @@ public class OrderCartFlowTest {
         item1.setUserId(1L);
         item1 = menuItemRepository.save(item1);
 
-        MenuItem item2 = new MenuItem();
+        item2 = new MenuItem();
         item2.setName("Fries");
         item2.setPrice(5.0);
         item2.setCalories(300);
@@ -90,18 +88,11 @@ public class OrderCartFlowTest {
         item2.setRestaurantId(restaurant.getId());
         item2.setUserId(1L);
         item2 = menuItemRepository.save(item2);
+    }
 
-        // Create a user and register as customer
-        User user = new User();
-        user.setUsername("testuser1");
-        user.setPasswordHash("pass123");
-        user.setEmail("test@example1.com");
-        user.setName("Test User");
-        user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-        user.setRole(UserRole.CUSTOMER);
-        user = userRepository.save(user);
-
-        Customer testCustomer = customerService.registerCustomer(user.getId(), "Test Street 123");
+    @Test
+    void testAddItemsAndCheckout() {
+        // Use existing customer
         Long customerId = testCustomer.getCustomerId();
 
         // Add items to cart
@@ -120,9 +111,8 @@ public class OrderCartFlowTest {
                 .orElseThrow(() -> new RuntimeException("Cart not found"));
 
         // Verify updated quantity
-        MenuItem finalItem = item1;
         assertEquals(3, updatedCart.getCartItems().stream()
-                .filter(i -> i.getMenuItem().getId().equals(finalItem.getId()))
+                .filter(i -> i.getMenuItem().getId().equals(item1.getId()))
                 .findFirst().get().getQuantity());
 
         // Checkout
@@ -142,6 +132,7 @@ public class OrderCartFlowTest {
     void testRemoveItemAndClearCart() {
         Long customerId = testCustomer.getCustomerId();
 
+        // Add items to cart first - without this, we would get a NullPointerException
         cartService.addItemToCart(customerId, item1.getId(), 1, null);
         cartService.addItemToCart(customerId, item2.getId(), 1, null);
 
@@ -171,4 +162,37 @@ public class OrderCartFlowTest {
         assertThrows(IllegalStateException.class, () ->
                 orderService.placeOrderFromCart(customerId, "Nowhere St"));
     }
+
+    /*@Test
+    void testOrderWithCourier() {
+        // Create courier
+        User courierUser = new User();
+        courierUser.setUsername("courier1");
+        courierUser.setPasswordHash("courierpass");
+        courierUser.setEmail("courier@example.com");
+        courierUser.setName("Courier User");
+        courierUser.setCreatedAt(Timestamp.from(Instant.now()));
+        courierUser.setRole(UserRole.COURIER);
+        courierUser = userRepository.save(courierUser);
+
+        Courier courier = new Courier();
+        courier.setVehicleDetails("Motorcycle");
+        courier.setAverageRating(4.5);
+        courier.setCurrentLocation("Downtown");
+        courier = courierRepository.save(courier);
+
+        // Add items to cart and place order
+        Long customerId = testCustomer.getCustomerId();
+        cartService.addItemToCart(customerId, item1.getId(), 1, null);
+        Order order = orderService.placeOrderFromCart(customerId, "Test Street 123");
+
+        // Assign courier to order and change status
+        order.setCourier(courier);
+        order = orderService.updateOrderStatus(order.getOrderId(), OrderStatus.CONFIRMED);
+
+        // Verify courier assigned
+        assertNotNull(order.getCourier());
+        assertEquals(courier.getId(), order.getCourier().getId());
+        assertEquals(OrderStatus.CONFIRMED, order.getOrderStatus());
+    }*/
 }
