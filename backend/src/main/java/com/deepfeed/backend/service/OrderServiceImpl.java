@@ -1,12 +1,12 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
-import com.deepfeed.backend.model.embeddable.OrderItemId;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
 import com.deepfeed.backend.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -26,6 +26,7 @@ public class OrderServiceImpl implements OrderService {
     private final RestaurantRepository restaurantRepository;
 
     @Override
+    @Transactional
     public Order placeOrderFromCart(Long customerId, String deliveryAddress) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
@@ -39,51 +40,58 @@ public class OrderServiceImpl implements OrderService {
 
         Order order = new Order();
         order.setCustomer(customer);
+
+        // Get restaurant ID from the first cart item and fetch a fresh restaurant entity
         Long restaurantId = cart.getCartItems().get(0).getMenuItem().getRestaurantId();
-        Restaurant restaurant = restaurantRepository.findById(restaurantId).get();
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant not found"));
+
         order.setRestaurant(restaurant);
         order.setOrderStatus(OrderStatus.PENDING);
         order.setPaymentStatus(PaymentStatus.PAID);
         order.setSpecialInstructions(null); // or accept from checkout form
-        order.setDeliveryAddress(deliveryAddress); // ✅ From user input at checkout
+        order.setDeliveryAddress(deliveryAddress);
         order.setPlacedAt(Timestamp.from(Instant.now()));
-
-        // ... rest of logic unchanged
-
 
         BigDecimal total = BigDecimal.ZERO;
         int totalCalories = 0;
 
         List<OrderItem> orderItems = new ArrayList<>();
 
-        for (CartItem cartItem : cart.getCartItems()) {
-            OrderItemId itemId = new OrderItemId(); // optional if you switched to composite key
-            OrderItem orderItem = new OrderItem();
+        // Save the order first to get an ID
+        Order savedOrder = orderRepository.save(order);
 
-            orderItem.setId(new OrderItemId()); // if using @EmbeddedId
-            orderItem.setOrder(order);
-            orderItem.setMenuItem(cartItem.getMenuItem());
+        for (CartItem cartItem : cart.getCartItems()) {
+            // Fetch a fresh copy of MenuItem to avoid detached entity errors
+            MenuItem menuItem = menuItemRepository.findById(cartItem.getMenuItem().getId())
+                    .orElseThrow(() -> new EntityNotFoundException("MenuItem not found with id: " + cartItem.getMenuItem().getId()));
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(savedOrder);
+            orderItem.setMenuItem(menuItem); // Use the fresh MenuItem entity
             orderItem.setQuantity(cartItem.getQuantity());
-            orderItem.setPriceAtOrder(cartItem.getMenuItem().getPrice().doubleValue());
+            orderItem.setPriceAtOrder(menuItem.getPrice().doubleValue());
 
             total = total.add(
-                    BigDecimal.valueOf(cartItem.getMenuItem().getPrice())
+                    BigDecimal.valueOf(menuItem.getPrice())
                             .multiply(BigDecimal.valueOf(cartItem.getQuantity()))
             );
 
-            totalCalories += cartItem.getMenuItem().getCalories() * cartItem.getQuantity();
+            if (menuItem.getCalories() != null) {
+                totalCalories += menuItem.getCalories() * cartItem.getQuantity();
+            }
 
             orderItems.add(orderItem);
         }
 
-        order.setOrderItems(orderItems);
-        order.setTotalAmount(total);
-        order.setTotalCalories(totalCalories);
+        savedOrder.setOrderItems(orderItems);
+        savedOrder.setTotalAmount(total);
+        savedOrder.setTotalCalories(totalCalories);
 
-        // save and return the new order
-        Order savedOrder = orderRepository.save(order);
+        // Update the order with items
+        savedOrder = orderRepository.save(savedOrder);
 
-        // clear cart
+        // Clear cart
         cartItemRepository.deleteAll(cart.getCartItems());
         cart.getCartItems().clear();
         cart.setTotalAmount(0.0);
@@ -109,6 +117,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
     public Order updateOrderStatus(Long orderId, OrderStatus newStatus) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Order not found"));
@@ -126,5 +135,4 @@ public class OrderServiceImpl implements OrderService {
 
         return orderRepository.save(order);
     }
-
 }

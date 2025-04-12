@@ -8,6 +8,7 @@ import com.deepfeed.backend.repository.*;
 import com.deepfeed.backend.service.CartService;
 import com.deepfeed.backend.service.CustomerService;
 import com.deepfeed.backend.service.OrderService;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,9 +60,6 @@ public class OrderCartFlowTest {
 
         testCustomer = customerService.registerCustomer(user.getId(), "Test Street 123");
     }
-
-
-
 
     @Test
     void testAddItemsAndCheckout() {
@@ -140,8 +138,6 @@ public class OrderCartFlowTest {
         assertTrue(clearedCart.isCheckedOut());
     }
 
-
-/*
     @Test
     void testRemoveItemAndClearCart() {
         Long customerId = testCustomer.getCustomerId();
@@ -174,5 +170,5 @@ public class OrderCartFlowTest {
 
         assertThrows(IllegalStateException.class, () ->
                 orderService.placeOrderFromCart(customerId, "Nowhere St"));
-    }*/
+    }
 }

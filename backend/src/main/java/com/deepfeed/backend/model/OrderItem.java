@@ -1,27 +1,30 @@
 package com.deepfeed.backend.model;
 
-import com.deepfeed.backend.model.embeddable.OrderItemId;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 @Entity
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "order_items") // for Order class
+@Table(name = "order_items", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"order_id", "menu_item_id"})
+})
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class OrderItem {
 
-    @EmbeddedId
-    private OrderItemId id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @EqualsAndHashCode.Include
+    private Long id;
 
-    @MapsId("orderId")
     @ManyToOne
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    @MapsId("menuItemId")
     @ManyToOne
     @JoinColumn(name = "menu_item_id", nullable = false)
     private MenuItem menuItem;
