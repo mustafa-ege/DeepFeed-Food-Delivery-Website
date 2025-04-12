@@ -1,16 +1,22 @@
 package com.deepfeed.backend.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Column;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "menu_items")
 @Entity
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class MenuItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @EqualsAndHashCode.Include
     private Long id;
 
     @Column(nullable = false)
@@ -19,7 +25,7 @@ public class MenuItem {
     private String description;
     
     @Column(nullable = false)
-    private Double price;
+    private Float price;
     
     private Integer calories;
     
@@ -29,17 +35,21 @@ public class MenuItem {
     
     private Boolean isAvailable = true;
     
+    private Boolean isPopular = false;
+    
     @Column(nullable = false)
     private Long restaurantId;
-
+    
+    private Long categoryId;
+    
     private String imageUrl;
-
+    
     private java.sql.Timestamp createdAt;
-
+    
     private java.sql.Timestamp updatedAt;
-
+    
     private String allergene;
-
+    
     @Column(nullable = false)
     private Long userId;
 
@@ -67,15 +77,15 @@ public class MenuItem {
     public void setDescription(String description) {
         this.description = description;
     }
-
-    public Double getPrice() {
+    
+    public Float getPrice() {
         return price;
     }
 
-    public void setPrice(Double price) {
+    public void setPrice(Float price) {
         this.price = price;
     }
-
+    
     public Integer getCalories() {
         return calories;
     }
@@ -83,7 +93,7 @@ public class MenuItem {
     public void setCalories(Integer calories) {
         this.calories = calories;
     }
-
+    
     public String getAllergens() {
         return allergens;
     }
@@ -91,7 +101,7 @@ public class MenuItem {
     public void setAllergens(String allergens) {
         this.allergens = allergens;
     }
-
+    
     public String getCategory() {
         return category;
     }
@@ -99,7 +109,7 @@ public class MenuItem {
     public void setCategory(String category) {
         this.category = category;
     }
-
+    
     public Boolean getIsAvailable() {
         return isAvailable;
     }
@@ -107,7 +117,15 @@ public class MenuItem {
     public void setIsAvailable(Boolean isAvailable) {
         this.isAvailable = isAvailable;
     }
+    
+    public Boolean getIsPopular() {
+        return isPopular;
+    }
 
+    public void setIsPopular(Boolean isPopular) {
+        this.isPopular = isPopular;
+    }
+    
     public Long getRestaurantId() {
         return restaurantId;
     }
@@ -115,7 +133,15 @@ public class MenuItem {
     public void setRestaurantId(Long restaurantId) {
         this.restaurantId = restaurantId;
     }
+    
+    public Long getCategoryId() {
+        return categoryId;
+    }
 
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
+    }
+    
     public String getImageUrl() {
         return imageUrl;
     }
@@ -123,7 +149,7 @@ public class MenuItem {
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
     }
-
+    
     public java.sql.Timestamp getCreatedAt() {
         return createdAt;
     }
@@ -154,5 +180,14 @@ public class MenuItem {
 
     public void setUserId(Long userId) {
         this.userId = userId;
+    }
+    
+    // For compatibility with our new code
+    public Boolean getAvailable() {
+        return isAvailable;
+    }
+
+    public void setAvailable(Boolean available) {
+        this.isAvailable = available;
     }
 }

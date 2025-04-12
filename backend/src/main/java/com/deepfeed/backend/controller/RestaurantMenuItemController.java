@@ -205,51 +205,30 @@ public class RestaurantMenuItemController {
             }
             
             // Check if menu item exists and belongs to the restaurant
-            MenuItem existingMenuItem = menuItemService.getMenuItemById(itemId);
-            if (existingMenuItem == null) {
+            MenuItem existingItem = menuItemService.getMenuItemById(itemId);
+            if (existingItem == null) {
                 return new ResponseEntity<>(
                     Map.of("error", "Menu item not found with ID: " + itemId),
                     HttpStatus.NOT_FOUND
                 );
-            } else if (!existingMenuItem.getRestaurantId().equals(restaurantId)) {
+            }
+            
+            if (!existingItem.getRestaurantId().equals(restaurantId)) {
                 return new ResponseEntity<>(
-                    Map.of("error", "Menu item with ID: " + itemId + " does not belong to restaurant with ID: " + restaurantId),
-                    HttpStatus.BAD_REQUEST
+                    Map.of("error", "Menu item with ID " + itemId + " does not belong to restaurant with ID " + restaurantId),
+                    HttpStatus.FORBIDDEN
                 );
             }
             
             // Delete the menu item
             menuItemService.deleteMenuItem(itemId);
-            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(
+                Map.of("message", "Menu item deleted successfully"),
+                HttpStatus.OK
+            );
         } catch (Exception e) {
             return new ResponseEntity<>(
                 Map.of("error", "Failed to delete menu item: " + e.getMessage()),
-                HttpStatus.INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-    
-    // CREATE: Add a default menu item for testing
-    @PostMapping("/default")
-    public ResponseEntity<Object> addDefaultMenuItem(
-            @PathVariable("restaurantId") Long restaurantId) {
-        
-        try {
-            // Check if restaurant exists
-            Restaurant restaurant = restaurantService.getRestaurantById(restaurantId);
-            if (restaurant == null) {
-                return new ResponseEntity<>(
-                    Map.of("error", "Restaurant not found with ID: " + restaurantId),
-                    HttpStatus.NOT_FOUND
-                );
-            }
-            
-            // Create a default menu item
-            MenuItem newMenuItem = menuItemService.addDefaultMenuItem(restaurantId);
-            return new ResponseEntity<>(newMenuItem, HttpStatus.CREATED);
-        } catch (Exception e) {
-            return new ResponseEntity<>(
-                Map.of("error", "Failed to create default menu item: " + e.getMessage()),
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }

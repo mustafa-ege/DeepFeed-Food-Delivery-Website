@@ -1,7 +1,9 @@
 package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.MenuItem;
+import com.deepfeed.backend.model.Category;
 import com.deepfeed.backend.repository.MenuItemRepository;
+import com.deepfeed.backend.repository.CategoryRepository;
 import com.deepfeed.backend.repository.RestaurantRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,9 @@ public class MenuItemService {
 
     @Autowired
     private RestaurantRepository restaurantRepository;
+    
+    @Autowired
+    private CategoryRepository categoryRepository;
 
     // Create a new menu item
     public MenuItem addMenuItem(MenuItem menuItem) {
@@ -73,6 +78,8 @@ public class MenuItemService {
             existingMenuItem.setAllergens(menuItemDetails.getAllergens());
             existingMenuItem.setCategory(menuItemDetails.getCategory());
             existingMenuItem.setIsAvailable(menuItemDetails.getIsAvailable());
+            existingMenuItem.setCategoryId(menuItemDetails.getCategoryId());
+            existingMenuItem.setIsPopular(menuItemDetails.getIsPopular());
             
             // Update new properties
             existingMenuItem.setImageUrl(menuItemDetails.getImageUrl());
@@ -108,7 +115,7 @@ public class MenuItemService {
         MenuItem menuItem = new MenuItem();
         // Set mandatory fields
         menuItem.setName("Default Menu Item");
-        menuItem.setPrice(9.99);
+        menuItem.setPrice(9.99f);
         menuItem.setRestaurantId(restaurantId);
         menuItem.setUserId(1L); // Default user ID
         
@@ -164,6 +171,8 @@ public class MenuItemService {
             existingMenuItem.setAllergens(menuItemDetails.getAllergens());
             existingMenuItem.setCategory(menuItemDetails.getCategory());
             existingMenuItem.setIsAvailable(menuItemDetails.getIsAvailable());
+            existingMenuItem.setCategoryId(menuItemDetails.getCategoryId());
+            existingMenuItem.setIsPopular(menuItemDetails.getIsPopular());
             
             // Update new properties
             existingMenuItem.setImageUrl(menuItemDetails.getImageUrl());
@@ -175,5 +184,42 @@ public class MenuItemService {
         }
         
         return null;
+    }
+
+    public List<MenuItem> getAllMenuItemsByRestaurantId(Long restaurantId) {
+        return menuItemRepository.findByRestaurantId(restaurantId);
+    }
+
+    public List<MenuItem> getMenuItemsByCategory(Long restaurantId, Long categoryId) {
+        return menuItemRepository.findByRestaurantIdAndCategoryId(restaurantId, categoryId);
+    }
+    
+    // Save a menu item
+    public MenuItem saveMenuItem(MenuItem menuItem) {
+        // Set timestamps if not already set
+        java.sql.Timestamp now = new java.sql.Timestamp(System.currentTimeMillis());
+        if (menuItem.getCreatedAt() == null) {
+            menuItem.setCreatedAt(now);
+        }
+        menuItem.setUpdatedAt(now);
+        
+        return menuItemRepository.save(menuItem);
+    }
+    
+    // Category-related methods
+    public List<Category> getAllCategoriesByRestaurantId(Long restaurantId) {
+        return categoryRepository.findByRestaurantIdOrderByDisplayOrderAsc(restaurantId);
+    }
+    
+    public Category getCategoryById(Long categoryId) {
+        return categoryRepository.findById(categoryId).orElse(null);
+    }
+    
+    public Category saveCategory(Category category) {
+        return categoryRepository.save(category);
+    }
+    
+    public void deleteCategory(Long categoryId) {
+        categoryRepository.deleteById(categoryId);
     }
 }
