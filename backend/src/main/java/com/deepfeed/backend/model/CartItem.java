@@ -1,6 +1,7 @@
 package com.deepfeed.backend.model;
 
 //import com.deepfeed.backend.model.embeddable.CartItemId;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,7 +25,9 @@ public class CartItem {
 
     @ManyToOne
     @JoinColumn(name = "cart_id", nullable = false)
+    @JsonBackReference
     private Cart cart;
+
 
     @ManyToOne
     @JoinColumn(name = "menu_item_id", nullable = false)
