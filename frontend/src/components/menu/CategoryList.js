@@ -1,27 +1,37 @@
 import React, { useState } from 'react';
-import { ListGroup, Button, Badge, Modal, Form } from 'react-bootstrap';
+import { ListGroup, Button, Badge, Modal, Form, Row, Col, Spinner } from 'react-bootstrap';
 
-const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCategory, onUpdateCategory, onDeleteCategory }) => {
-  const [showAddModal, setShowAddModal] = useState(false);
+const CategoryList = ({ 
+  categories, 
+  selectedCategory, 
+  onSelectCategory, 
+  onAddCategory, 
+  onUpdateCategory, 
+  onDeleteCategory,
+  menuItems,
+  operationLoading
+}) => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState('');
   const [editCategoryId, setEditCategoryId] = useState(null);
   const [editCategoryName, setEditCategoryName] = useState('');
+  const [editCategoryDescription, setEditCategoryDescription] = useState('');
+  const [editCategoryDisplayOrder, setEditCategoryDisplayOrder] = useState(0);
   const [deleteCategoryId, setDeleteCategoryId] = useState(null);
   const [deleteCategoryName, setDeleteCategoryName] = useState('');
 
-  const handleAddCategory = () => {
-    if (newCategoryName.trim()) {
-      onAddCategory({ name: newCategoryName.trim() });
-      setNewCategoryName('');
-      setShowAddModal(false);
-    }
-  };
+  // Sort categories by display order
+  const sortedCategories = [...categories].sort((a, b) => {
+    return (a.displayOrder || 0) - (b.displayOrder || 0);
+  });
 
   const handleUpdateCategory = () => {
     if (editCategoryName.trim()) {
-      onUpdateCategory(editCategoryId, { name: editCategoryName.trim() });
+      onUpdateCategory(editCategoryId, { 
+        name: editCategoryName.trim(),
+        description: editCategoryDescription,
+        displayOrder: parseInt(editCategoryDisplayOrder) || 0
+      });
       resetEditState();
     }
   };
@@ -33,7 +43,9 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
 
   const openEditModal = (category) => {
     setEditCategoryId(category.id);
-    setEditCategoryName(category.name);
+    setEditCategoryName(category.name || '');
+    setEditCategoryDescription(category.description || '');
+    setEditCategoryDisplayOrder(category.displayOrder || 0);
     setShowEditModal(true);
   };
 
@@ -46,6 +58,8 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
   const resetEditState = () => {
     setEditCategoryId(null);
     setEditCategoryName('');
+    setEditCategoryDescription('');
+    setEditCategoryDisplayOrder(0);
     setShowEditModal(false);
   };
 
@@ -55,17 +69,52 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
     setShowDeleteModal(false);
   };
 
+  // Function to render item count badge with appropriate styling
+  const renderItemCountBadge = (count) => {
+    const badgeVariant = count > 0 ? "primary" : "secondary";
+    const badgeClass = count > 0 ? "count-badge" : "count-badge empty-count";
+    
+    return (
+      <Badge bg={badgeVariant} pill className={badgeClass}>
+        {count}
+      </Badge>
+    );
+  };
+
   return (
     <div className="category-list">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5 className="mb-0">Categories</h5>
-        <Button 
-          variant="primary" 
-          size="sm" 
-          onClick={() => setShowAddModal(true)}
-        >
-          <i className="bi bi-plus-circle me-1"></i> Add Category
-        </Button>
+      <div className="category-actions mb-3">
+        {selectedCategory && (
+          <div className="d-flex justify-content-end">
+            <Button 
+              variant="outline-primary" 
+              size="sm" 
+              className="me-2"
+              onClick={() => openEditModal(selectedCategory)}
+              disabled={operationLoading}
+            >
+              {operationLoading === `update-category-${selectedCategory.id}` ? (
+                <>
+                  <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                  Updating...
+                </>
+              ) : 'Update Category'}
+            </Button>
+            <Button 
+              variant="outline-danger" 
+              size="sm"
+              onClick={() => openDeleteModal(selectedCategory)}
+              disabled={operationLoading}
+            >
+              {operationLoading === `delete-category-${selectedCategory.id}` ? (
+                <>
+                  <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                  Deleting...
+                </>
+              ) : 'Delete Category'}
+            </Button>
+          </div>
+        )}
       </div>
 
       <ListGroup>
@@ -76,12 +125,13 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
           className="d-flex justify-content-between align-items-center"
         >
           All Categories
-          <Badge bg="secondary" pill>
-            {categories.reduce((count, category) => count + (category.itemCount || 0), 0)}
-          </Badge>
+          {renderItemCountBadge(
+            // Get the total count of all menu items
+            menuItems ? menuItems.length : 0
+          )}
         </ListGroup.Item>
         
-        {categories.map(category => (
+        {sortedCategories.map(category => (
           <ListGroup.Item 
             key={category.id} 
             action 
@@ -90,65 +140,10 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
             className="d-flex justify-content-between align-items-center"
           >
             <span>{category.name}</span>
-            <div>
-              <Badge bg="secondary" pill className="me-2">
-                {category.itemCount || 0}
-              </Badge>
-              <Button 
-                variant="link" 
-                size="sm" 
-                className="p-0 me-2" 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEditModal(category);
-                }}
-              >
-                <i className="bi bi-pencil text-primary"></i>
-              </Button>
-              <Button 
-                variant="link" 
-                size="sm" 
-                className="p-0" 
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openDeleteModal(category);
-                }}
-              >
-                <i className="bi bi-trash text-danger"></i>
-              </Button>
-            </div>
+            {renderItemCountBadge(category.itemCount || 0)}
           </ListGroup.Item>
         ))}
       </ListGroup>
-
-      {/* Add Category Modal */}
-      <Modal show={showAddModal} onHide={() => setShowAddModal(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Add Category</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Form>
-            <Form.Group>
-              <Form.Label>Category Name</Form.Label>
-              <Form.Control
-                type="text"
-                placeholder="Enter category name"
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
-                autoFocus
-              />
-            </Form.Group>
-          </Form>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowAddModal(false)}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleAddCategory}>
-            Add
-          </Button>
-        </Modal.Footer>
-      </Modal>
 
       {/* Edit Category Modal */}
       <Modal show={showEditModal} onHide={resetEditState} centered>
@@ -157,7 +152,7 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
         </Modal.Header>
         <Modal.Body>
           <Form>
-            <Form.Group>
+            <Form.Group className="mb-3">
               <Form.Label>Category Name</Form.Label>
               <Form.Control
                 type="text"
@@ -167,14 +162,48 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
                 autoFocus
               />
             </Form.Group>
+            
+            <Form.Group className="mb-3">
+              <Form.Label>Description</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                placeholder="Enter category description"
+                value={editCategoryDescription}
+                onChange={(e) => setEditCategoryDescription(e.target.value)}
+              />
+            </Form.Group>
+            
+            <Form.Group className="mb-3">
+              <Form.Label>Display Order</Form.Label>
+              <Form.Control
+                type="number"
+                min="0"
+                placeholder="Enter display order"
+                value={editCategoryDisplayOrder}
+                onChange={(e) => setEditCategoryDisplayOrder(e.target.value)}
+              />
+              <Form.Text className="text-muted">
+                Categories are sorted by this value (lower numbers appear first)
+              </Form.Text>
+            </Form.Group>
           </Form>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={resetEditState}>
+          <Button variant="secondary" onClick={resetEditState} disabled={operationLoading === `update-category-${editCategoryId}`}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleUpdateCategory}>
-            Update
+          <Button 
+            variant="primary" 
+            onClick={handleUpdateCategory}
+            disabled={operationLoading === `update-category-${editCategoryId}`}
+          >
+            {operationLoading === `update-category-${editCategoryId}` ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                Updating...
+              </>
+            ) : 'Update'}
           </Button>
         </Modal.Footer>
       </Modal>
@@ -188,11 +217,20 @@ const CategoryList = ({ categories, selectedCategory, onSelectCategory, onAddCat
           Are you sure you want to delete <strong>{deleteCategoryName}</strong>? This will not delete menu items in this category.
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={resetDeleteState}>
+          <Button variant="secondary" onClick={resetDeleteState} disabled={operationLoading === `delete-category-${deleteCategoryId}`}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={handleDeleteCategory}>
-            Delete
+          <Button 
+            variant="danger" 
+            onClick={handleDeleteCategory}
+            disabled={operationLoading === `delete-category-${deleteCategoryId}`}
+          >
+            {operationLoading === `delete-category-${deleteCategoryId}` ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                Deleting...
+              </>
+            ) : 'Delete'}
           </Button>
         </Modal.Footer>
       </Modal>

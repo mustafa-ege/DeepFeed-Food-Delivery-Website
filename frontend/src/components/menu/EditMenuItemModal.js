@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 
-const EditMenuItemModal = ({ show, onHide, menuItem, onUpdateMenuItem, categories }) => {
+const EditMenuItemModal = ({ show, onHide, menuItem, onUpdateMenuItem, categories, isLoading }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -55,7 +55,7 @@ const EditMenuItemModal = ({ show, onHide, menuItem, onUpdateMenuItem, categorie
       ...formData,
       price: parseFloat(formData.price),
       calories: formData.calories ? parseInt(formData.calories, 10) : null,
-      categoryId: parseInt(formData.categoryId, 10),
+      categoryId: formData.categoryId ? parseInt(formData.categoryId, 10) : null,
       isAvailable: formData.available,
       userId: 1 // Add a default userId
     };
@@ -104,18 +104,17 @@ const EditMenuItemModal = ({ show, onHide, menuItem, onUpdateMenuItem, categorie
                   name="categoryId"
                   value={formData.categoryId}
                   onChange={handleChange}
-                  required
                 >
-                  <option value="">Select a category</option>
+                  <option value="">No Category</option>
                   {categories && categories.map(category => (
                     <option key={category.id} value={category.id}>
                       {category.name}
                     </option>
                   ))}
                 </Form.Select>
-                <Form.Control.Feedback type="invalid">
-                  Please select a category.
-                </Form.Control.Feedback>
+                <Form.Text className="text-muted">
+                  Items without a category will be shown under "Uncategorized"
+                </Form.Text>
               </Form.Group>
             </Col>
           </Row>
@@ -211,11 +210,16 @@ const EditMenuItemModal = ({ show, onHide, menuItem, onUpdateMenuItem, categorie
         </Modal.Body>
         
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide}>
+          <Button variant="secondary" onClick={onHide} disabled={isLoading}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit">
-            Save Changes
+          <Button variant="primary" type="submit" disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                Saving...
+              </>
+            ) : 'Save Changes'}
           </Button>
         </Modal.Footer>
       </Form>
