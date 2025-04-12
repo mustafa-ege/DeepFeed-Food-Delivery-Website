@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Card, Row, Col, Button, Form, InputGroup, Badge, Modal } from 'react-bootstrap';
+import { Card, Row, Col, Button, Form, InputGroup, Badge, Modal, Spinner } from 'react-bootstrap';
 import EditMenuItemModal from './EditMenuItemModal';
 
-const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categories }) => {
+const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categories, operationLoading }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [editingItem, setEditingItem] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -88,10 +88,14 @@ const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categorie
                       )}
                       
                       <div className="additional-info">
-                        {item.categoryId && (
+                        {item.categoryId ? (
                           <span className="category me-3">
                             <i className="bi bi-tag me-1"></i> 
-                            {categories.find(cat => cat.id == item.categoryId)?.name || 'Uncategorized'}
+                            {categories.find(cat => cat.id === item.categoryId)?.name || 'Uncategorized'}
+                          </span>
+                        ) : (
+                          <span className="category me-3 uncategorized">
+                            <i className="bi bi-tag-fill me-1"></i> Uncategorized
                           </span>
                         )}
                         
@@ -114,15 +118,35 @@ const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categorie
                           size="sm" 
                           className="me-2"
                           onClick={() => handleEditClick(item)}
+                          disabled={operationLoading}
                         >
-                          <i className="bi bi-pencil me-1"></i> Edit
+                          {operationLoading === `update-menu-item-${item.id}` ? (
+                            <>
+                              <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                              Updating...
+                            </>
+                          ) : (
+                            <>
+                              <i className="bi bi-pencil me-1"></i> Edit
+                            </>
+                          )}
                         </Button>
                         <Button 
                           variant="outline-danger" 
                           size="sm"
                           onClick={() => confirmDelete(item)}
+                          disabled={operationLoading}
                         >
-                          <i className="bi bi-trash me-1"></i> Delete
+                          {operationLoading === `delete-menu-item-${item.id}` ? (
+                            <>
+                              <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                              Deleting...
+                            </>
+                          ) : (
+                            <>
+                              <i className="bi bi-trash me-1"></i> Delete
+                            </>
+                          )}
                         </Button>
                       </div>
                     </Card.Body>
@@ -142,6 +166,7 @@ const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categorie
           onHide={() => setShowEditModal(false)}
           onUpdateMenuItem={handleUpdateItem}
           categories={categories}
+          isLoading={operationLoading === `update-menu-item-${editingItem.id}`}
         />
       )}
 
@@ -154,11 +179,24 @@ const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categorie
           Are you sure you want to delete <strong>{itemToDelete?.name}</strong>? This action cannot be undone.
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+          <Button 
+            variant="secondary" 
+            onClick={() => setShowDeleteModal(false)}
+            disabled={itemToDelete && operationLoading === `delete-menu-item-${itemToDelete.id}`}
+          >
             Cancel
           </Button>
-          <Button variant="danger" onClick={handleDeleteConfirmed}>
-            Delete
+          <Button 
+            variant="danger" 
+            onClick={handleDeleteConfirmed}
+            disabled={itemToDelete && operationLoading === `delete-menu-item-${itemToDelete.id}`}
+          >
+            {itemToDelete && operationLoading === `delete-menu-item-${itemToDelete.id}` ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                Deleting...
+              </>
+            ) : 'Delete'}
           </Button>
         </Modal.Footer>
       </Modal>
