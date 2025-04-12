@@ -1,0 +1,107 @@
+package com.deepfeed.backend.controller;
+
+import com.deepfeed.backend.model.Courier;
+import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.dto.CourierAvailabilityStatusDTO;
+import com.deepfeed.backend.model.dto.OrderStatusUpdateDTO;
+import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
+import com.deepfeed.backend.model.enums.OrderStatus;
+import com.deepfeed.backend.service.CourierUserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api/courier")
+public class CourierUserController {
+
+    @Autowired
+    private CourierUserService courierUserService;
+
+    // Get courier profile by ID
+    @GetMapping("/{courierId}")
+    public ResponseEntity<Courier> getCourierProfile(@PathVariable Long courierId) {
+        Optional<Courier> courierOptional = courierUserService.getCourierById(courierId);
+        return courierOptional.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    // Update courier availability (mark as Available/Unavailable)
+    @PutMapping("/{courierId}/availability")
+    public ResponseEntity<Courier> updateAvailability(@PathVariable Long courierId,
+                                                      @RequestBody CourierAvailabilityStatusDTO availabilityStatusDTO) {
+        CourierAvailabilityStatus availabilityStatus = availabilityStatusDTO.getAvailabilityStatus();
+        Courier updatedCourier = courierUserService.updateCourierAvailability(courierId, availabilityStatus);
+        if (updatedCourier == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(updatedCourier);
+    }
+
+//    // Update courier location
+//    @PutMapping("/{courierId}/location")
+//    public ResponseEntity<Courier> updateLocation(@PathVariable Long courierId,
+//                                                  @RequestBody CourierLocationUpdateDTO locationUpdateDTO) {
+//        Courier updatedCourier = courierUserService.updateCourierLocation(courierId, locationUpdateDTO.getCurrentLocation());
+//        if (updatedCourier == null) {
+//            return ResponseEntity.notFound().build();
+//        }
+//        return ResponseEntity.ok(updatedCourier);
+//    }
+
+    // Get available orders for courier
+    @GetMapping("/{courierId}/orders/available")
+    public ResponseEntity<List<Order>> getAvailableOrders(@PathVariable Long courierId) {
+        Optional<Courier> courierOptional = courierUserService.getCourierById(courierId);
+        if (courierOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Courier courier = courierOptional.get();
+        if (courier.getAvailabilityStatus() != CourierAvailabilityStatus.AVAILABLE) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        List<Order> availableOrders = courierUserService.getAvailableOrdersForCourier(courierId);
+        return ResponseEntity.ok(availableOrders);
+    }
+
+    // Accept an order
+    @PutMapping("/{courierId}/orders/{orderId}/accept")
+    public ResponseEntity<Order> acceptOrder(@PathVariable Long courierId, @PathVariable Long orderId) {
+        Order acceptedOrder = courierUserService.acceptOrder(courierId, orderId);
+        if (acceptedOrder == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(acceptedOrder);
+    }
+
+    // Update order status (PICKED_UP, DELIVERED, etc.)
+    @PutMapping("/{courierId}/orders/{orderId}/status")
+    public ResponseEntity<Order> updateOrderStatus(@PathVariable Long courierId,
+                                                   @PathVariable Long orderId,
+                                                   @RequestBody OrderStatusUpdateDTO statusUpdateDTO) {
+        OrderStatus newStatus = statusUpdateDTO.getOrderStatus();
+        Order updatedOrder = courierUserService.updateOrderStatus(courierId, orderId, newStatus);
+        if (updatedOrder == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(updatedOrder);
+    }
+
+//    // Get courier's current orders
+//    @GetMapping("/{courierId}/orders/current")
+//    public ResponseEntity<List<Order>> getCurrentOrders(@PathVariable Long courierId) {
+//        List<Order> currentOrders = courierUserService.getCurrentOrdersForCourier(courierId);
+//        return ResponseEntity.ok(currentOrders);
+//    }
+//
+//    // Get courier's order history
+//    @GetMapping("/{courierId}/orders/history")
+//    public ResponseEntity<List<Order>> getOrderHistory(@PathVariable Long courierId) {
+//        List<Order> orderHistory = courierUserService.getOrderHistoryForCourier(courierId);
+//        return ResponseEntity.ok(orderHistory);
+//    }
+}
