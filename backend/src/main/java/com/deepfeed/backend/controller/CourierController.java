@@ -1,6 +1,8 @@
 package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Courier;
+import com.deepfeed.backend.model.dto.CourierAvailabilityStatusDTO;
+import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.service.CourierService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -28,20 +30,19 @@ public class CourierController {
     }
 
     // Update courier availability (mark as Available/Unavailable)
-    @PutMapping("/{courierId}/availability")
+    @PutMapping("/{courierId}/availabilityStatus")
     public ResponseEntity<Courier> updateAvailability(@PathVariable Long courierId,
-                                                      @RequestBody String availabilityStatusStr) {
-        System.out.println(availabilityStatusStr);
-        Courier.AvailabilityStatus status = Courier.isAvailable(availabilityStatusStr);
-        Courier updatedCourier = courierService.updateCourierAvailability(courierId, status);
-        System.out.println(status);
+                                                      @RequestBody CourierAvailabilityStatusDTO availabilityStatusDTO) {
+        CourierAvailabilityStatus availabilityStatus = availabilityStatusDTO.getAvailabilityStatus();
+        Courier updatedCourier = courierService.updateCourierAvailability(courierId, availabilityStatus);
         return ResponseEntity.ok(updatedCourier);
     }
 
+
     // Get couriers by availability status
-    @GetMapping("/availability/{status}")
-    public ResponseEntity<List<Courier>> getCouriersByAvailabilityStatus(@PathVariable Courier.AvailabilityStatus status) {
-        List<Courier> couriers = courierService.getCouriersByAvailabilityStatus(status);
+    @GetMapping("/availability/{availabilityStatus}")
+    public ResponseEntity<List<Courier>> getCouriersByAvailabilityStatus(@PathVariable CourierAvailabilityStatus availabilityStatus) {
+        List<Courier> couriers = courierService.getCouriersByAvailabilityStatus(availabilityStatus);
         return ResponseEntity.ok(couriers);
     }
 
