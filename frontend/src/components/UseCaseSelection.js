@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Container, Row, Col, Card, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import '../styles/UseCaseSelection.css';
+import './UseCaseSelection.css';
 
 const UseCaseSelection = () => {
   const navigate = useNavigate();
+  const [selectedUseCase, setSelectedUseCase] = useState(3); // Default to showing Manage Menu (UC-DF-04)
 
   const useCases = [
     {
@@ -12,6 +13,9 @@ const UseCaseSelection = () => {
       title: 'UC-DF-01',
       name: 'Customer Registration',
       description: 'Allows new customers to create an account in the system.',
+      detailedDescription: 'Allows new customers to create an account in the system to access personalized features and place orders.',
+      priority: 'Medium',
+      frequency: 'Once per customer',
       status: 'Not Implemented',
       path: '/customer-registration'
     },
@@ -20,57 +24,89 @@ const UseCaseSelection = () => {
       title: 'UC-DF-02',
       name: 'Order Placement',
       description: 'Allows customers to browse menus, select items, and place orders.',
-      status: 'Not Implemented',
-      path: '/order-placement'
+      detailedDescription: 'Allows customers to browse restaurant menus, add items to cart, customize their orders, and place them for delivery or pickup.',
+      priority: 'High',
+      frequency: 'Daily',
+      status: 'Implemented',
+      path: '/restaurant-selection'
     },
     {
       id: 3,
       title: 'UC-DF-04',
       name: 'Manage Menu',
       description: 'Allows restaurant owners to add, update, or remove items from the menu.',
+      detailedDescription: 'Allows restaurant owners to add, update, or remove items from the menu, including details such as name, description, price, and dietary information.',
+      priority: 'High',
+      frequency: 'Weekly',
       status: 'Implemented',
       path: '/menu-management'
     }
   ];
 
+  const handleCardClick = (useCaseId) => {
+    setSelectedUseCase(useCaseId);
+  };
+
+  const selectedUseCaseData = useCases.find(uc => uc.id === selectedUseCase);
+
   return (
-    <Container className="mt-4">
-      <h2 className="mb-4">DeepFeed Use Cases</h2>
-      <p className="mb-4">Please select a use case to test:</p>
-      
-      <Row xs={1} md={3} className="g-4">
-        {useCases.map(useCase => (
-          <Col key={useCase.id}>
-            <Card className={`use-case-card ${useCase.status === 'Implemented' ? 'implemented' : 'not-implemented'}`}>
-              <Card.Body>
-                <Card.Title>{useCase.title}</Card.Title>
-                <Card.Subtitle className="mb-2">{useCase.name}</Card.Subtitle>
-                <Card.Text>{useCase.description}</Card.Text>
-                <div className="status-badge mb-3">
-                  {useCase.status}
-                </div>
-                <Button
-                  variant={useCase.status === 'Implemented' ? 'primary' : 'secondary'}
-                  disabled={useCase.status !== 'Implemented'}
-                  onClick={() => navigate(useCase.path)}
-                  className="w-100"
+      <div className="use-case-container">
+        <h2 className="mb-4">DeepFeed Use Cases</h2>
+        <p className="mb-4">Please select a use case to test:</p>
+
+        <Row xs={1} md={3} className="g-4">
+          {useCases.map(useCase => (
+              <Col key={useCase.id}>
+                <Card
+                    className={`use-case-card ${useCase.status === 'Implemented' ? 'implemented' : 'not-implemented'} ${selectedUseCase === useCase.id ? 'selected' : ''}`}
+                    onClick={() => handleCardClick(useCase.id)}
                 >
-                  Test Use Case
-                </Button>
-              </Card.Body>
-            </Card>
-          </Col>
-        ))}
-      </Row>
-      
-      <div className="info-box mt-5">
-        <h5>UC-DF-04: Manage Menu</h5>
-        <p><strong>Description:</strong> Allows restaurant owners to add, update, or remove items from the menu, including details such as name, description, price, and dietary information.</p>
-        <p><strong>Priority:</strong> High</p>
-        <p><strong>Frequency:</strong> Weekly</p>
+                  <Card.Body>
+                    <div className="use-case-header">
+                      <Card.Title>{useCase.title}</Card.Title>
+                      <Card.Subtitle className="mb-2">{useCase.name}</Card.Subtitle>
+                    </div>
+                    <Card.Text>{useCase.description}</Card.Text>
+                    <div className="status-badge mb-3">
+                      {useCase.status}
+                    </div>
+                    <Button
+                        variant={useCase.status === 'Implemented' ? 'primary' : 'secondary'}
+                        disabled={useCase.status !== 'Implemented'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(useCase.path);
+                        }}
+                        className="w-100"
+                    >
+                      Test Use Case
+                    </Button>
+                  </Card.Body>
+                </Card>
+              </Col>
+          ))}
+        </Row>
+
+        {selectedUseCaseData && (
+            <div className="info-box mt-5">
+              <h5>{selectedUseCaseData.title}: {selectedUseCaseData.name}</h5>
+              <p><strong>Description:</strong> {selectedUseCaseData.detailedDescription}</p>
+              <p><strong>Priority:</strong> {selectedUseCaseData.priority}</p>
+              <p><strong>Frequency:</strong> {selectedUseCaseData.frequency}</p>
+
+              {selectedUseCaseData.id === 2 && (
+                  <ul>
+                    <li>Browse menu items by categories</li>
+                    <li>Add items to cart with quantity control</li>
+                    <li>View and modify cart contents</li>
+                    <li>Complete checkout process</li>
+                    <li>View order status and history</li>
+                  </ul>
+              )}
+            </div>
+        )}
       </div>
-    </Container>
   );
 };
 
-export default UseCaseSelection; 
+export default UseCaseSelection;
