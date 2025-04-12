@@ -2,6 +2,7 @@ package com.deepfeed.backend.model;
 
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -58,5 +59,7 @@ public class Order {
     private String deliveryAddress;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
     private List<OrderItem> orderItems = new ArrayList<>();
+
 }

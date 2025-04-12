@@ -1,5 +1,6 @@
 package com.deepfeed.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -27,6 +28,7 @@ public class Cart {
     private Customer customer;  // The customer who owns the cart
 
     @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonManagedReference
     private List<CartItem> cartItems = new ArrayList<>();
 
     private double totalAmount;  // Total price of the cart

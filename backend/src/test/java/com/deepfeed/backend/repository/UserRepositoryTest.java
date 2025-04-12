@@ -1,8 +1,7 @@
-package com.deepfeed.backend;
+package com.deepfeed.backend.repository;
 
 
 import com.deepfeed.backend.model.User;
-import com.deepfeed.backend.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
