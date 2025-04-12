@@ -23,6 +23,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartRepository cartRepository;
     private final CartItemRepository cartItemRepository;
     private final MenuItemRepository menuItemRepository;
+    private final RestaurantRepository restaurantRepository;
 
     @Override
     public Order placeOrderFromCart(Long customerId, String deliveryAddress) {
@@ -38,7 +39,9 @@ public class OrderServiceImpl implements OrderService {
 
         Order order = new Order();
         order.setCustomer(customer);
-        order.setRestaurant(cart.getCartItems().get(0).getMenuItem().getRestaurant()); // assumes same restaurant
+        Long restaurantId = cart.getCartItems().get(0).getMenuItem().getRestaurantId();
+        Restaurant restaurant = restaurantRepository.findById(restaurantId).get();
+        order.setRestaurant(restaurant);
         order.setOrderStatus(OrderStatus.PENDING);
         order.setPaymentStatus(PaymentStatus.PAID);
         order.setSpecialInstructions(null); // or accept from checkout form
