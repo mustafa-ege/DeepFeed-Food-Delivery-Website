@@ -11,12 +11,5 @@ public class CourierAvailabilityStatusDTO {
     // Getter and Setter
     private CourierAvailabilityStatus availabilityStatus;
 
-    // Default constructor
-    public CourierAvailabilityStatusDTO() {}
-
-    // Constructor to initialize availabilityStatus
-    public CourierAvailabilityStatusDTO(CourierAvailabilityStatus availabilityStatus) {
-        this.availabilityStatus = availabilityStatus;
-    }
 
 }
