@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 
-const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
+const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories, isLoading }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -12,7 +12,14 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
     allergens: '',
     available: true
   });
-  const [validated, setValidated] = useState(false);
+  
+  const [errors, setErrors] = useState({
+    name: '',
+    price: '',
+    imageUrl: '',
+    calories: ''
+  });
+  
   const [error, setError] = useState('');
 
   const handleChange = (e) => {
@@ -21,25 +28,86 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
       ...formData,
       [name]: type === 'checkbox' ? checked : value
     });
+    
+    // Clear validation error when field is edited
+    if (errors[name]) {
+      setErrors({
+        ...errors,
+        [name]: ''
+      });
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+    let isValid = true;
+    
+    // Validate name (required, min/max length)
+    if (!formData.name.trim()) {
+      newErrors.name = 'Menu item name is required';
+      isValid = false;
+    } else if (formData.name.trim().length < 2) {
+      newErrors.name = 'Name must be at least 2 characters';
+      isValid = false;
+    } else if (formData.name.trim().length > 100) {
+      newErrors.name = 'Name cannot exceed 100 characters';
+      isValid = false;
+    }
+    
+    // Validate price (required, must be a positive number)
+    if (!formData.price) {
+      newErrors.price = 'Price is required';
+      isValid = false;
+    } else if (isNaN(parseFloat(formData.price)) || parseFloat(formData.price) <= 0) {
+      newErrors.price = 'Price must be a positive number';
+      isValid = false;
+    }
+    
+    // Validate imageUrl (must be a valid URL if provided)
+    if (formData.imageUrl && !isValidUrl(formData.imageUrl)) {
+      newErrors.imageUrl = 'Please enter a valid URL';
+      isValid = false;
+    }
+    
+    // Validate calories (must be a positive number if provided)
+    if (formData.calories && (isNaN(parseInt(formData.calories, 10)) || parseInt(formData.calories, 10) < 0)) {
+      newErrors.calories = 'Calories must be a non-negative number';
+      isValid = false;
+    }
+    
+    setErrors(newErrors);
+    return isValid;
+  };
+  
+  const isValidUrl = (string) => {
+    try {
+      new URL(string);
+      return true;
+    } catch (_) {
+      return false;
+    }
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const form = event.currentTarget;
     
-    // Form validation
-    if (!form.checkValidity()) {
-      event.stopPropagation();
-      setValidated(true);
+    // Clear previous error
+    setError('');
+    
+    // Validate form
+    if (!validateForm()) {
       return;
     }
 
     // Create menu item object with converted values
     const menuItem = {
-      ...formData,
+      name: formData.name.trim(),
+      description: formData.description.trim(),
       price: parseFloat(formData.price),
       calories: formData.calories ? parseInt(formData.calories, 10) : null,
-      categoryId: parseInt(formData.categoryId, 10),
+      categoryId: formData.categoryId ? parseInt(formData.categoryId, 10) : null,
+      imageUrl: formData.imageUrl.trim() || null,
+      allergens: formData.allergens.trim() || null,
       isAvailable: formData.available,
       userId: 1 // Add a default userId
     };
@@ -64,7 +132,12 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
       allergens: '',
       available: true
     });
-    setValidated(false);
+    setErrors({
+      name: '',
+      price: '',
+      imageUrl: '',
+      calories: ''
+    });
     setError('');
   };
 
@@ -79,24 +152,25 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
         <Modal.Title>Add Menu Item</Modal.Title>
       </Modal.Header>
       
-      <Form noValidate validated={validated} onSubmit={handleSubmit}>
+      <Form noValidate onSubmit={handleSubmit}>
         <Modal.Body>
           {error && <div className="alert alert-danger">{error}</div>}
           
           <Row>
             <Col md={6}>
               <Form.Group className="mb-3">
-                <Form.Label>Name</Form.Label>
+                <Form.Label>Name <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   type="text"
                   name="name"
                   placeholder="Enter item name"
                   value={formData.name}
                   onChange={handleChange}
+                  isInvalid={!!errors.name}
                   required
                 />
                 <Form.Control.Feedback type="invalid">
-                  Name is required.
+                  {errors.name}
                 </Form.Control.Feedback>
               </Form.Group>
             </Col>
@@ -108,18 +182,17 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
                   name="categoryId"
                   value={formData.categoryId}
                   onChange={handleChange}
-                  required
                 >
-                  <option value="">Select a category</option>
+                  <option value="">No Category</option>
                   {categories.map(category => (
                     <option key={category.id} value={category.id}>
                       {category.name}
                     </option>
                   ))}
                 </Form.Select>
-                <Form.Control.Feedback type="invalid">
-                  Please select a category.
-                </Form.Control.Feedback>
+                <Form.Text className="text-muted">
+                  Items without a category will be shown under "Uncategorized"
+                </Form.Text>
               </Form.Group>
             </Col>
           </Row>
@@ -133,13 +206,17 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
               placeholder="Enter item description"
               value={formData.description}
               onChange={handleChange}
+              maxLength={500}
             />
+            <Form.Text className="text-muted">
+              Maximum 500 characters
+            </Form.Text>
           </Form.Group>
           
           <Row>
             <Col md={6}>
               <Form.Group className="mb-3">
-                <Form.Label>Price ($)</Form.Label>
+                <Form.Label>Price ($) <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   type="number"
                   step="0.01"
@@ -148,10 +225,11 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
                   placeholder="Enter price"
                   value={formData.price}
                   onChange={handleChange}
+                  isInvalid={!!errors.price}
                   required
                 />
                 <Form.Control.Feedback type="invalid">
-                  Price is required and must be a positive number.
+                  {errors.price}
                 </Form.Control.Feedback>
               </Form.Group>
             </Col>
@@ -165,9 +243,13 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
                   placeholder="Enter image URL"
                   value={formData.imageUrl}
                   onChange={handleChange}
+                  isInvalid={!!errors.imageUrl}
                 />
+                <Form.Control.Feedback type="invalid">
+                  {errors.imageUrl}
+                </Form.Control.Feedback>
                 <Form.Text className="text-muted">
-                  Enter a URL for the item image.
+                  Enter a URL for the item image
                 </Form.Text>
               </Form.Group>
             </Col>
@@ -184,7 +266,11 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
                   placeholder="Enter calories"
                   value={formData.calories}
                   onChange={handleChange}
+                  isInvalid={!!errors.calories}
                 />
+                <Form.Control.Feedback type="invalid">
+                  {errors.calories}
+                </Form.Control.Feedback>
               </Form.Group>
             </Col>
             
@@ -218,11 +304,16 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories }) => {
         </Modal.Body>
         
         <Modal.Footer>
-          <Button variant="secondary" onClick={handleClose}>
+          <Button variant="secondary" onClick={handleClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit">
-            Add Item
+          <Button variant="primary" type="submit" disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                Adding...
+              </>
+            ) : 'Add Item'}
           </Button>
         </Modal.Footer>
       </Form>
