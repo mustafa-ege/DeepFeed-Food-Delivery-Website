@@ -1,5 +1,6 @@
 package com.deepfeed.backend;
 
+import com.deepfeed.backend.service.CourierService;
 import com.deepfeed.backend.service.UserService;
 import com.deepfeed.backend.service.RestaurantService;
 import com.deepfeed.backend.service.MenuItemService;
@@ -21,6 +22,9 @@ public class DeepfeedApplication implements CommandLineRunner {
 	
 	@Autowired
 	private MenuItemService menuItemService;  // Injecting the MenuItemService
+
+	@Autowired
+	private CourierService courierService;  // Injecting the MenuItemService
 
 	public static void main(String[] args) {
 		SpringApplication.run(DeepfeedApplication.class, args);  // Start the Spring Boot application
