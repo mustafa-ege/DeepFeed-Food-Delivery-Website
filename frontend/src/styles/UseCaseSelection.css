@@ -1,0 +1,58 @@
+.use-case-card {
+  height: 100%;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: none;
+}
+
+.use-case-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.use-case-card.implemented {
+  border-left: 4px solid #4a6f35;
+}
+
+.use-case-card.not-implemented {
+  border-left: 4px solid #ced4da;
+  opacity: 0.8;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.implemented .status-badge {
+  background-color: #e6f3e0;
+  color: #4a6f35;
+}
+
+.not-implemented .status-badge {
+  background-color: #f2f2f2;
+  color: #6c757d;
+}
+
+.info-box {
+  background-color: #f8f9fa;
+  border-radius: 10px;
+  padding: 20px;
+  border-left: 4px solid #4a6f35;
+  margin-bottom: 30px;
+}
+
+.info-box h5 {
+  color: #4a6f35;
+  margin-bottom: 15px;
+}
+
+.info-box ul {
+  padding-left: 20px;
+}
+
+.info-box li {
+  margin-bottom: 5px;
+} 

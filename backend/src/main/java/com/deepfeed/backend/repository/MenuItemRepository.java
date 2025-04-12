@@ -13,4 +13,8 @@ public interface MenuItemRepository extends JpaRepository<MenuItem, Long> {
     
     // Custom query to find all available menu items for a specific restaurant
     List<MenuItem> findByRestaurantIdAndIsAvailableTrue(Long restaurantId);
+
+    List<MenuItem> findByRestaurantIdAndCategoryId(Long restaurantId, Long categoryId);
+    
+    Long countByCategoryId(Long categoryId);
 }

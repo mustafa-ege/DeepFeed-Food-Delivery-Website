@@ -1,0 +1,5 @@
+[33me9bc28c[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/manage-menu[m[33m, [m[1;31morigin/feature/manage-menu[m[33m)[m Implementation of RestaurantOwner entitiy and tests
+[33m6eddd63[m Added API documentation to README.md
+[33md9504c8[m manage menu
+[33mcfc47cd[m Merge branch 'project-setup' into 'main'
+[33mb7127eb[m[33m ([m[1;31morigin/project-setup[m[33m)[m feat: added tests to test the database connection, dummy user model
