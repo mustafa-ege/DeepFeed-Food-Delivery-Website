@@ -1,9 +1,8 @@
-package com.deepfeed.backend;
+package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.Customer;
 import com.deepfeed.backend.model.User;
 import com.deepfeed.backend.repository.UserRepository;
-import com.deepfeed.backend.service.CustomerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

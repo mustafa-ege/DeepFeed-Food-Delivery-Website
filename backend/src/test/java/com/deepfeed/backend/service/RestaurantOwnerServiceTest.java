@@ -1,4 +1,4 @@
-package com.deepfeed.backend;
+package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.RestaurantOwner;
 import com.deepfeed.backend.model.Restaurant;
@@ -7,10 +7,7 @@ import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.repository.RestaurantOwnerRepository;
 import com.deepfeed.backend.repository.RestaurantRepository;
 import com.deepfeed.backend.repository.UserRepository;
-import com.deepfeed.backend.service.RestaurantOwnerService;
-import com.deepfeed.backend.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
