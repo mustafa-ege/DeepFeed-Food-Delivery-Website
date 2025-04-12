@@ -73,7 +73,7 @@ public class OrderCartFlowTest {
         // Create two menu items linked to the same restaurant - moved from testAddItemsAndCheckout to setup
         item1 = new MenuItem();
         item1.setName("Burger");
-        item1.setPrice(10.0);
+        item1.setPrice(9.99f);
         item1.setCalories(500);
         item1.setIsAvailable(true);
         item1.setRestaurantId(restaurant.getId());
@@ -82,7 +82,7 @@ public class OrderCartFlowTest {
 
         item2 = new MenuItem();
         item2.setName("Fries");
-        item2.setPrice(5.0);
+        item2.setPrice(7.99f);
         item2.setCalories(300);
         item2.setIsAvailable(true);
         item2.setRestaurantId(restaurant.getId());
