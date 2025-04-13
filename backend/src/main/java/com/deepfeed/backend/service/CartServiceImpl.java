@@ -60,39 +60,45 @@ public class CartServiceImpl implements CartService {
             cartItemRepository.save(item);
         }
 
+
+        cart.setTotalAmount(cart.getTotalAmount() + (menuItem.getPrice() * quantity));
+        cart.setTotalCalories(cart.getTotalCalories() + (menuItem.getCalories() * quantity));
+
         return refreshCartTotals(cart);
     }
 
     @Override
     @Transactional
     public Cart updateItemQuantity(Long customerId, Long menuItemId, int newQuantity) {
-        // Get customer and validate it exists
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
 
-        // Get cart with items using the repository method that fetches the cart with its items
         Cart cart = cartRepository.findByCustomerWithItems(customer)
                 .orElseThrow(() -> new EntityNotFoundException("Cart not found for customer"));
 
-        // Find menu item
         MenuItem menuItem = menuItemRepository.findById(menuItemId)
                 .orElseThrow(() -> new EntityNotFoundException("Menu item not found"));
 
-        // Find the cart item directly from repository to ensure fresh state
         CartItem item = cartItemRepository.findByCartIdAndMenuItemId(cart.getId(), menuItemId)
                 .orElseThrow(() -> new EntityNotFoundException("Cart item not found"));
 
-        // Update the quantity
+        int oldQuantity = item.getQuantity();
+        int deltaQuantity = newQuantity - oldQuantity;
+
+        double price = menuItem.getPrice() != null ? menuItem.getPrice() : 0.0;
+        int calories = menuItem.getCalories() != null ? menuItem.getCalories() : 0;
+
+        // Update the item quantity
         item.setQuantity(newQuantity);
         cartItemRepository.save(item);
 
-        // Force a flush to ensure changes are written to the database
-        cartItemRepository.flush();
+        // Incrementally update the totals
+        cart.setTotalAmount(cart.getTotalAmount() + (price * deltaQuantity));
+        cart.setTotalCalories(cart.getTotalCalories() + (calories * deltaQuantity));
 
-        // Refresh cart totals to reflect the updated quantity
-        // Use a separate fetch to ensure we get the latest data
-        return refreshCartTotals(cart);
+        return cartRepository.save(cart);
     }
+
 
     @Override
     @Transactional
@@ -101,27 +107,49 @@ public class CartServiceImpl implements CartService {
         MenuItem menuItem = menuItemRepository.findById(menuItemId)
                 .orElseThrow(() -> new EntityNotFoundException("Menu item not found"));
 
-        // Delete the cart item from the database
-        cartItemRepository.deleteByCartAndMenuItem(cart, menuItem);
+        // Find the cart item before deleting
+        Optional<CartItem> optionalItem = cart.getCartItems().stream()
+                .filter(item -> item.getMenuItem().getId().equals(menuItemId))
+                .findFirst();
 
-        // Also remove it from the in-memory cart items collection to keep it in sync
-        cart.getCartItems().removeIf(item -> item.getMenuItem().getId().equals(menuItemId));
+        if (optionalItem.isPresent()) {
+            CartItem item = optionalItem.get();
 
-        // Refresh cart totals after removing the item
-        refreshCartTotals(cart);
+            double price = item.getMenuItem().getPrice() != null ? item.getMenuItem().getPrice() : 0.0;
+            int calories = item.getMenuItem().getCalories() != null ? item.getMenuItem().getCalories() : 0;
+
+            // Subtract the item's value from cart totals
+            cart.setTotalAmount(cart.getTotalAmount() - (price * item.getQuantity()));
+            cart.setTotalCalories(cart.getTotalCalories() - (calories * item.getQuantity()));
+
+            // Remove from database and memory
+            cartItemRepository.delete(item);
+            cart.getCartItems().remove(item);
+
+            cartRepository.save(cart);
+        }
     }
+
 
     @Override
     @Transactional
     public void clearCart(Long customerId) {
         Cart cart = getOrCreateCart(customerId);
-        cartItemRepository.deleteAll(cart.getCartItems());
-        cart.getCartItems().clear();
+
+        // Remove all cart items from the database
+        if (!cart.getCartItems().isEmpty()) {
+            cartItemRepository.deleteAll(cart.getCartItems());
+            cart.getCartItems().clear();
+        }
+
+        // Reset totals
         cart.setTotalAmount(0.0);
         cart.setTotalCalories(0);
+
         cartRepository.save(cart);
     }
 
+    //  TODO, before you remove this do tests
     @Transactional
     protected Cart refreshCartTotals(Cart cart) {
         // Reload cart with items to ensure we have the latest state

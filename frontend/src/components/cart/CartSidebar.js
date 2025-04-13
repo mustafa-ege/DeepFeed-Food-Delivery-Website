@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { Button, Spinner } from 'react-bootstrap';
+import { FaFireAlt } from 'react-icons/fa';
 import '../../styles/CartSidebar.css';
 
 const CartSidebar = () => {
@@ -27,32 +28,27 @@ const CartSidebar = () => {
         setCheckoutError(null);
 
         try {
+            const subtotal = cart?.cartItems.reduce((acc, item) =>
+                acc + (item.menuItem?.price || 0) * item.quantity, 0);
+
             const response = await fetch('/api/orders', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     customer_id: cart.customer_id,
                     cart_id: cart.id,
-                    total_amount: cart.total_amount,
-                    delivery_address: '123 Main St, Anytown, USA', // In a real app, this would come from a form
+                    total_amount: subtotal,
+                    delivery_address: '123 Main St, Anytown, USA',
                     payment_method: 'CREDIT_CARD',
                     payment_status: 'PAID',
                     order_status: 'PLACED',
                 }),
             });
 
-            if (!response.ok) {
-                throw new Error('Failed to place order');
-            }
+            if (!response.ok) throw new Error('Failed to place order');
 
             const orderData = await response.json();
-
-            // Clear the cart after successful checkout
             await clearCart(cart.customer_id);
-
-            // Navigate to order confirmation page
             navigate(`/order-confirmation/${orderData.id}`);
             closeCart();
         } catch (err) {
@@ -72,6 +68,12 @@ const CartSidebar = () => {
     };
 
     if (!isCartOpen) return null;
+
+    const subtotal = cart?.cartItems.reduce((acc, item) =>
+        acc + (item.menuItem?.price || 0) * item.quantity, 0);
+
+    const totalCalories = cart?.cartItems.reduce((acc, item) =>
+        acc + (item.menuItem?.calories || 0) * item.quantity, 0);
 
     return (
         <div className="cart-sidebar-overlay">
@@ -113,8 +115,10 @@ const CartSidebar = () => {
                                 {cart.cartItems.map((item) => (
                                     <div key={item.id} className="cart-item">
                                         <div className="item-info">
-                                            <h5>{item.menuItem.name}</h5>
-                                            <p className="price">${(item.menuItem.price * item.quantity).toFixed(2)}</p>
+                                            <h5>{item.menuItem?.name || 'Unnamed Item'}</h5>
+                                            <p className="price">
+                                                ${((item.menuItem?.price || 0) * item.quantity).toFixed(2)}
+                                            </p>
                                         </div>
 
                                         <div className="item-actions">
@@ -152,17 +156,16 @@ const CartSidebar = () => {
                             </div>
 
                             <div className="cart-summary">
-                                <div className="summary-row">
-                                    <span>Subtotal:</span>
-                                    <span>${cart.total_amount.toFixed(2)}</span>
-                                </div>
-                                <div className="summary-row">
-                                    <span>Tax:</span>
-                                    <span>${(cart.total_amount * 0.1).toFixed(2)}</span>
-                                </div>
                                 <div className="summary-row total">
                                     <span>Total:</span>
-                                    <span>${(cart.total_amount * 1.1).toFixed(2)}</span>
+                                    <span>${subtotal.toFixed(2)}</span>
+                                </div>
+                                <div className="summary-row total">
+                                    <span>Total Calories:</span>
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <FaFireAlt style={{ color: 'orangered' }} />
+                    <strong>{totalCalories} cal</strong>
+                  </span>
                                 </div>
                             </div>
 
