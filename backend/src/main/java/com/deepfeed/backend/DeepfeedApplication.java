@@ -1,9 +1,7 @@
 package com.deepfeed.backend;
 
-import com.deepfeed.backend.service.CourierService;
-import com.deepfeed.backend.service.UserService;
-import com.deepfeed.backend.service.RestaurantService;
-import com.deepfeed.backend.service.MenuItemService;
+import com.deepfeed.backend.model.User;
+import com.deepfeed.backend.service.*;
 import com.deepfeed.backend.model.Restaurant;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +11,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication  // Marks this class as a Spring Boot application
 public class DeepfeedApplication implements CommandLineRunner {
+
+	@Autowired
+	private CustomerService customerService;
 
 	@Autowired
 	private UserService userService;  // Injecting the UserService
@@ -36,9 +37,11 @@ public class DeepfeedApplication implements CommandLineRunner {
 		// Add default data to the database
 		
 		// Add a default user
-		userService.addDefaultUser();
+		User user = userService.addDefaultUser();
 		System.out.println("Default user added to the database!");
-		
+
+		customerService.addDefaultCustomer(user.getId(),"Hacettepe University");
+
 		// Add a default restaurant
 		Restaurant defaultRestaurant = restaurantService.addDefaultRestaurant();
 		menuItemService.addDefaultMenuItems(defaultRestaurant.getId());

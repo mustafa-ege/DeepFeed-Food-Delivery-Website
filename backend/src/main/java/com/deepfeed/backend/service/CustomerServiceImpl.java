@@ -8,6 +8,8 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.sql.Timestamp;
+
 @Service
 @RequiredArgsConstructor
 public class CustomerServiceImpl implements CustomerService {
@@ -49,4 +51,19 @@ public class CustomerServiceImpl implements CustomerService {
         customer.setDefaultAddress(newAddress);
         return customerRepository.save(customer);
     }
+
+    public Customer addDefaultCustomer(Long userId, String defaultAddress) {
+
+        Customer customer = new Customer();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + userId));
+        customer.setUser(user);
+
+        customer.setDefaultAddress(defaultAddress);
+        customerRepository.save(customer);
+        return customer;
+
+    }
+
 }
+
