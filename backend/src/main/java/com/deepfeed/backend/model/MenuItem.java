@@ -49,6 +49,7 @@ public class MenuItem {
     @JoinColumn(name = "restaurantId", insertable = false, updatable = false)
     private Restaurant restaurant;
     
+    @Column(name = "category_id")
     private Long categoryId;
     
     private String imageUrl;

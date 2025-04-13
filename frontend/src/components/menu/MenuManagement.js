@@ -268,13 +268,50 @@ const MenuManagement = () => {
         return;
       }
       
+      // Debug original and updated values
+      console.log('Original item categoryId:', originalItem.categoryId, 'Type:', typeof originalItem.categoryId);
+      console.log('Updated item categoryId:', updatedItem.categoryId, 'Type:', typeof updatedItem.categoryId);
+      
+      // Process the category ID to ensure proper type conversion
+      let processedCategoryId = null;
+      
+      if (updatedItem.categoryId !== undefined && updatedItem.categoryId !== null) {
+        // Only try to convert if it's not null or undefined
+        if (updatedItem.categoryId !== '') {
+          try {
+            processedCategoryId = parseInt(updatedItem.categoryId, 10);
+            // If parsing resulted in NaN, explicitly set to null
+            if (isNaN(processedCategoryId)) {
+              processedCategoryId = null;
+            }
+          } catch (e) {
+            // If parseInt fails, set to null explicitly
+            processedCategoryId = null;
+          }
+        }
+      }
+      
       // Track if the category has changed
-      const categoryChanged = originalItem.categoryId !== updatedItem.categoryId;
       const oldCategoryId = originalItem.categoryId;
-      const newCategoryId = updatedItem.categoryId;
+      const newCategoryId = processedCategoryId;
+      const categoryChanged = oldCategoryId !== newCategoryId;
+      
+      console.log('Category changed:', categoryChanged);
+      console.log('Old categoryId:', oldCategoryId, 'Type:', typeof oldCategoryId);
+      console.log('New categoryId:', newCategoryId, 'Type:', typeof newCategoryId);
+
+      // Prepare update data with explicit category ID handling
+      const updateData = {
+        ...updatedItem,
+        categoryId: processedCategoryId // Use the processed value
+      };
+      
+      console.log('Sending update data:', updateData);
       
       // Update the menu item in the database
-      const updatedMenuItem = await menuService.updateMenuItem(restaurantId, itemId, updatedItem);
+      const updatedMenuItem = await menuService.updateMenuItem(restaurantId, itemId, updateData);
+      
+      console.log('Response from server:', updatedMenuItem);
       
       if (updatedMenuItem) {
         // Update state with the updated menu item
