@@ -61,7 +61,6 @@ public class RestaurantOwnerServiceTest {
         Restaurant restaurant = new Restaurant();
         restaurant.setName("Test Restaurant");
         restaurant.setAddress("123 Test Street");
-        restaurant.setAddressId(1);
         restaurant.setStatus("OPEN");
         restaurant.setUserId(testUser.getId());
         testRestaurant = restaurantRepository.save(restaurant);
@@ -69,7 +68,6 @@ public class RestaurantOwnerServiceTest {
         Restaurant restaurant2 = new Restaurant();
         restaurant2.setName("Another Test Restaurant");
         restaurant2.setAddress("456 Test Avenue");
-        restaurant2.setAddressId(2);
         restaurant2.setStatus("OPEN");
         restaurant2.setUserId(testUser.getId());
         testRestaurant2 = restaurantRepository.save(restaurant2);

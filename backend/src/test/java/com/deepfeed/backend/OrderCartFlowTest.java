@@ -67,7 +67,6 @@ public class OrderCartFlowTest {
         restaurant.setStatus("ACTIVE");
         restaurant.setAddress("123 Food St.");
         restaurant.setUserId(1L);
-        restaurant.setAddressId(1);
         restaurant = restaurantRepository.save(restaurant);
 
         // Create two menu items linked to the same restaurant - moved from testAddItemsAndCheckout to setup

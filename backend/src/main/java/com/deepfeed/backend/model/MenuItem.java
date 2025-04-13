@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Data
 @NoArgsConstructor
@@ -35,10 +36,16 @@ public class MenuItem {
     
     private Boolean isAvailable = true;
     
+    @Column(nullable = false)
     private Boolean isPopular = false;
     
     @Column(nullable = false)
     private Long restaurantId;
+    
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "restaurantId", insertable = false, updatable = false)
+    private Restaurant restaurant;
     
     private Long categoryId;
     
@@ -189,5 +196,16 @@ public class MenuItem {
 
     public void setAvailable(Boolean available) {
         this.isAvailable = available;
+    }
+
+    public Restaurant getRestaurant() {
+        return restaurant;
+    }
+
+    public void setRestaurant(Restaurant restaurant) {
+        this.restaurant = restaurant;
+        if (restaurant != null) {
+            this.restaurantId = restaurant.getId();
+        }
     }
 }

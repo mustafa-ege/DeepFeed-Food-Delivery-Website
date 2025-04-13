@@ -5,6 +5,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Column;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.FetchType;
+import java.util.ArrayList;
+import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 public class Restaurant {
@@ -21,9 +27,6 @@ public class Restaurant {
     private String contactInfo;
     
     private String description;
-
-    @Column(nullable = false)
-    private Integer addressId;
 
     private String phoneNumber;
 
@@ -46,6 +49,10 @@ public class Restaurant {
 
     @Column(nullable = false)
     private Long userId;
+    
+    @JsonIgnore
+    @OneToMany(mappedBy = "restaurant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<MenuItem> menuItems = new ArrayList<>();
 
     // Getters and Setters
     public Long getId() {
@@ -86,14 +93,6 @@ public class Restaurant {
 
     public void setDescription(String description) {
         this.description = description;
-    }
-
-    public Integer getAddressId() {
-        return addressId;
-    }
-
-    public void setAddressId(Integer addressId) {
-        this.addressId = addressId;
     }
 
     public String getPhoneNumber() {
@@ -174,5 +173,26 @@ public class Restaurant {
 
     public void setUserId(Long userId) {
         this.userId = userId;
+    }
+
+    // New getters and setters for menuItems
+    public List<MenuItem> getMenuItems() {
+        return menuItems;
+    }
+
+    public void setMenuItems(List<MenuItem> menuItems) {
+        this.menuItems = menuItems;
+    }
+    
+    // Helper method to add a menu item
+    public void addMenuItem(MenuItem menuItem) {
+        menuItems.add(menuItem);
+        menuItem.setRestaurant(this);
+    }
+    
+    // Helper method to remove a menu item
+    public void removeMenuItem(MenuItem menuItem) {
+        menuItems.remove(menuItem);
+        menuItem.setRestaurant(null);
     }
 }
