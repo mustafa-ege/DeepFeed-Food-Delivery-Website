@@ -64,7 +64,6 @@ public class RestaurantOwnerControllerTest {
         Restaurant restaurant = new Restaurant();
         restaurant.setName("Test Restaurant");
         restaurant.setAddress("123 Test Street");
-        restaurant.setAddressId(1);
         restaurant.setStatus("OPEN");
         restaurant.setUserId(testUserId);
         Restaurant savedRestaurant = restaurantRepository.save(restaurant);

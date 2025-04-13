@@ -11,8 +11,8 @@ const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categorie
 
   // Filter menu items based on search term
   const filteredItems = menuItems.filter(item => 
-    item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
+    (item && item.name && item.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (item && item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const handleEditClick = (item) => {
@@ -63,7 +63,16 @@ const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categorie
                   <Col xs={4} className="menu-item-image-col">
                     {item.imageUrl ? (
                       <div className="item-image">
-                        <img src={item.imageUrl} alt={item.name} />
+                        <img 
+                          src={item.imageUrl} 
+                          alt={item.name}
+                          onError={(e) => {
+                            // Replace with placeholder if image fails to load
+                            e.target.onerror = null; // Prevent infinite error loops
+                            e.target.src = 'https://via.placeholder.com/100x100?text=No+Image';
+                            console.log(`Failed to load image for item: ${item.name}`);
+                          }}
+                        />
                       </div>
                     ) : (
                       <div className="item-image-placeholder">

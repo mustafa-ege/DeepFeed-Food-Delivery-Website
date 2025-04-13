@@ -1,4 +1,4 @@
-package com.deepfeed.backend.controller;
+package com.deepfeed.backend;
 
 import com.deepfeed.backend.model.MenuItem;
 import com.deepfeed.backend.model.Restaurant;
@@ -41,7 +41,6 @@ public class RestaurantControllerTest {
         restaurant.setAddress("42 Main Street");
         restaurant.setContactInfo("test@example.com");
         restaurant.setDescription("Sample restaurant");
-        restaurant.setAddressId(1);
         restaurant.setPhoneNumber("555-111-2222");
         restaurant.setCuisineType("Sushi");
         restaurant.setDeliveryRange(5);
@@ -64,7 +63,6 @@ public class RestaurantControllerTest {
         restaurant.setAddress("123 Noodle Lane");
         restaurant.setContactInfo("pasta@example.com");
         restaurant.setDescription("Italian food");
-        restaurant.setAddressId(2);
         restaurant.setPhoneNumber("555-222-3333");
         restaurant.setCuisineType("Italian");
         restaurant.setDeliveryRange(10);

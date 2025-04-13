@@ -194,4 +194,36 @@
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Drag and drop styles */
+.drag-drop-zone {
+  transition: all 0.2s ease;
+}
+
+.drag-active {
+  background-color: #f0f8ff !important;
+  border-color: #0d6efd !important;
+  transform: scale(1.02);
+}
+
+.drag-drop-zone:hover {
+  background-color: #f8f9fa;
+}
+
+.image-preview {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.category-list .uncategorized-item {
+  font-style: italic;
+  border-left: 3px solid #6c757d;
+}
+
+.category-list .uncategorized-item.active {
+  font-style: normal;
+  border-left: 3px solid #0d6efd;
 } 
