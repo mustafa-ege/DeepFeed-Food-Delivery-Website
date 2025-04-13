@@ -10,16 +10,16 @@ const UseCaseSelection = () => {
   const useCases = [
     {
       id: 1,
-      title: 'UC-DF-01',
-      name: 'Courier Dashboard',
-      description: 'Allows couriers to manage their availability and handle orders.',
+      title: 'UC-DF-05',
+      name: 'Manage Coırier Availability',
+      description: 'Allows couriers to manage their availability.',
       status: 'Implemented',
       path: '/courier-dashboard'
     },
     {
       id: 2,
-      title: 'UC-DF-02',
-      name: 'Order Placement',
+      title: 'UC-DF-19',
+      name: 'Order Food Manage Cart',
       description: 'Allows customers to browse menus, select items, and place orders.',
       detailedDescription: 'Allows customers to browse restaurant menus, add items to cart, customize their orders, and place them for delivery or pickup.',
       priority: 'High',
