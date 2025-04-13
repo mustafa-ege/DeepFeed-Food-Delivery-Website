@@ -41,7 +41,9 @@ public class DeepfeedApplication implements CommandLineRunner {
 		// Add a default restaurant
 		Restaurant defaultRestaurant = restaurantService.addDefaultRestaurant();
 		System.out.println("Default restaurant added to the database!");
-		
+
+		adminCourierService.addDefaultCourier();
+
 		// We no longer add a default menu item
 	}
 }
