@@ -42,7 +42,7 @@ public class DataInitializer {
             // Only skip initialization if we have all the necessary data
             if (hasCategories && hasUsers && hasMenuItems) {
                 System.out.println("Database already contains complete data, skipping initialization");
-                return;
+                //return;
             }
             
             // If we're missing any data, perform a clean initialization

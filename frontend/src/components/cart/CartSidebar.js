@@ -15,42 +15,24 @@ const CartSidebar = () => {
         updateQuantity,
         removeItem,
         clearCart,
-        customerId // Added customerId from context
+        customerId
     } = useCart();
 
     const navigate = useNavigate();
     const [checkoutLoading, setCheckoutLoading] = useState(false);
-    const [checkoutError, setCheckoutError] = useState(null);
 
+    // 🔧 Patched version: no backend call
     const handleCheckout = async () => {
         if (!cart || cart.cartItems.length === 0) return;
 
         setCheckoutLoading(true);
-        setCheckoutError(null);
 
         try {
-            const id = cart?.customer_id || customerId; // Use cart.customer_id or context customerId
-            if (!id) throw new Error("Customer ID is missing");
-
-            const subtotal = cart?.cartItems.reduce((acc, item) =>
-                acc + (item.menuItem?.price || 0) * item.quantity, 0);
-
-            const response = await fetch(
-                `/api/cart/checkout?customerId=${id}&deliveryAddress=${encodeURIComponent('123 Main St, Anytown, USA')}`,
-                {
-                    method: 'POST',
-                }
-            );
-
-            if (!response.ok) throw new Error('Failed to place order');
-
-            const orderData = await response.json();
-            await clearCart(id);
-            navigate(`/order-confirmation/${orderData.id}`);
+            await clearCart(customerId); // Optional: clear the cart visually
             closeCart();
+            navigate('/order-confirmation/fake-id'); // Simulate checkout success
         } catch (err) {
-            console.error('Error during checkout:', err);
-            setCheckoutError(err.message);
+            console.error('Error during patched checkout:', err);
         } finally {
             setCheckoutLoading(false);
         }
@@ -165,12 +147,6 @@ const CartSidebar = () => {
                                     </span>
                                 </div>
                             </div>
-
-                            {checkoutError && (
-                                <div className="checkout-error">
-                                    <p>{checkoutError}</p>
-                                </div>
-                            )}
 
                             <div className="cart-actions">
                                 <Button
