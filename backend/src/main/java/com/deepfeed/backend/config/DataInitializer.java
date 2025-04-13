@@ -33,11 +33,14 @@ public class DataInitializer {
     @Bean
     public CommandLineRunner initData() {
         return args -> {
-            // Check if the database has been initialized already
-            if (menuItemRepository.count() > 0) {
-                System.out.println("Database already contains data, skipping initialization");
+            // Check if the database has been initialized already by checking for categories
+            // This is better than checking for menu items since categories are what we want to ensure exist
+            if (categoryRepository.count() > 0) {
+                System.out.println("Database already contains categories, skipping initialization");
                 return;
             }
+
+            System.out.println("Initializing database with sample data...");
 
             User user = createUser("Restaurant Owner", "owner", "owner@deepfeed.com", "password", UserRole.RESTAURANT_OWNER);
             if (user == null) return;
@@ -53,15 +56,54 @@ public class DataInitializer {
             // Add the restaurant to the owner's list
             addRestaurantToOwner(owner, restaurant.getId());
 
-            // Create Default Category first
-            Category defaultCategory = createCategory("Default Category", "Default category for items", 0, restaurant.getId());
-            if (defaultCategory == null) return;
-
             // Create Categories
+            System.out.println("Creating categories...");
             Category burgers = createCategory("Burgers", "Delicious burger options", 1, restaurant.getId());
             Category sides = createCategory("Sides", "Perfect companions to your meal", 2, restaurant.getId());
             Category drinks = createCategory("Drinks", "Refreshing beverages", 3, restaurant.getId());
             Category desserts = createCategory("Desserts", "Sweet treats to finish your meal", 4, restaurant.getId());
+
+            // Create some menu items for each category
+            if (burgers != null) {
+                System.out.println("Adding burger menu items...");
+                createMenuItem("Classic Burger", "Beef patty with lettuce, tomato, and special sauce", 9.99f, 650, 
+                              null, true, true, burgers.getId(), restaurant.getId());
+                createMenuItem("Cheeseburger", "Classic burger with American cheese", 10.99f, 750, 
+                              null, true, false, burgers.getId(), restaurant.getId());
+                createMenuItem("Deluxe Burger", "Premium beef with bacon, cheese, and avocado", 14.99f, 950, 
+                              null, true, true, burgers.getId(), restaurant.getId());
+            }
+            
+            if (sides != null) {
+                System.out.println("Adding sides menu items...");
+                createMenuItem("French Fries", "Crispy golden fries", 3.99f, 400, 
+                              null, true, false, sides.getId(), restaurant.getId());
+                createMenuItem("Onion Rings", "Battered and fried onion rings", 4.99f, 450, 
+                              null, true, false, sides.getId(), restaurant.getId());
+            }
+            
+            if (drinks != null) {
+                System.out.println("Adding drinks menu items...");
+                createMenuItem("Soda", "Cola, Lemon-lime, or Root Beer", 2.49f, 200, 
+                              null, true, false, drinks.getId(), restaurant.getId());
+                createMenuItem("Milkshake", "Vanilla, Chocolate, or Strawberry", 5.99f, 650, 
+                              null, true, true, drinks.getId(), restaurant.getId());
+            }
+            
+            if (desserts != null) {
+                System.out.println("Adding dessert menu items...");
+                createMenuItem("Ice Cream", "Two scoops of vanilla ice cream", 3.99f, 350, 
+                              null, true, false, desserts.getId(), restaurant.getId());
+                createMenuItem("Chocolate Cake", "Rich chocolate cake with frosting", 6.99f, 550, 
+                              null, true, false, desserts.getId(), restaurant.getId());
+            }
+            
+            // Create some uncategorized items as well
+            System.out.println("Adding uncategorized menu items...");
+            createMenuItem("Daily Special", "Ask your server for today's special", 12.99f, null, 
+                          null, true, false, null, restaurant.getId());
+            createMenuItem("Seasonal Item", "Limited time offering", 8.99f, 400, 
+                          null, true, true, null, restaurant.getId());
 
             System.out.println("Sample data has been initialized!");
         };
@@ -154,7 +196,11 @@ public class DataInitializer {
             menuItem.setIsAvailable(available);
             menuItem.setIsPopular(isPopular);
             menuItem.setCategoryId(categoryId);
-            menuItem.setCategory(categoryRepository.findById(categoryId).map(Category::getName).orElse("Unknown"));
+            if (categoryId != null) {
+                menuItem.setCategory(categoryRepository.findById(categoryId).map(Category::getName).orElse("Unknown"));
+            } else {
+                menuItem.setCategory(null); // Explicitly set null for uncategorized items
+            }
             menuItem.setRestaurantId(restaurantId);
             menuItem.setUserId(1L);
             
