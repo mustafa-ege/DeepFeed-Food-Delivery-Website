@@ -14,7 +14,8 @@ const CartSidebar = () => {
         closeCart,
         updateQuantity,
         removeItem,
-        clearCart
+        clearCart,
+        customerId // Added customerId from context
     } = useCart();
 
     const navigate = useNavigate();
@@ -28,27 +29,23 @@ const CartSidebar = () => {
         setCheckoutError(null);
 
         try {
+            const id = cart?.customer_id || customerId; // Use cart.customer_id or context customerId
+            if (!id) throw new Error("Customer ID is missing");
+
             const subtotal = cart?.cartItems.reduce((acc, item) =>
                 acc + (item.menuItem?.price || 0) * item.quantity, 0);
 
-            const response = await fetch('/api/orders', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    customer_id: cart.customer_id,
-                    cart_id: cart.id,
-                    total_amount: subtotal,
-                    delivery_address: '123 Main St, Anytown, USA',
-                    payment_method: 'CREDIT_CARD',
-                    payment_status: 'PAID',
-                    order_status: 'PLACED',
-                }),
-            });
+            const response = await fetch(
+                `/api/cart/checkout?customerId=${id}&deliveryAddress=${encodeURIComponent('123 Main St, Anytown, USA')}`,
+                {
+                    method: 'POST',
+                }
+            );
 
             if (!response.ok) throw new Error('Failed to place order');
 
             const orderData = await response.json();
-            await clearCart(cart.customer_id);
+            await clearCart(id);
             navigate(`/order-confirmation/${orderData.id}`);
             closeCart();
         } catch (err) {
@@ -163,9 +160,9 @@ const CartSidebar = () => {
                                 <div className="summary-row total">
                                     <span>Total Calories:</span>
                                     <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <FaFireAlt style={{ color: 'orangered' }} />
-                    <strong>{totalCalories} cal</strong>
-                  </span>
+                                        <FaFireAlt style={{ color: 'orangered' }} />
+                                        <strong>{totalCalories} cal</strong>
+                                    </span>
                                 </div>
                             </div>
 
