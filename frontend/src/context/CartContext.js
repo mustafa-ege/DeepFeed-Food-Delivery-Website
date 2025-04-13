@@ -29,25 +29,27 @@ export function CartProvider({ children }) {
     const addToCart = async (customerId, menuItemId, quantity, specialInstructions) => {
         setLoading(true);
         setError(null);
+
+        const formData = new URLSearchParams();
+        formData.append("customerId", customerId);
+        formData.append("menuItemId", menuItemId);
+        formData.append("quantity", quantity);
+        formData.append("specialInstructions", specialInstructions);
+
         try {
-            const response = await fetch('/api/cart/items', {
+            const response = await fetch('/api/cart/add', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
+                    'Content-Type': 'application/x-www-form-urlencoded',
                 },
-                body: JSON.stringify({
-                    customer_id: customerId,
-                    menu_item_id: menuItemId,
-                    quantity,
-                    special_instructions: specialInstructions,
-                }),
+                body: formData,
             });
 
             if (!response.ok) {
-                throw new Error('Failed to add item to cart');
+                const errText = await response.text();
+                throw new Error(errText || 'Failed to add item to cart');
             }
 
-            // Refresh cart after adding item
             await fetchCart(customerId);
         } catch (err) {
             console.error('Error adding to cart:', err);
@@ -57,11 +59,12 @@ export function CartProvider({ children }) {
         }
     };
 
+
     const updateQuantity = async (customerId, menuItemId, quantity) => {
         setLoading(true);
         setError(null);
         try {
-            const cartItemId = cart.cartItems.find(
+            const cartItemId = cart?.cartItems?.find(
                 (item) => item.menu_item_id === menuItemId
             )?.id;
 
@@ -74,16 +77,13 @@ export function CartProvider({ children }) {
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    quantity,
-                }),
+                body: JSON.stringify({ quantity }),
             });
 
             if (!response.ok) {
                 throw new Error('Failed to update cart item quantity');
             }
 
-            // Refresh cart after updating
             await fetchCart(customerId);
         } catch (err) {
             console.error('Error updating quantity:', err);
@@ -97,7 +97,7 @@ export function CartProvider({ children }) {
         setLoading(true);
         setError(null);
         try {
-            const cartItemId = cart.cartItems.find(
+            const cartItemId = cart?.cartItems?.find(
                 (item) => item.menu_item_id === menuItemId
             )?.id;
 
@@ -113,7 +113,6 @@ export function CartProvider({ children }) {
                 throw new Error('Failed to remove item from cart');
             }
 
-            // Refresh cart after removing item
             await fetchCart(customerId);
         } catch (err) {
             console.error('Error removing item:', err);
@@ -135,7 +134,6 @@ export function CartProvider({ children }) {
                 throw new Error('Failed to clear cart');
             }
 
-            // Refresh cart after clearing
             await fetchCart(customerId);
         } catch (err) {
             console.error('Error clearing cart:', err);
@@ -157,7 +155,7 @@ export function CartProvider({ children }) {
         setIsCartOpen(false);
     };
 
-    // Initialize with customer ID 1 (for demo)
+    // Load initial cart (customerId = 1 for now)
     useEffect(() => {
         fetchCart(1);
     }, []);

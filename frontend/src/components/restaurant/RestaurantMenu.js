@@ -42,7 +42,7 @@ const RestaurantMenu = () => {
     }, [id]);
 
     const handleAddToCart = (item) => {
-        addToCart(1, item.itemId, 1, '');
+        addToCart(1, item.id, 1, '');
     };
 
     // Group menu items by category
@@ -96,7 +96,7 @@ const RestaurantMenu = () => {
                         <h4 className="mb-3">{category}</h4>
                         <Row xs={1} md={2} lg={3} className="g-4">
                             {items.map(item => (
-                                <Col key={item.itemId}>
+                                <Col key={item.id}>
                                     <Card className="h-100 shadow-sm">
                                         {item.imageUrl && (
                                             <Card.Img
