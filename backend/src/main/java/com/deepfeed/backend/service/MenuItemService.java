@@ -49,12 +49,35 @@ public class MenuItemService {
             menuItem.setRestaurant(restaurant.get());
         }
         
+        // Handle category ID and category name
+        if (menuItem.getCategoryId() != null) {
+            // Fetch the category to get its name
+            Category category = categoryRepository.findById(menuItem.getCategoryId()).orElse(null);
+            if (category != null) {
+                menuItem.setCategory(category.getName());
+                logger.info("Setting category name to: " + category.getName() + " for new item");
+            } else {
+                menuItem.setCategory(null);
+                logger.warning("Category with ID " + menuItem.getCategoryId() + " not found when adding item");
+            }
+        } else {
+            // If categoryId is null, ensure category is also null
+            menuItem.setCategoryId(null);
+            menuItem.setCategory(null);
+            logger.info("Setting both categoryId and category to null for new item");
+        }
+        
         // Ensure required fields have default values
         if (menuItem.getIsPopular() == null) {
             menuItem.setIsPopular(false);
         }
         if (menuItem.getIsAvailable() == null) {
             menuItem.setIsAvailable(true);
+        }
+        
+        // If userId is not set, set a default value of 1
+        if (menuItem.getUserId() == null) {
+            menuItem.setUserId(1L); // Default user ID for testing
         }
         
         // Set timestamps
@@ -64,7 +87,9 @@ public class MenuItemService {
         }
         menuItem.setUpdatedAt(now);
         
-        return menuItemRepository.save(menuItem);
+        MenuItem savedItem = menuItemRepository.save(menuItem);
+        logger.info("Added new menu item with categoryId: " + savedItem.getCategoryId() + ", category: " + savedItem.getCategory());
+        return savedItem;
     }
 
     // Get all menu items
@@ -96,6 +121,10 @@ public class MenuItemService {
             MenuItem existingMenuItem = optionalMenuItem.get();
             String oldImageUrl = existingMenuItem.getImageUrl(); // Store old URL
             
+            logger.info("Updating menu item ID: " + id);
+            logger.info("Existing categoryId: " + existingMenuItem.getCategoryId());
+            logger.info("New categoryId from request: " + menuItemDetails.getCategoryId());
+            
             // If the restaurant ID is being updated, validate that the new restaurant exists
             if (menuItemDetails.getRestaurantId() != null && 
                 !existingMenuItem.getRestaurantId().equals(menuItemDetails.getRestaurantId())) {
@@ -119,9 +148,30 @@ public class MenuItemService {
             existingMenuItem.setPrice(menuItemDetails.getPrice());
             existingMenuItem.setCalories(menuItemDetails.getCalories());
             existingMenuItem.setAllergens(menuItemDetails.getAllergens());
-            existingMenuItem.setCategory(menuItemDetails.getCategory());
+            
+            // Explicitly handle both categoryId and category fields
+            // This is similar to how DataInitializer does it
+            if (menuItemDetails.getCategoryId() != null) {
+                // Set categoryId field
+                existingMenuItem.setCategoryId(menuItemDetails.getCategoryId());
+                
+                // Also set the category name field by fetching from repository
+                Category category = categoryRepository.findById(menuItemDetails.getCategoryId()).orElse(null);
+                if (category != null) {
+                    existingMenuItem.setCategory(category.getName());
+                    logger.info("Setting category name to: " + category.getName());
+                } else {
+                    existingMenuItem.setCategory(null);
+                    logger.warning("Category with ID " + menuItemDetails.getCategoryId() + " not found");
+                }
+            } else {
+                // If categoryId is null, set both fields to null
+                existingMenuItem.setCategoryId(null);
+                existingMenuItem.setCategory(null);
+                logger.info("Setting both categoryId and category to null");
+            }
+            
             existingMenuItem.setIsAvailable(menuItemDetails.getIsAvailable() != null ? menuItemDetails.getIsAvailable() : true);
-            existingMenuItem.setCategoryId(menuItemDetails.getCategoryId());
             existingMenuItem.setIsPopular(menuItemDetails.getIsPopular() != null ? menuItemDetails.getIsPopular() : false);
             
             // Update new properties
@@ -130,7 +180,10 @@ public class MenuItemService {
             existingMenuItem.setUpdatedAt(new java.sql.Timestamp(System.currentTimeMillis()));
             existingMenuItem.setAllergene(menuItemDetails.getAllergene());
             
+            // Save the changes
             MenuItem updatedMenuItem = menuItemRepository.save(existingMenuItem);
+            logger.info("After save, categoryId: " + updatedMenuItem.getCategoryId());
+            logger.info("After save, category: " + updatedMenuItem.getCategory());
 
             // After successful save, delete the old image if it changed and was an uploaded file
             String newImageUrl = updatedMenuItem.getImageUrl();
@@ -251,6 +304,24 @@ public class MenuItemService {
             }
         }
         
+        // Handle category ID and category name
+        if (menuItem.getCategoryId() != null) {
+            // Fetch the category to get its name
+            Category category = categoryRepository.findById(menuItem.getCategoryId()).orElse(null);
+            if (category != null) {
+                menuItem.setCategory(category.getName());
+                logger.info("Setting category name to: " + category.getName() + " for restaurant-specific item");
+            } else {
+                menuItem.setCategory(null);
+                logger.warning("Category with ID " + menuItem.getCategoryId() + " not found when adding restaurant-specific item");
+            }
+        } else {
+            // If categoryId is null, ensure category is also null
+            menuItem.setCategoryId(null);
+            menuItem.setCategory(null);
+            logger.info("Setting both categoryId and category to null for restaurant-specific item");
+        }
+        
         // Ensure required fields have default values
         if (menuItem.getIsPopular() == null) {
             menuItem.setIsPopular(false);
@@ -260,7 +331,9 @@ public class MenuItemService {
         }
 
         // Restaurant ID is already set and validated by the controller
-        return menuItemRepository.save(menuItem);
+        MenuItem savedItem = menuItemRepository.save(menuItem);
+        logger.info("Added new restaurant-specific menu item with categoryId: " + savedItem.getCategoryId() + ", category: " + savedItem.getCategory());
+        return savedItem;
     }
 
     // Update a menu item specifically for a restaurant
@@ -295,6 +368,24 @@ public class MenuItemService {
             }
         }
         
+        // Handle category ID and category name
+        if (menuItem.getCategoryId() != null) {
+            // Fetch the category to get its name
+            Category category = categoryRepository.findById(menuItem.getCategoryId()).orElse(null);
+            if (category != null) {
+                menuItem.setCategory(category.getName());
+                logger.info("Setting category name to: " + category.getName() + " for generic save");
+            } else {
+                menuItem.setCategory(null);
+                logger.warning("Category with ID " + menuItem.getCategoryId() + " not found during generic save");
+            }
+        } else {
+            // If categoryId is null, ensure category is also null
+            menuItem.setCategoryId(null);
+            menuItem.setCategory(null);
+            logger.info("Setting both categoryId and category to null for generic save");
+        }
+        
          // Ensure required fields have default values
         if (menuItem.getIsPopular() == null) {
             menuItem.setIsPopular(false);
@@ -303,7 +394,9 @@ public class MenuItemService {
             menuItem.setIsAvailable(true);
         }
 
-        return menuItemRepository.save(menuItem);
+        MenuItem savedItem = menuItemRepository.save(menuItem);
+        logger.info("Generic save of menu item with categoryId: " + savedItem.getCategoryId() + ", category: " + savedItem.getCategory());
+        return savedItem;
     }
     
     // Category-related methods

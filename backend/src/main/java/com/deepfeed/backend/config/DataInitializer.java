@@ -33,11 +33,28 @@ public class DataInitializer {
     @Bean
     public CommandLineRunner initData() {
         return args -> {
-            // Check if the database has been initialized already by checking for categories
-            // This is better than checking for menu items since categories are what we want to ensure exist
-            if (categoryRepository.count() > 0) {
-                System.out.println("Database already contains categories, skipping initialization");
+            // Check if the database has required initial data
+            // We'll check both users and categories to determine if initialization is needed
+            boolean hasCategories = categoryRepository.count() > 0;
+            boolean hasUsers = userRepository.count() > 0;
+            boolean hasMenuItems = menuItemRepository.count() > 0;
+            
+            // Only skip initialization if we have all the necessary data
+            if (hasCategories && hasUsers && hasMenuItems) {
+                System.out.println("Database already contains complete data, skipping initialization");
                 return;
+            }
+            
+            // If we're missing any data, perform a clean initialization
+            if (!hasCategories || !hasUsers || !hasMenuItems) {
+                System.out.println("Database is missing some required data, performing initialization");
+                
+                // Clear existing data for a clean initialization
+                menuItemRepository.deleteAll();
+                categoryRepository.deleteAll();
+                restaurantRepository.deleteAll();
+                restaurantOwnerRepository.deleteAll();
+                userRepository.deleteAll();
             }
 
             System.out.println("Initializing database with sample data...");
