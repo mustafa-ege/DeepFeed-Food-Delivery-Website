@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.logging.Level;
@@ -331,4 +333,48 @@ public class MenuItemService {
 
         categoryRepository.deleteById(categoryId);
     }
+
+    public void addDefaultMenuItems(Long restaurantId) {
+        List<MenuItem> items = new ArrayList<>();
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+        items.add(new MenuItem(
+                null, "Mercimek Çorbası", "Traditional Turkish red lentil soup.", 12.0f, 150,
+                "Gluten", "Soups", true, true, restaurantId, null,
+                "https://example.com/images/mercimek.jpg", now, now, null, 1L
+        ));
+
+        items.add(new MenuItem(
+                null, "Kuru Fasulye", "Stewed white beans in tomato sauce.", 18.0f, 300,
+                null, "Main Course", true, true, restaurantId, null,
+                "https://example.com/images/kuru-fasulye.jpg", now, now, null, 1L
+        ));
+
+        items.add(new MenuItem(
+                null, "Pilav", "Steamed Turkish rice with butter.", 10.0f, 200,
+                "Dairy", "Side Dishes", true, false, restaurantId, null,
+                "https://example.com/images/pilav.jpg", now, now, null, 1L
+        ));
+
+        items.add(new MenuItem(
+                null, "Tavuk Izgara", "Grilled chicken breast with herbs.", 25.0f, 400,
+                null, "Main Course", true, true, restaurantId, null,
+                "https://example.com/images/tavuk-izgara.jpg", now, now, null, 1L
+        ));
+
+        items.add(new MenuItem(
+                null, "Ayran", "Traditional Turkish yogurt drink.", 6.0f, 100,
+                "Dairy", "Beverages", true, false, restaurantId, null,
+                "https://example.com/images/ayran.jpg", now, now, null, 1L
+        ));
+
+        items.add(new MenuItem(
+                null, "Revani", "Semolina cake soaked in lemony syrup.", 14.0f, 250,
+                "Gluten, Egg", "Desserts", true, false, restaurantId, null,
+                "https://example.com/images/revani.jpg", now, now, null, 1L
+        ));
+
+        menuItemRepository.saveAll(items);
+    }
+
 }

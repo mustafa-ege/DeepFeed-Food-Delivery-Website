@@ -20,31 +20,48 @@ const UseCaseSelection = () => {
       title: 'UC-DF-02',
       name: 'Order Placement',
       description: 'Allows customers to browse menus, select items, and place orders.',
-      status: 'Not Implemented',
-      path: '/order-placement'
+      detailedDescription: 'Allows customers to browse restaurant menus, add items to cart, customize their orders, and place them for delivery or pickup.',
+      priority: 'High',
+      frequency: 'Daily',
+      status: 'Implemented',
+      path: '/restaurant-selection'
     },
     {
       id: 3,
       title: 'UC-DF-04',
       name: 'Manage Menu',
       description: 'Allows restaurant owners to add, update, or remove items from the menu.',
+      detailedDescription: 'Allows restaurant owners to add, update, or remove items from the menu, including details such as name, description, price, and dietary information.',
+      priority: 'High',
+      frequency: 'Weekly',
       status: 'Implemented',
       path: '/menu-management'
     }
   ];
 
+  const handleCardClick = (useCaseId) => {
+    setSelectedUseCase(useCaseId);
+  };
+
+  const selectedUseCaseData = useCases.find(uc => uc.id === selectedUseCase);
+
   return (
-      <Container className="mt-4">
+      <div className="use-case-container">
         <h2 className="mb-4">DeepFeed Use Cases</h2>
         <p className="mb-4">Please select a use case to test:</p>
 
         <Row xs={1} md={3} className="g-4">
           {useCases.map(useCase => (
               <Col key={useCase.id}>
-                <Card className={`use-case-card ${useCase.status === 'Implemented' ? 'implemented' : 'not-implemented'}`}>
+                <Card
+                    className={`use-case-card ${useCase.status === 'Implemented' ? 'implemented' : 'not-implemented'} ${selectedUseCase === useCase.id ? 'selected' : ''}`}
+                    onClick={() => handleCardClick(useCase.id)}
+                >
                   <Card.Body>
-                    <Card.Title>{useCase.title}</Card.Title>
-                    <Card.Subtitle className="mb-2">{useCase.name}</Card.Subtitle>
+                    <div className="use-case-header">
+                      <Card.Title>{useCase.title}</Card.Title>
+                      <Card.Subtitle className="mb-2">{useCase.name}</Card.Subtitle>
+                    </div>
                     <Card.Text>{useCase.description}</Card.Text>
                     <div className="status-badge mb-3">
                       {useCase.status}
@@ -52,7 +69,10 @@ const UseCaseSelection = () => {
                     <Button
                         variant={useCase.status === 'Implemented' ? 'primary' : 'secondary'}
                         disabled={useCase.status !== 'Implemented'}
-                        onClick={() => navigate(useCase.path)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(useCase.path);
+                        }}
                         className="w-100"
                     >
                       Test Use Case
@@ -63,13 +83,25 @@ const UseCaseSelection = () => {
           ))}
         </Row>
 
-        <div className="info-box mt-5">
-          <h5>UC-DF-01: Courier Dashboard</h5>
-          <p><strong>Description:</strong> Allows couriers to manage their availability status, accept orders that are ready for pickup, and update the status of orders they are delivering.</p>
-          <p><strong>Priority:</strong> High</p>
-          <p><strong>Frequency:</strong> Daily</p>
-        </div>
-      </Container>
+        {selectedUseCaseData && (
+            <div className="info-box mt-5">
+              <h5>{selectedUseCaseData.title}: {selectedUseCaseData.name}</h5>
+              <p><strong>Description:</strong> {selectedUseCaseData.detailedDescription}</p>
+              <p><strong>Priority:</strong> {selectedUseCaseData.priority}</p>
+              <p><strong>Frequency:</strong> {selectedUseCaseData.frequency}</p>
+
+              {selectedUseCaseData.id === 2 && (
+                  <ul>
+                    <li>Browse menu items by categories</li>
+                    <li>Add items to cart with quantity control</li>
+                    <li>View and modify cart contents</li>
+                    <li>Complete checkout process</li>
+                    <li>View order status and history</li>
+                  </ul>
+              )}
+            </div>
+        )}
+      </div>
   );
 };
 

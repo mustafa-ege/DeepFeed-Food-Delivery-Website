@@ -1,0 +1,132 @@
+import React, { useState, useEffect } from 'react';
+import { Container, Row, Col, Card, Form, Button } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
+import '../../styles/RestaurantSelection.css';
+
+const RestaurantSelection = () => {
+    const navigate = useNavigate();
+    const [restaurants, setRestaurants] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        const fetchRestaurants = async () => {
+            try {
+                const response = await fetch('/api/restaurants');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch restaurants');
+                }
+                const data = await response.json();
+                setRestaurants(data);
+                setLoading(false);
+            } catch (err) {
+                console.error('Error fetching restaurants:', err);
+                setError(err.message);
+                setLoading(false);
+            }
+        };
+
+        fetchRestaurants();
+    }, []);
+
+    const handleRestaurantSelect = (restaurantId) => {
+        navigate(`/restaurant/${restaurantId}`);
+    };
+
+    const filteredRestaurants = restaurants.filter(restaurant =>
+        restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (restaurant.cuisineType && restaurant.cuisineType.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
+
+    if (loading) {
+        return (
+            <Container className="mt-5 text-center">
+                <div className="spinner-container">
+                    <div className="spinner-border text-primary" role="status">
+                        <span className="visually-hidden">Loading...</span>
+                    </div>
+                    <p className="mt-3">Loading restaurants...</p>
+                </div>
+            </Container>
+        );
+    }
+
+    if (error) {
+        return (
+            <Container className="mt-5 text-center">
+                <div className="error-container">
+                    <h3>Oops! Something went wrong</h3>
+                    <p>{error}</p>
+                    <Button variant="primary" onClick={() => window.location.reload()}>
+                        Try Again
+                    </Button>
+                </div>
+            </Container>
+        );
+    }
+
+    return (
+        <Container className="restaurant-selection-container">
+            <div className="back-link mb-4">
+                <Button variant="link" onClick={() => navigate('/')}>
+                    &larr; Back to Dashboard
+                </Button>
+            </div>
+
+            <h2 className="mb-4">Select a Restaurant</h2>
+
+            <Form className="search-form mb-4">
+                <Form.Group>
+                    <Form.Control
+                        type="text"
+                        placeholder="Search by restaurant name or cuisine type..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </Form.Group>
+            </Form>
+
+            {filteredRestaurants.length === 0 ? (
+                <div className="no-results text-center my-5">
+                    <p>No restaurants found matching your search.</p>
+                </div>
+            ) : (
+                <Row xs={1} md={2} lg={3} className="g-4">
+                    {filteredRestaurants.map(restaurant => (
+                        <Col key={restaurant.id}>
+                            <Card className="restaurant-card h-100" onClick={() => handleRestaurantSelect(restaurant.id)}>
+                                {restaurant.imageUrl && (
+                                    <div className="restaurant-img-container">
+                                        <Card.Img variant="top" src={restaurant.imageUrl} alt={restaurant.name} />
+                                    </div>
+                                )}
+                                <Card.Body>
+                                    <Card.Title>{restaurant.name}</Card.Title>
+                                    {restaurant.cuisineType && (
+                                        <div className="cuisine-type mb-2">{restaurant.cuisineType}</div>
+                                    )}
+                                    <Card.Text>{restaurant.description}</Card.Text>
+                                    {restaurant.rating && (
+                                        <div className="rating mb-2">
+                      <span className="stars">
+                        {'★'.repeat(restaurant.rating)}
+                          {'☆'.repeat(5 - restaurant.rating)}
+                      </span>
+                                            <span className="rating-value">{restaurant.rating}</span>
+                                        </div>
+                                    )}
+                                </Card.Body>
+                                <Card.Footer>
+                                    <Button variant="primary" className="w-100">Select Restaurant</Button>
+                                </Card.Footer>
+                            </Card>
+                        </Col>
+                    ))}
+                </Row>
+            )}
+        </Container>
+    );
+};
+
+export default RestaurantSelection;

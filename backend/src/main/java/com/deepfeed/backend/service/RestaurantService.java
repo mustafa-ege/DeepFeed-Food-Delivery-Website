@@ -81,28 +81,29 @@ public class RestaurantService {
         
         return false;
     }
-    
-    // Add a default restaurant (for testing)
+
     public Restaurant addDefaultRestaurant() {
         Restaurant restaurant = new Restaurant();
+
         // Set mandatory fields
-        restaurant.setName("Default Restaurant");
-        restaurant.setStatus("Active"); // Default status
-        restaurant.setUserId(1L); // Default user ID
-        
-        // Set optional fields with default values
-        restaurant.setAddress("123 Main St, Anytown, USA");
-        restaurant.setContactInfo("555-123-4567");
-        restaurant.setDescription("A cozy restaurant with delicious food");
-        restaurant.setPhoneNumber("555-123-4567");
-        restaurant.setCuisineType("American");
-        restaurant.setDeliveryRange(5);
-        restaurant.setBusinessHours("Mon-Fri: 9AM-10PM, Sat-Sun: 10AM-11PM");
-        restaurant.setAverageRating(4.5f);
+        restaurant.setName("Hacettepe University Dining Hall");
+        restaurant.setAddressId(1); // You can keep this if it links to a relevant address
+        restaurant.setStatus("Active");
+        restaurant.setUserId(1L); // Assuming admin or default manager user
+
+        // Set Hacettepe-specific details
+        restaurant.setAddress("Hacettepe Üniversitesi, Beytepe Kampüsü, 06800 Çankaya/Ankara, Türkiye");
+        restaurant.setContactInfo("0312 297 7000");
+        restaurant.setDescription("Official campus dining hall of Hacettepe University offering a variety of affordable and nutritious meals for students and staff.");
+        restaurant.setPhoneNumber("0312 297 7000");
+        restaurant.setCuisineType("Turkish, Student Meals");
+        restaurant.setDeliveryRange(3); // Typically close-campus range
+        restaurant.setBusinessHours("Mon-Fri: 8AM-8PM, Sat-Sun: Closed");
+        restaurant.setAverageRating(4.2f); // Hypothetical average
         restaurant.setCreatedAt(new java.sql.Timestamp(System.currentTimeMillis()));
-        restaurant.setTrustScore(85);
-        restaurant.setTotalEarning(10000.0f);
-        
+        restaurant.setTrustScore(95);
+        restaurant.setTotalEarning(25000.0f); // Optional/placeholder
         return restaurantRepository.save(restaurant);
     }
+
 }

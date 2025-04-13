@@ -60,18 +60,17 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void addDefaultUser() {
-        if (!userRepository.existsByUsername("admin")) {
+    public User addDefaultUser() {
+        return userRepository.findByUsername("admin").orElseGet(() -> {
             User user = new User();
             user.setUsername("admin");
-            user.setPasswordHash("admin123"); // NOTE: consider encoding this later
+            user.setPasswordHash("admin123");
             user.setEmail("admin@deepfeed.com");
             user.setName("Default Admin");
-            user.setRole(UserRole.ADMIN); // Assuming enum value ADMIN
+            user.setRole(UserRole.ADMIN);
             user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-
-            userRepository.save(user);
-        }
+            return userRepository.save(user);
+        });
     }
 
 }

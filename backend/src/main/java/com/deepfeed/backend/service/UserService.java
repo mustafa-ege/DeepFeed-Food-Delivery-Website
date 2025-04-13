@@ -11,7 +11,7 @@ public interface UserService {
     Optional<User> getUserByUsername(String username);
     Optional<User> getUserByEmail(String email);
     List<User> getAllUsers();
-    void addDefaultUser();
+    User addDefaultUser();
     void deleteUser(Long id);
     boolean existsByUsername(String username);
     boolean existsByEmail(String email);
