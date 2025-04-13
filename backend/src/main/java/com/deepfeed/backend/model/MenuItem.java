@@ -7,6 +7,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import java.sql.Timestamp;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -64,6 +66,29 @@ public class MenuItem {
     public Long getId() {
         return id;
     }
+
+    public MenuItem(Long id, String name, String description, Float price, Integer calories,
+                    String allergens, String category, Boolean isAvailable, Boolean isPopular,
+                    Long restaurantId, Restaurant restaurant, String imageUrl,
+                    Timestamp createdAt, Timestamp updatedAt, String allergene, Long userId) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.calories = calories;
+        this.allergens = allergens;
+        this.category = category;
+        this.isAvailable = isAvailable;
+        this.isPopular = isPopular;
+        this.restaurantId = restaurantId;
+        this.restaurant = restaurant;
+        this.imageUrl = imageUrl;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.allergene = allergene;
+        this.userId = userId;
+    }
+
 
     public void setId(Long id) {
         this.id = id;

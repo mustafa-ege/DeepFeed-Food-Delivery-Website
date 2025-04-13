@@ -60,7 +60,6 @@ public class OrderCartControllerTest {
         restaurant.setName("Controller Kitchen");
         restaurant.setStatus("ACTIVE");
         restaurant.setAddress("123 Rest St.");
-        restaurant.setAddressId(1);
         restaurant.setUserId(user.getId());
         restaurant = restaurantRepository.save(restaurant);
 

@@ -5,6 +5,7 @@ import '../styles/UseCaseSelection.css';
 
 const UseCaseSelection = () => {
   const navigate = useNavigate();
+  const [selectedUseCase, setSelectedUseCase] = React.useState(null); // ✅ FIXED
 
   const useCases = [
     {

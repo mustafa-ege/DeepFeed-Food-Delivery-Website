@@ -87,7 +87,6 @@ public class RestaurantService {
 
         // Set mandatory fields
         restaurant.setName("Hacettepe University Dining Hall");
-        restaurant.setAddressId(1); // You can keep this if it links to a relevant address
         restaurant.setStatus("Active");
         restaurant.setUserId(1L); // Assuming admin or default manager user
 
