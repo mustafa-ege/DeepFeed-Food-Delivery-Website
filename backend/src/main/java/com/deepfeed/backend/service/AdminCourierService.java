@@ -2,21 +2,28 @@ package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface CourierService {
+public interface AdminCourierService {
+    @Transactional
     Courier addCourier(Courier courier);
 
     List<Courier> getAllCouriers();
 
     Optional<Courier> getCourierById(Long id);
 
+    @Transactional
+    Courier updateCourier(Courier courier);
+
+    @Transactional
+    void deleteCourier(Long id);
+
     List<Courier> getCouriersByAvailabilityStatus(CourierAvailabilityStatus availabilityStatus);
 
-    Courier updateCourierAvailability(Long id, CourierAvailabilityStatus availabilityStatus);
-
-    // Create a default courier (for testing)
+    @Transactional
     Courier addDefaultCourier();
+
 }
