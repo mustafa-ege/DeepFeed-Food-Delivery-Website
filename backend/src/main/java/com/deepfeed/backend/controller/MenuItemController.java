@@ -71,17 +71,35 @@ public class MenuItemController {
             @RequestBody MenuItem menuItem
     ) {
         try {
+            System.out.println("Received update request for menuItemId: " + menuItemId);
+            System.out.println("Received menuItem with categoryId: " + menuItem.getCategoryId());
+            System.out.println("Menu item details: " + menuItem);
+            
             MenuItem existingMenuItem = menuItemService.getMenuItemById(menuItemId);
             
             if (existingMenuItem == null || !existingMenuItem.getRestaurantId().equals(restaurantId)) {
                 return new ResponseEntity<>(HttpStatus.NOT_FOUND);
             }
             
+            // Ensure the ID and restaurantId are correctly set
             menuItem.setId(menuItemId);
             menuItem.setRestaurantId(restaurantId);
+            
+            // Preserve existing values if not provided in the update
+            if (menuItem.getUserId() == null) {
+                menuItem.setUserId(existingMenuItem.getUserId());
+            }
+            
+            // Explicitly handle categoryId - ensure null if it was intended to be null
+            // No need to convert - backend will parse appropriately
+            
             MenuItem updatedMenuItem = menuItemService.updateMenuItem(menuItemId, menuItem);
+            System.out.println("Updated menuItem with categoryId: " + updatedMenuItem.getCategoryId());
+            
             return new ResponseEntity<>(updatedMenuItem, HttpStatus.OK);
         } catch (Exception e) {
+            System.err.println("Error updating menu item: " + e.getMessage());
+            e.printStackTrace();
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

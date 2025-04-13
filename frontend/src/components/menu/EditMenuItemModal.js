@@ -73,10 +73,17 @@ const EditMenuItemModal = ({ show, onHide, onUpdateMenuItem, menuItem, categorie
   
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData({
-      ...formData,
-      [name]: type === 'checkbox' ? checked : value
-    });
+    
+    if (name === 'categoryId') {
+      console.log('Category ID changed to:', value);
+      // Explicitly set to null for empty string
+      const categoryIdValue = value === '' ? null : value;
+      setFormData(prev => ({ ...prev, [name]: categoryIdValue }));
+    } else if (type === 'checkbox') {
+      setFormData(prev => ({ ...prev, [name]: checked }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
   
   const handleDrag = (e) => {
@@ -162,17 +169,45 @@ const EditMenuItemModal = ({ show, onHide, onUpdateMenuItem, menuItem, categorie
     if (!validateForm()) {
       return;
     }
+
+    // Debug the category ID
+    console.log('Category ID before processing:', formData.categoryId, 'Type:', typeof formData.categoryId);
+    
+    // Process the category ID properly
+    let categoryId = null;
+    if (formData.categoryId !== undefined && formData.categoryId !== null) {
+      // Try to convert to a number, but only if it's a non-empty string
+      if (formData.categoryId !== '') {
+        try {
+          categoryId = parseInt(formData.categoryId, 10);
+          // If parsing resulted in NaN, revert to null
+          if (isNaN(categoryId)) {
+            categoryId = null;
+          }
+        } catch (e) {
+          // If parseInt fails, set to null explicitly
+          categoryId = null;
+        }
+      }
+    }
+    
+    console.log('Category ID after processing:', categoryId, 'Type:', typeof categoryId);
+
     const menuItemUpdate = {
       id: formData.id,
       name: formData.name.trim(),
       description: formData.description.trim(),
       price: parseFloat(formData.price),
       calories: formData.calories ? parseInt(formData.calories, 10) : null,
-      categoryId: formData.categoryId ? parseInt(formData.categoryId, 10) : null,
+      categoryId: categoryId, // Use the processed value
       imageUrl: formData.imageUrl.trim() || null,
       allergens: formData.allergens.trim() || null,
       isAvailable: formData.available
     };
+    
+    // Debug the final payload
+    console.log('Update payload:', menuItemUpdate);
+    
     try {
       await onUpdateMenuItem(menuItemUpdate);
       // No file cleanup needed here - backend handles old image deletion
