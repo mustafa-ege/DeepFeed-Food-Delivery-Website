@@ -1,7 +1,9 @@
 package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Cart;
+import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.service.CartService;
+import com.deepfeed.backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 public class CartController {
 
     private final CartService cartService;
+    private final OrderService orderService;
 
     @GetMapping("/{customerId}")
     public ResponseEntity<Cart> getCart(@PathVariable Long customerId) {
@@ -51,4 +54,13 @@ public class CartController {
         cartService.clearCart(customerId);
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/checkout")
+    public ResponseEntity<Order> checkoutCart(
+            @RequestParam Long customerId,
+            @RequestParam String deliveryAddress
+    ) {
+        return ResponseEntity.ok(orderService.placeOrderFromCart(customerId, deliveryAddress));
+    }
+
 }

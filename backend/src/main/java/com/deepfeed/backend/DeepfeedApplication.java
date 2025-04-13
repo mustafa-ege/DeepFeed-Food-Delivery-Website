@@ -1,8 +1,6 @@
 package com.deepfeed.backend;
 
-import com.deepfeed.backend.service.UserService;
-import com.deepfeed.backend.service.RestaurantService;
-import com.deepfeed.backend.service.MenuItemService;
+import com.deepfeed.backend.service.*;
 import com.deepfeed.backend.model.Restaurant;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +20,11 @@ public class DeepfeedApplication implements CommandLineRunner {
 	@Autowired
 	private MenuItemService menuItemService;  // Injecting the MenuItemService
 
+	@Autowired
+	private CourierUserService courierUserService;  // Injecting the CourierUserService
+
+	@Autowired
+	private AdminCourierService adminCourierService;  // Injecting the courierService
 	public static void main(String[] args) {
 		SpringApplication.run(DeepfeedApplication.class, args);  // Start the Spring Boot application
 	}
@@ -38,7 +41,9 @@ public class DeepfeedApplication implements CommandLineRunner {
 		// Add a default restaurant
 		Restaurant defaultRestaurant = restaurantService.addDefaultRestaurant();
 		System.out.println("Default restaurant added to the database!");
-		
+
+		adminCourierService.addDefaultCourier();
+
 		// We no longer add a default menu item
 	}
 }

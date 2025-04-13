@@ -1,6 +1,5 @@
-package com.deepfeed.backend;
+package com.deepfeed.backend.controller;
 
-import com.deepfeed.backend.controller.RestaurantOwnerController;
 import com.deepfeed.backend.model.RestaurantOwner;
 import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.User;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.annotation.Transactional;

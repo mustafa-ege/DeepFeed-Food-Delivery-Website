@@ -92,7 +92,7 @@ public class OrderCartFlowTest {
     @Test
     void testAddItemsAndCheckout() {
         // Use existing customer
-        Long customerId = testCustomer.getCustomerId();
+        Long customerId = testCustomer.getId();
 
         // Add items to cart
         cartService.addItemToCart(customerId, item1.getId(), 2, "No onions");
@@ -129,7 +129,7 @@ public class OrderCartFlowTest {
 
     @Test
     void testRemoveItemAndClearCart() {
-        Long customerId = testCustomer.getCustomerId();
+        Long customerId = testCustomer.getId();
 
         // Add items to cart first - without this, we would get a NullPointerException
         cartService.addItemToCart(customerId, item1.getId(), 1, null);
@@ -148,14 +148,14 @@ public class OrderCartFlowTest {
 
     @Test
     void testAddInvalidItem() {
-        Long customerId = testCustomer.getCustomerId();
+        Long customerId = testCustomer.getId();
         assertThrows(EntityNotFoundException.class, () ->
                 cartService.addItemToCart(customerId, 9999L, 1, null));
     }
 
     @Test
     void testCheckoutWithEmptyCartThrows() {
-        Long customerId = testCustomer.getCustomerId();
+        Long customerId = testCustomer.getId();
         cartService.clearCart(customerId);
 
         assertThrows(IllegalStateException.class, () ->
@@ -181,7 +181,7 @@ public class OrderCartFlowTest {
         courier = courierRepository.save(courier);
 
         // Add items to cart and place order
-        Long customerId = testCustomer.getCustomerId();
+        Long customerId = testCustomer.getId();
         cartService.addItemToCart(customerId, item1.getId(), 1, null);
         Order order = orderService.placeOrderFromCart(customerId, "Test Street 123");
 
