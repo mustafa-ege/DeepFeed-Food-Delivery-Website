@@ -19,6 +19,17 @@ const CategoryList = ({
   const [editCategoryDisplayOrder, setEditCategoryDisplayOrder] = useState(0);
   const [deleteCategoryId, setDeleteCategoryId] = useState(null);
   const [deleteCategoryName, setDeleteCategoryName] = useState('');
+  
+  // Calculate uncategorized items count
+  const uncategorizedCount = menuItems ? menuItems.filter(item => !item.categoryId).length : 0;
+  
+  // Create virtual "uncategorized" category for selection
+  const uncategorizedCategory = {
+    id: 'uncategorized',
+    name: 'Uncategorized',
+    itemCount: uncategorizedCount,
+    isVirtual: true
+  };
 
   // Sort categories by display order
   const sortedCategories = [...categories].sort((a, b) => {
@@ -81,10 +92,13 @@ const CategoryList = ({
     );
   };
 
+  // Check if the selected category is the uncategorized one
+  const isUncategorizedSelected = selectedCategory && selectedCategory.id === 'uncategorized';
+
   return (
     <div className="category-list">
       <div className="category-actions mb-3">
-        {selectedCategory && (
+        {selectedCategory && !selectedCategory.isVirtual && (
           <div className="d-flex justify-content-end">
             <Button 
               variant="outline-primary" 
@@ -129,6 +143,17 @@ const CategoryList = ({
             // Get the total count of all menu items
             menuItems ? menuItems.length : 0
           )}
+        </ListGroup.Item>
+        
+        {/* Uncategorized items list item */}
+        <ListGroup.Item 
+          action 
+          active={isUncategorizedSelected}
+          onClick={() => onSelectCategory(uncategorizedCategory)}
+          className="d-flex justify-content-between align-items-center uncategorized-item"
+        >
+          <span><i className="bi bi-tag-fill me-1"></i> Uncategorized</span>
+          {renderItemCountBadge(uncategorizedCount)}
         </ListGroup.Item>
         
         {sortedCategories.map(category => (

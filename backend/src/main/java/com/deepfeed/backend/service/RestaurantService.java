@@ -16,6 +16,15 @@ public class RestaurantService {
 
     // Create a new restaurant
     public Restaurant addRestaurant(Restaurant restaurant) {
+        // Ensure required fields have values to prevent constraint violations
+        if (restaurant.getStatus() == null) {
+            restaurant.setStatus("Active"); // Default status
+        }
+        
+        if (restaurant.getUserId() == null) {
+            restaurant.setUserId(1L); // Default user ID
+        }
+        
         return restaurantRepository.save(restaurant);
     }
 
@@ -43,9 +52,6 @@ public class RestaurantService {
             existingRestaurant.setDescription(restaurantDetails.getDescription());
             
             // Update new properties
-            if (restaurantDetails.getAddressId() != null) {
-                existingRestaurant.setAddressId(restaurantDetails.getAddressId());
-            }
             existingRestaurant.setPhoneNumber(restaurantDetails.getPhoneNumber());
             existingRestaurant.setCuisineType(restaurantDetails.getCuisineType());
             existingRestaurant.setDeliveryRange(restaurantDetails.getDeliveryRange());
