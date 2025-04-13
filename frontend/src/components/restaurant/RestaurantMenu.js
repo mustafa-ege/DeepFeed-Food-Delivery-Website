@@ -5,7 +5,7 @@ import { useCart } from '../../context/CartContext';
 import { FaFireAlt, FaShoppingCart } from 'react-icons/fa';
 
 const RestaurantMenu = () => {
-    const { id } = useParams();
+    const { id } = useParams(); // restaurantId
     const navigate = useNavigate();
     const { addToCart } = useCart();
 
@@ -13,7 +13,30 @@ const RestaurantMenu = () => {
     const [restaurant, setRestaurant] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [customerId, setCustomerId] = useState(null); // for cart
 
+    // Load customer by username
+    useEffect(() => {
+        const fetchCustomerByUsername = async () => {
+            const username = "admin"; // hardcoded for demo
+            try {
+                const res = await fetch(`/api/customers/by-username/${username}`);
+                if (!res.ok) {
+                    throw new Error("Could not find customer by username.");
+                }
+                const customer = await res.json();
+                setCustomerId(customer.id);
+                localStorage.setItem("customerId", customer.id); // optional for reuse
+            } catch (err) {
+                console.error("Error loading customer:", err);
+                setError("Customer not found.");
+            }
+        };
+
+        fetchCustomerByUsername();
+    }, []);
+
+    // Load restaurant + menu
     useEffect(() => {
         const fetchData = async () => {
             try {
@@ -32,6 +55,7 @@ const RestaurantMenu = () => {
                 setMenuItems(menuData);
                 setRestaurant(restaurantData);
             } catch (err) {
+                console.error(err);
                 setError(err.message);
             } finally {
                 setLoading(false);
@@ -42,10 +66,15 @@ const RestaurantMenu = () => {
     }, [id]);
 
     const handleAddToCart = (item) => {
-        addToCart(1, item.id, 1, '');
+        if (!customerId) {
+            console.warn("Customer ID not loaded yet");
+            return;
+        }
+
+        addToCart(customerId, item.id, 1, '');
     };
 
-    // Group menu items by category
+    // Group by category
     const groupedItems = menuItems.reduce((acc, item) => {
         const cat = item.category || 'Other';
         acc[cat] = acc[cat] || [];
