@@ -1,23 +1,19 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
 import { Container, Row, Col, Card, Button } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
 import '../styles/UseCaseSelection.css';
 
 const UseCaseSelection = () => {
   const navigate = useNavigate();
-  const [selectedUseCase, setSelectedUseCase] = useState(3); // Default to showing Manage Menu (UC-DF-04)
 
   const useCases = [
     {
       id: 1,
       title: 'UC-DF-01',
-      name: 'Customer Registration',
-      description: 'Allows new customers to create an account in the system.',
-      detailedDescription: 'Allows new customers to create an account in the system to access personalized features and place orders.',
-      priority: 'Medium',
-      frequency: 'Once per customer',
-      status: 'Not Implemented',
-      path: '/customer-registration'
+      name: 'Courier Dashboard',
+      description: 'Allows couriers to manage their availability and handle orders.',
+      status: 'Implemented',
+      path: '/courier-dashboard'
     },
     {
       id: 2,

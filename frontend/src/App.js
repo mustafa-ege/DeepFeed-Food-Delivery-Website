@@ -8,6 +8,8 @@ import { CartProvider } from './context/CartContext';
 
 // Components
 import Header from './components/Header';
+import CourierDashboard from './components/courier/courier-dashboard';
+import AdminCourierManagement from './components/admin/admin-courier-management';
 import CartSidebar from './components/cart/CartSidebar';
 
 // Pages / Views
@@ -30,8 +32,10 @@ function App() {
                 <Route path="/" element={<UseCaseSelection />} />
                 <Route path="/menu-management" element={<MenuManagement />} />
                 <Route path="/restaurant-selection" element={<RestaurantSelection />} />
-                <Route path="/restaurant/:id" element={<RestaurantMenu />} /> {/* ✅ Added Route */}
+                <Route path="/restaurant/:id" element={<RestaurantMenu />} /> {/* Added Route */}
 
+                <Route path="/courier/dash-board" element={<CourierDashboard />} />
+                  <Route path= "admin/courier-management" element={<AdminCourierManagement />} />
                 {/* Add these once implemented */}
                 {/* <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} /> */}
                 {/* <Route path="/order-history" element={<OrderHistory />} /> */}
@@ -41,6 +45,19 @@ function App() {
           </div>
         </Router>
       </CartProvider>
+      <Router>
+        <div className="app">
+          <Header />
+          <main className="app-content">
+            <Routes>
+              <Route path="/" element={<UseCaseSelection />} />
+              <Route path="/menu-management" element={<MenuManagement />} />
+              <Route path="/courier-dashboard" element={<CourierDashboard />} />
+              <Route path="/admin/courier-management" element={<AdminCourierManagement />} />
+            </Routes>
+          </main>
+        </div>
+      </Router>
   );
 }
 

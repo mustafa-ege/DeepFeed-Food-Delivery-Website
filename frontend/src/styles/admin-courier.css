@@ -1,0 +1,51 @@
+/* Admin Courier Management Styles */
+.couriers-table {
+  font-size: 0.9rem;
+}
+
+.couriers-table th {
+  background-color: #f8f9fa;
+}
+
+.couriers-table td {
+  vertical-align: middle;
+}
+
+.status-indicator {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-transform: lowercase;
+}
+
+.status-indicator.available {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status-indicator.unavailable {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.status-indicator.on_delivery {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.alert {
+  border-radius: 8px;
+}
+
+/* Button spacing */
+.btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.765rem;
+}
