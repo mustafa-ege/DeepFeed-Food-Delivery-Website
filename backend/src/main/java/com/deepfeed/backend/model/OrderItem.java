@@ -1,6 +1,7 @@
 package com.deepfeed.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -35,4 +36,17 @@ public class OrderItem {
 
     private Double priceAtOrder;
     private String address;
+    private Integer calories;
+    private Double subtotal;
+    
+    // Helper getter methods for easier access
+    @JsonProperty("order_id")
+    public Long getOrderId() {
+        return order != null ? order.getOrderId() : null;
+    }
+    
+    @JsonProperty("menu_item_id")
+    public Long getMenuItemId() {
+        return menuItem != null ? menuItem.getId() : null;
+    }
 }

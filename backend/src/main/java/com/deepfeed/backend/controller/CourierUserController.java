@@ -6,11 +6,13 @@ import com.deepfeed.backend.model.dto.CourierAvailabilityStatusDTO;
 import com.deepfeed.backend.model.dto.OrderStatusUpdateDTO;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
+import com.deepfeed.backend.repository.OrderRepository;
 import com.deepfeed.backend.service.CourierUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +22,9 @@ public class CourierUserController {
 
     @Autowired
     private CourierUserService courierUserService;
+    
+    @Autowired
+    private OrderRepository orderRepository;
 
     // Get courier profile by ID
     @GetMapping("/{courierId}")
@@ -91,17 +96,40 @@ public class CourierUserController {
         return ResponseEntity.ok(updatedOrder);
     }
 
-//    // Get courier's current orders
-//    @GetMapping("/{courierId}/orders/current")
-//    public ResponseEntity<List<Order>> getCurrentOrders(@PathVariable Long courierId) {
-//        List<Order> currentOrders = courierUserService.getCurrentOrdersForCourier(courierId);
-//        return ResponseEntity.ok(currentOrders);
-//    }
-//
-//    // Get courier's order history
-//    @GetMapping("/{courierId}/orders/history")
-//    public ResponseEntity<List<Order>> getOrderHistory(@PathVariable Long courierId) {
-//        List<Order> orderHistory = courierUserService.getOrderHistoryForCourier(courierId);
-//        return ResponseEntity.ok(orderHistory);
-//    }
+    // Get courier's current orders
+    @GetMapping("/{courierId}/orders/current")
+    public ResponseEntity<List<Order>> getCurrentOrders(@PathVariable Long courierId) {
+        Optional<Courier> courierOptional = courierUserService.getCourierById(courierId);
+        if (courierOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        // Find orders assigned to this courier that are in active states
+        List<Order> currentOrders = orderRepository.findAll().stream()
+            .filter(order -> order.getCourier() != null && 
+                    order.getCourier().getId().equals(courierId) &&
+                    (order.getOrderStatus() == OrderStatus.ASSIGNED_TO_COURIER || 
+                     order.getOrderStatus() == OrderStatus.PICKED_UP))
+            .toList();
+            
+        return ResponseEntity.ok(currentOrders);
+    }
+    
+    // Get courier's order history
+    @GetMapping("/{courierId}/orders/history")
+    public ResponseEntity<List<Order>> getOrderHistory(@PathVariable Long courierId) {
+        Optional<Courier> courierOptional = courierUserService.getCourierById(courierId);
+        if (courierOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        // Find completed orders for this courier
+        List<Order> orderHistory = orderRepository.findAll().stream()
+            .filter(order -> order.getCourier() != null && 
+                    order.getCourier().getId().equals(courierId) &&
+                    order.getOrderStatus() == OrderStatus.DELIVERED)
+            .toList();
+            
+        return ResponseEntity.ok(orderHistory);
+    }
 }

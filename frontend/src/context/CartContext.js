@@ -11,6 +11,24 @@ export function CartProvider({ children }) {
     const [customerId, setCustomerId] = useState(null);
     const { currentUser } = useContext(AuthContext);
 
+    // Effect to reset cart when user changes
+    useEffect(() => {
+        if (currentUser) {
+            // Clear any stored customerId when user changes
+            setCustomerId(null);
+            // Attempt to load the correct customer ID for this user
+            getCurrentCustomerId().then(id => {
+                if (id) {
+                    fetchCart(id);
+                }
+            });
+        } else {
+            // Clear cart when logged out
+            setCart(null);
+            setCustomerId(null);
+        }
+    }, [currentUser]);
+
     // Fetch customer by user ID
     const fetchCustomerByUserId = async (userId) => {
         try {
@@ -73,8 +91,9 @@ export function CartProvider({ children }) {
             return await fetchCustomerByUsername(currentUser.username);
         }
         
-        // Last resort fallback (should not normally happen)
-        return await fetchCustomerByUsername("customer");
+        // No fallback to default customer - require login
+        setError("Please log in to use the cart");
+        return null;
     };
 
     const fetchCart = async (custId) => {
@@ -114,7 +133,7 @@ export function CartProvider({ children }) {
             if (!id) {
                 id = await getCurrentCustomerId();
                 if (!id) {
-                    throw new Error('Customer ID not available');
+                    throw new Error('Please log in to add items to your cart');
                 }
             }
 
@@ -136,10 +155,14 @@ export function CartProvider({ children }) {
 
             if (!response.ok) {
                 const errText = await response.text();
+                console.error('Cart add response:', errText);
                 throw new Error(errText || 'Failed to add item to cart');
             }
 
             await fetchCart(id);
+            
+            // Auto-open cart after adding item for better UX
+            setIsCartOpen(true);
         } catch (err) {
             console.error('Error adding to cart:', err);
             setError(err.message);
@@ -255,20 +278,6 @@ export function CartProvider({ children }) {
     const closeCart = () => {
         setIsCartOpen(false);
     };
-
-    // Reload cart when user changes
-    useEffect(() => {
-        if (currentUser) {
-            // Reset customer ID when user changes
-            setCustomerId(null);
-            // Fetch new cart for current user
-            fetchCart();
-        } else {
-            // Clear cart when user logs out
-            setCart(null);
-            setCustomerId(null);
-        }
-    }, [currentUser]);
 
     return (
         <CartContext.Provider

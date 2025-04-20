@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,10 +23,13 @@ public class UserRepositoryTest {
 
     @Test
     void testCreateAndFetchUser() {
-        // Create and save a new user
+        // Generate unique identifiers
+        String uniqueId = UUID.randomUUID().toString().substring(0, 8);
+        
+        // Create and save a new user with unique values
         User user = new User();
-        user.setUsername("testuser");
-        user.setEmail("test@example.com");
+        user.setUsername("testuser_" + uniqueId);
+        user.setEmail("test_" + uniqueId + "@example.com");
         user.setPasswordHash("fakepassword123");
         user.setCreatedAt(Timestamp.from(Instant.now()));
 
@@ -35,7 +39,7 @@ public class UserRepositoryTest {
         Optional<User> fetched = userRepository.findById(savedUser.getId());
 
         assertTrue(fetched.isPresent(), "User should be found in the database");
-        assertEquals("testuser", fetched.get().getUsername());
+        assertEquals(user.getUsername(), fetched.get().getUsername());
         assertEquals("fakepassword123", fetched.get().getPasswordHash());
     }
 }

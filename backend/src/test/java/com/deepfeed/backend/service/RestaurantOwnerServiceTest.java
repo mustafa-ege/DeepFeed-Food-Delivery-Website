@@ -8,6 +8,7 @@ import com.deepfeed.backend.repository.RestaurantOwnerRepository;
 import com.deepfeed.backend.repository.RestaurantRepository;
 import com.deepfeed.backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,30 +46,38 @@ public class RestaurantOwnerServiceTest {
     private Restaurant testRestaurant;
     private Restaurant testRestaurant2;
     private RestaurantOwner testOwner;
+    private String uniqueId;
 
     @BeforeEach
     void setUp() {
-        // Create a test user
+        // Clean up any existing test data before each test
+        cleanup();
+        
+        // Generate unique identifiers for this test run
+        uniqueId = UUID.randomUUID().toString().substring(0, 8);
+        long timestamp = System.currentTimeMillis();
+        
+        // Create a test user with unique values
         User user = new User();
         user.setName("Test Owner");
-        user.setUsername("testowner" + System.currentTimeMillis());
-        user.setEmail("testowner" + System.currentTimeMillis() + "@example.com");
+        user.setUsername("testowner_" + uniqueId);
+        user.setEmail("testowner_" + uniqueId + "@example.com");
         user.setPasswordHash("password123");
         user.setRole(UserRole.RESTAURANT_OWNER);
         user.setCreatedAt(Timestamp.from(Instant.now()));
         testUser = userRepository.save(user);
 
-        // Create test restaurants
+        // Create test restaurants with unique values
         Restaurant restaurant = new Restaurant();
-        restaurant.setName("Test Restaurant");
-        restaurant.setAddress("123 Test Street");
+        restaurant.setName("Test Restaurant " + uniqueId);
+        restaurant.setAddress("123 Test Street " + timestamp);
         restaurant.setStatus("OPEN");
         restaurant.setUserId(testUser.getId());
         testRestaurant = restaurantRepository.save(restaurant);
 
         Restaurant restaurant2 = new Restaurant();
-        restaurant2.setName("Another Test Restaurant");
-        restaurant2.setAddress("456 Test Avenue");
+        restaurant2.setName("Another Test Restaurant " + uniqueId);
+        restaurant2.setAddress("456 Test Avenue " + timestamp);
         restaurant2.setStatus("OPEN");
         restaurant2.setUserId(testUser.getId());
         testRestaurant2 = restaurantRepository.save(restaurant2);
@@ -75,9 +85,27 @@ public class RestaurantOwnerServiceTest {
         // Register the user as a restaurant owner
         testOwner = ownerService.registerOwner(
                 testUser.getId(),
-                "555-1234",
-                "Owner Address"
+                "555-" + uniqueId,
+                "Owner Address " + timestamp
         );
+    }
+
+    @AfterEach
+    void cleanup() {
+        try {
+            // Clear owned restaurant IDs first to avoid constraint violations
+            if (testOwner != null && testOwner.getOwnerId() != null) {
+                testOwner.setOwnedRestaurantIds(null);
+                ownerRepository.save(testOwner);
+            }
+            
+            // Delete test data in proper order
+            ownerRepository.deleteAll();
+            restaurantRepository.deleteAll();
+            userRepository.deleteAll();
+        } catch (Exception e) {
+            System.err.println("Warning: Cleanup failed with: " + e.getMessage());
+        }
     }
 
     @Test
@@ -87,8 +115,8 @@ public class RestaurantOwnerServiceTest {
         assertNotNull(found);
         assertEquals(testOwner.getOwnerId(), found.getOwnerId());
         assertEquals(testUser.getId(), found.getUser().getId());
-        assertEquals("555-1234", found.getPhoneNumber());
-        assertEquals("Owner Address", found.getAddress());
+        assertEquals("555-" + uniqueId, found.getPhoneNumber());
+        assertTrue(found.getAddress().startsWith("Owner Address"));
     }
     
     @Test
@@ -116,11 +144,14 @@ public class RestaurantOwnerServiceTest {
     
     @Test
     void registerOwner_ShouldCreateNewOwner() {
-        // Create a new user
+        // Create a new user with unique values
+        String newUniqueId = UUID.randomUUID().toString().substring(0, 8);
+        long timestamp = System.currentTimeMillis();
+        
         User newUser = new User();
         newUser.setName("New Owner");
-        newUser.setUsername("newowner" + System.currentTimeMillis());
-        newUser.setEmail("newowner" + System.currentTimeMillis() + "@example.com");
+        newUser.setUsername("newowner_" + newUniqueId);
+        newUser.setEmail("newowner_" + newUniqueId + "@example.com");
         newUser.setPasswordHash("password123");
         newUser.setRole(UserRole.RESTAURANT_OWNER);
         newUser.setCreatedAt(Timestamp.from(Instant.now()));
@@ -129,36 +160,39 @@ public class RestaurantOwnerServiceTest {
         // Register as owner
         RestaurantOwner newOwner = ownerService.registerOwner(
                 savedUser.getId(),
-                "555-5678",
-                "New Owner Address"
+                "555-" + newUniqueId,
+                "New Owner Address " + timestamp
         );
         
         assertNotNull(newOwner);
         assertNotNull(newOwner.getOwnerId());
         assertEquals(savedUser.getId(), newOwner.getUser().getId());
-        assertEquals("555-5678", newOwner.getPhoneNumber());
-        assertEquals("New Owner Address", newOwner.getAddress());
+        assertEquals("555-" + newUniqueId, newOwner.getPhoneNumber());
+        assertTrue(newOwner.getAddress().startsWith("New Owner Address"));
         assertTrue(newOwner.getOwnedRestaurantIds().isEmpty());
     }
     
     @Test
     void updateOwnerDetails_ShouldUpdateOwner() {
+        String newPhone = "555-" + UUID.randomUUID().toString().substring(0, 4);
+        String newAddress = "Updated Address " + System.currentTimeMillis();
+        
         RestaurantOwner updated = ownerService.updateOwnerDetails(
                 testOwner.getOwnerId(),
-                "555-9876",
-                "Updated Address"
+                newPhone,
+                newAddress
         );
         
         assertNotNull(updated);
         assertEquals(testOwner.getOwnerId(), updated.getOwnerId());
-        assertEquals("555-9876", updated.getPhoneNumber());
-        assertEquals("Updated Address", updated.getAddress());
+        assertEquals(newPhone, updated.getPhoneNumber());
+        assertEquals(newAddress, updated.getAddress());
         
         // Verify in database
         Optional<RestaurantOwner> fromDb = ownerRepository.findById(testOwner.getOwnerId());
         assertTrue(fromDb.isPresent());
-        assertEquals("555-9876", fromDb.get().getPhoneNumber());
-        assertEquals("Updated Address", fromDb.get().getAddress());
+        assertEquals(newPhone, fromDb.get().getPhoneNumber());
+        assertEquals(newAddress, fromDb.get().getAddress());
     }
     
     @Test
