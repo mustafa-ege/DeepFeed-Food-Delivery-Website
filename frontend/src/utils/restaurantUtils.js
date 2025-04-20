@@ -3,7 +3,7 @@
  */
 
 // Default restaurant ID to use if none is set
-const DEFAULT_RESTAURANT_ID = 174;
+const DEFAULT_RESTAURANT_ID = 1;
 
 /**
  * Get the current restaurant ID from localStorage or use default

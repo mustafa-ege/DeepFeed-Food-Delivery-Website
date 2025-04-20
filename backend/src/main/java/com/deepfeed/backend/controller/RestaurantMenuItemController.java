@@ -29,9 +29,13 @@ public class RestaurantMenuItemController {
             @RequestBody MenuItem menuItem) {
         
         try {
+            System.out.println("RestaurantMenuItemController: Received request to add menu item for restaurant ID: " + restaurantId);
+            System.out.println("Menu item details: " + menuItem);
+            
             // Check if restaurant exists
             Restaurant restaurant = restaurantService.getRestaurantById(restaurantId);
             if (restaurant == null) {
+                System.err.println("Restaurant not found with ID: " + restaurantId);
                 return new ResponseEntity<>(
                     Map.of("error", "Restaurant not found with ID: " + restaurantId),
                     HttpStatus.NOT_FOUND
@@ -41,10 +45,19 @@ public class RestaurantMenuItemController {
             // Set the restaurant ID for the menu item automatically
             menuItem.setRestaurantId(restaurantId);
             
+            // Ensure userId is set if not provided
+            if (menuItem.getUserId() == null) {
+                System.out.println("Setting default userId (1) as it was null");
+                menuItem.setUserId(1L);
+            }
+            
             // Save the menu item
             MenuItem newMenuItem = menuItemService.addMenuItemForRestaurant(menuItem);
+            System.out.println("Menu item created successfully with ID: " + newMenuItem.getId());
             return new ResponseEntity<>(newMenuItem, HttpStatus.CREATED);
         } catch (Exception e) {
+            System.err.println("Error creating menu item: " + e.getMessage());
+            e.printStackTrace();
             return new ResponseEntity<>(
                 Map.of("error", "Failed to create menu item: " + e.getMessage()),
                 HttpStatus.INTERNAL_SERVER_ERROR
@@ -58,9 +71,12 @@ public class RestaurantMenuItemController {
             @PathVariable("restaurantId") Long restaurantId) {
         
         try {
+            System.out.println("RestaurantMenuItemController: Fetching all menu items for restaurant ID: " + restaurantId);
+            
             // Check if restaurant exists
             Restaurant restaurant = restaurantService.getRestaurantById(restaurantId);
             if (restaurant == null) {
+                System.err.println("Restaurant not found with ID: " + restaurantId);
                 return new ResponseEntity<>(
                     Map.of("error", "Restaurant not found with ID: " + restaurantId),
                     HttpStatus.NOT_FOUND
@@ -68,8 +84,17 @@ public class RestaurantMenuItemController {
             }
             
             List<MenuItem> menuItems = menuItemService.getMenuItemsByRestaurantId(restaurantId);
+            System.out.println("Found " + menuItems.size() + " menu items for restaurant ID: " + restaurantId);
+            
+            // Debug the first few items to see what's returned
+            if (!menuItems.isEmpty()) {
+                System.out.println("First menu item details: " + menuItems.get(0));
+            }
+            
             return new ResponseEntity<>(menuItems, HttpStatus.OK);
         } catch (Exception e) {
+            System.err.println("Error retrieving menu items: " + e.getMessage());
+            e.printStackTrace();
             return new ResponseEntity<>(
                 Map.of("error", "Failed to retrieve menu items: " + e.getMessage()),
                 HttpStatus.INTERNAL_SERVER_ERROR
