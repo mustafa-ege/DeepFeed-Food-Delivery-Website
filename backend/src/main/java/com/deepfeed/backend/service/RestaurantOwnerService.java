@@ -9,6 +9,7 @@ public interface RestaurantOwnerService {
     RestaurantOwner getOwnerByUserId(Long userId);
     RestaurantOwner registerOwner(Long userId, String phoneNumber, String address);
     RestaurantOwner updateOwnerDetails(Long ownerId, String phoneNumber, String address);
+    RestaurantOwner createRestaurantOwner(RestaurantOwner owner);
     
     // Restaurant management methods
     RestaurantOwner addRestaurantToOwner(Long ownerId, Long restaurantId);

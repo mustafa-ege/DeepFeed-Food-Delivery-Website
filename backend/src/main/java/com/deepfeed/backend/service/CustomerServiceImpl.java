@@ -33,37 +33,38 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public Customer registerCustomer(Long userId, String defaultAddress) {
+    public Customer registerCustomer(Long userId, String address) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
 
         Customer customer = new Customer();
         customer.setUser(user);
-        customer.setDefaultAddress(defaultAddress);
+        customer.setAddress(address);
 
         return customerRepository.save(customer);
     }
-
 
     @Override
-    public Customer updateDefaultAddress(Long customerId, String newAddress) {
+    public Customer updateAddress(Long customerId, String newAddress) {
         Customer customer = getCustomerById(customerId);
-        customer.setDefaultAddress(newAddress);
+        customer.setAddress(newAddress);
         return customerRepository.save(customer);
     }
 
-    public Customer addDefaultCustomer(Long userId, String defaultAddress) {
-
+    @Override
+    public Customer addDefaultCustomer(Long userId, String address) {
         Customer customer = new Customer();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found with ID: " + userId));
         customer.setUser(user);
-
-        customer.setDefaultAddress(defaultAddress);
+        customer.setAddress(address);
         customerRepository.save(customer);
         return customer;
-
     }
 
+    @Override
+    public Customer createCustomer(Customer customer) {
+        return customerRepository.save(customer);
+    }
 }
 

@@ -1,40 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Container, Row, Col, Card, Button, Alert, Spinner, Badge } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Alert, Spinner, Badge, Modal } from 'react-bootstrap';
 import { useCart } from '../../context/CartContext';
+import { AuthContext } from '../../context/AuthContext';
 import { FaFireAlt, FaShoppingCart } from 'react-icons/fa';
 
 const RestaurantMenu = () => {
     const { id } = useParams(); // restaurantId
     const navigate = useNavigate();
-    const { addToCart } = useCart();
+    const { addToCart, customerId, loading: cartLoading, error: cartError } = useCart();
+    const { currentUser } = useContext(AuthContext);
+    const [showLoginModal, setShowLoginModal] = useState(false);
 
     const [menuItems, setMenuItems] = useState([]);
     const [restaurant, setRestaurant] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [customerId, setCustomerId] = useState(null); // for cart
-
-    // Load customer by username
-    useEffect(() => {
-        const fetchCustomerByUsername = async () => {
-            const username = "admin"; // hardcoded for demo
-            try {
-                const res = await fetch(`/api/customers/by-username/${username}`);
-                if (!res.ok) {
-                    throw new Error("Could not find customer by username.");
-                }
-                const customer = await res.json();
-                setCustomerId(customer.id);
-                localStorage.setItem("customerId", customer.id); // optional for reuse
-            } catch (err) {
-                console.error("Error loading customer:", err);
-                setError("Customer not found.");
-            }
-        };
-
-        fetchCustomerByUsername();
-    }, []);
+    const [addingItemId, setAddingItemId] = useState(null);
 
     // Load restaurant + menu
     useEffect(() => {
@@ -65,13 +47,26 @@ const RestaurantMenu = () => {
         fetchData();
     }, [id]);
 
-    const handleAddToCart = (item) => {
-        if (!customerId) {
-            console.warn("Customer ID not loaded yet");
+    const handleAddToCart = async (item) => {
+        if (!currentUser) {
+            setShowLoginModal(true);
             return;
         }
 
-        addToCart(customerId, item.id, 1, '');
+        try {
+            setAddingItemId(item.id);
+            await addToCart(null, item.id, 1, '');
+        } catch (err) {
+            console.error("Error adding to cart:", err);
+            setError("Could not add item to cart: " + err.message);
+        } finally {
+            setAddingItemId(null);
+        }
+    };
+
+    const handleLoginRedirect = () => {
+        setShowLoginModal(false);
+        navigate('/login');
     };
 
     // Group by category
@@ -117,6 +112,8 @@ const RestaurantMenu = () => {
 
             <h2>Menu</h2>
 
+            {cartError && <Alert variant="danger" className="mb-3">{cartError}</Alert>}
+
             {Object.keys(groupedItems).length === 0 ? (
                 <p className="text-center mt-4">No menu items available for this restaurant.</p>
             ) : (
@@ -157,9 +154,26 @@ const RestaurantMenu = () => {
                                                 variant="primary"
                                                 onClick={() => handleAddToCart(item)}
                                                 className="w-100"
+                                                disabled={addingItemId === item.id || cartLoading}
                                             >
-                                                <FaShoppingCart className="me-2" />
-                                                Add to Cart
+                                                {addingItemId === item.id ? (
+                                                    <>
+                                                        <Spinner
+                                                            as="span"
+                                                            animation="border"
+                                                            size="sm"
+                                                            role="status"
+                                                            aria-hidden="true"
+                                                            className="me-2"
+                                                        />
+                                                        Adding...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <FaShoppingCart className="me-2" />
+                                                        Add to Cart
+                                                    </>
+                                                )}
                                             </Button>
                                         </Card.Body>
                                     </Card>
@@ -169,6 +183,24 @@ const RestaurantMenu = () => {
                     </div>
                 ))
             )}
+
+            {/* Login Modal */}
+            <Modal show={showLoginModal} onHide={() => setShowLoginModal(false)}>
+                <Modal.Header closeButton>
+                    <Modal.Title>Login Required</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <p>You need to be logged in to add items to your cart.</p>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={() => setShowLoginModal(false)}>
+                        Close
+                    </Button>
+                    <Button variant="primary" onClick={handleLoginRedirect}>
+                        Go to Login
+                    </Button>
+                </Modal.Footer>
+            </Modal>
         </Container>
     );
 };
