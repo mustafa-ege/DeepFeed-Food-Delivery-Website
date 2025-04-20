@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { AuthContext } from './AuthContext';
 
 const CartContext = createContext();
 
@@ -8,42 +9,82 @@ export function CartProvider({ children }) {
     const [error, setError] = useState(null);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [customerId, setCustomerId] = useState(null);
+    const { currentUser } = useContext(AuthContext);
 
-    // Fetch customer by username
-    const fetchCustomerByUsername = async () => {
+    // Fetch customer by user ID
+    const fetchCustomerByUserId = async (userId) => {
         try {
             // First check localStorage
-            const storedCustomerId = localStorage.getItem("customerId");
+            const storedCustomerId = localStorage.getItem(`customerId_${userId}`);
             if (storedCustomerId) {
                 setCustomerId(parseInt(storedCustomerId));
                 return parseInt(storedCustomerId);
             }
 
             // If not in localStorage, fetch from API
-            const username = "admin"; // hardcoded for demo
+            const res = await fetch(`/api/customers/by-user/${userId}`);
+            if (!res.ok) {
+                throw new Error("Could not find customer for this user.");
+            }
+            const customer = await res.json();
+            setCustomerId(customer.id);
+            localStorage.setItem(`customerId_${userId}`, customer.id);
+            return customer.id;
+        } catch (err) {
+            console.error("Error loading customer:", err);
+            setError("Customer not found for this user.");
+            return null;
+        }
+    };
+
+    // Fetch customer by username (fallback)
+    const fetchCustomerByUsername = async (username) => {
+        try {
             const res = await fetch(`/api/customers/by-username/${username}`);
             if (!res.ok) {
                 throw new Error("Could not find customer by username.");
             }
             const customer = await res.json();
             setCustomerId(customer.id);
-            localStorage.setItem("customerId", customer.id);
+            if (currentUser?.userId) {
+                localStorage.setItem(`customerId_${currentUser.userId}`, customer.id);
+            }
             return customer.id;
         } catch (err) {
-            console.error("Error loading customer:", err);
+            console.error("Error loading customer by username:", err);
             setError("Customer not found.");
             return null;
         }
+    };
+    
+    // Get current customer ID based on logged in user
+    const getCurrentCustomerId = async () => {
+        // If we already have the customer ID in state, use it
+        if (customerId) return customerId;
+        
+        // If user is logged in, try to get customer by user ID
+        if (currentUser?.userId) {
+            const id = await fetchCustomerByUserId(currentUser.userId);
+            if (id) return id;
+        }
+        
+        // If user is logged in with username but no userId, try by username
+        if (currentUser?.username) {
+            return await fetchCustomerByUsername(currentUser.username);
+        }
+        
+        // Last resort fallback (should not normally happen)
+        return await fetchCustomerByUsername("customer");
     };
 
     const fetchCart = async (custId) => {
         setLoading(true);
         setError(null);
         try {
-            // Use provided ID, context ID, or fetch a new one
-            let id = custId || customerId;
+            // Use provided ID or get the current customer ID
+            let id = custId;
             if (!id) {
-                id = await fetchCustomerByUsername();
+                id = await getCurrentCustomerId();
                 if (!id) {
                     throw new Error('Customer ID not available');
                 }
@@ -68,10 +109,10 @@ export function CartProvider({ children }) {
         setError(null);
 
         try {
-            // Use provided ID, context ID, or fetch a new one
-            let id = custId || customerId;
+            // Use provided ID or get the current customer ID
+            let id = custId;
             if (!id) {
-                id = await fetchCustomerByUsername();
+                id = await getCurrentCustomerId();
                 if (!id) {
                     throw new Error('Customer ID not available');
                 }
@@ -111,10 +152,10 @@ export function CartProvider({ children }) {
         setLoading(true);
         setError(null);
         try {
-            // Use provided ID, context ID, or fetch a new one
-            let id = custId || customerId;
+            // Use provided ID or get the current customer ID
+            let id = custId;
             if (!id) {
-                id = await fetchCustomerByUsername();
+                id = await getCurrentCustomerId();
                 if (!id) {
                     throw new Error('Customer ID not available');
                 }
@@ -145,10 +186,10 @@ export function CartProvider({ children }) {
         setLoading(true);
         setError(null);
         try {
-            // Use provided ID, context ID, or fetch a new one
-            let id = custId || customerId;
+            // Use provided ID or get the current customer ID
+            let id = custId;
             if (!id) {
-                id = await fetchCustomerByUsername();
+                id = await getCurrentCustomerId();
                 if (!id) {
                     throw new Error('Customer ID not available');
                 }
@@ -176,10 +217,10 @@ export function CartProvider({ children }) {
         setLoading(true);
         setError(null);
         try {
-            // Use provided ID, context ID, or fetch a new one
-            let id = custId || customerId;
+            // Use provided ID or get the current customer ID
+            let id = custId;
             if (!id) {
-                id = await fetchCustomerByUsername();
+                id = await getCurrentCustomerId();
                 if (!id) {
                     throw new Error('Customer ID not available');
                 }
@@ -215,17 +256,19 @@ export function CartProvider({ children }) {
         setIsCartOpen(false);
     };
 
-    // Load customer and initial cart on mount
+    // Reload cart when user changes
     useEffect(() => {
-        const initializeCart = async () => {
-            const id = await fetchCustomerByUsername();
-            if (id) {
-                fetchCart(id);
-            }
-        };
-
-        initializeCart();
-    }, []);
+        if (currentUser) {
+            // Reset customer ID when user changes
+            setCustomerId(null);
+            // Fetch new cart for current user
+            fetchCart();
+        } else {
+            // Clear cart when user logs out
+            setCart(null);
+            setCustomerId(null);
+        }
+    }, [currentUser]);
 
     return (
         <CartContext.Provider

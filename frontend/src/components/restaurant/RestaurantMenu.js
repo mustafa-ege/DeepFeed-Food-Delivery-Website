@@ -1,40 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Card, Button, Alert, Spinner, Badge } from 'react-bootstrap';
 import { useCart } from '../../context/CartContext';
+import { AuthContext } from '../../context/AuthContext';
 import { FaFireAlt, FaShoppingCart } from 'react-icons/fa';
 
 const RestaurantMenu = () => {
     const { id } = useParams(); // restaurantId
     const navigate = useNavigate();
-    const { addToCart } = useCart();
+    const { addToCart, customerId } = useCart();
+    const { currentUser } = useContext(AuthContext);
 
     const [menuItems, setMenuItems] = useState([]);
     const [restaurant, setRestaurant] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [customerId, setCustomerId] = useState(null); // for cart
-
-    // Load customer by username
-    useEffect(() => {
-        const fetchCustomerByUsername = async () => {
-            const username = "admin"; // hardcoded for demo
-            try {
-                const res = await fetch(`/api/customers/by-username/${username}`);
-                if (!res.ok) {
-                    throw new Error("Could not find customer by username.");
-                }
-                const customer = await res.json();
-                setCustomerId(customer.id);
-                localStorage.setItem("customerId", customer.id); // optional for reuse
-            } catch (err) {
-                console.error("Error loading customer:", err);
-                setError("Customer not found.");
-            }
-        };
-
-        fetchCustomerByUsername();
-    }, []);
 
     // Load restaurant + menu
     useEffect(() => {
@@ -66,12 +46,14 @@ const RestaurantMenu = () => {
     }, [id]);
 
     const handleAddToCart = (item) => {
-        if (!customerId) {
-            console.warn("Customer ID not loaded yet");
+        if (!currentUser) {
+            // Redirect to login or show login modal
+            alert("Please log in to add items to your cart");
+            navigate('/login');
             return;
         }
 
-        addToCart(customerId, item.id, 1, '');
+        addToCart(null, item.id, 1, '');
     };
 
     // Group by category
