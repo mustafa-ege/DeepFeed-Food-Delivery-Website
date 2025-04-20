@@ -20,6 +20,9 @@ public class Customer {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    // TODO, address can be an entity
-    private String defaultAddress;
+    // Address can be an entity in the future
+    private String address;
+    
+    // Phone number for contact
+    private String phoneNumber;
 }

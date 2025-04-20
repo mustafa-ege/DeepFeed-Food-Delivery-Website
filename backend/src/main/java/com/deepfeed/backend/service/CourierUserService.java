@@ -13,6 +13,9 @@ public interface CourierUserService {
     Optional<Courier> getCourierById(Long id);
 
     @Transactional
+    Courier addCourier(Courier courier);
+
+    @Transactional
     Courier updateCourierAvailability(Long id, CourierAvailabilityStatus availabilityStatus);
 
     @Transactional

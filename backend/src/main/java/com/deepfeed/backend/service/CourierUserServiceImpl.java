@@ -30,6 +30,12 @@ public class CourierUserServiceImpl implements CourierUserService {
 
     @Override
     @Transactional
+    public Courier addCourier(Courier courier) {
+        return courierRepository.save(courier);
+    }
+
+    @Override
+    @Transactional
     public Courier updateCourierAvailability(Long id, CourierAvailabilityStatus availabilityStatus) {
         Optional<Courier> optionalCourier = courierRepository.findById(id);
         if (optionalCourier.isPresent()) {

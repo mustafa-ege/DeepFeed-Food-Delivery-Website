@@ -1,12 +1,15 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useContext } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Button, NavDropdown } from 'react-bootstrap';
 import { useCart } from '../context/CartContext';
+import { AuthContext } from '../context/AuthContext';
 // import '../styles/Header.css'; // Uncomment if needed
 
 const Header = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { cart, toggleCart } = useCart();
+  const { currentUser, logout } = useContext(AuthContext);
 
   const showCartButton =
       location.pathname.includes('/restaurant/') ||
@@ -14,6 +17,11 @@ const Header = () => {
 
   const totalItemsInCart =
       cart?.cartItems?.reduce((total, item) => total + item.quantity, 0) || 0;
+      
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
       <header className="app-header">
@@ -33,32 +41,52 @@ const Header = () => {
                 >
                   Dashboard
                 </Link>
-                <Link
+                
+                {currentUser && currentUser.role === 'RESTAURANT_OWNER' && (
+                  <Link
                     to="/menu-management"
                     className={`nav-link ${
                         location.pathname === '/menu-management' ? 'active' : ''
                     }`}
-                >
-                  Menu
-                </Link>
-                <Link
+                  >
+                    Menu
+                  </Link>
+                )}
+                
+                {currentUser && currentUser.role === 'COURIER' && (
+                  <Link
                     to="/courier-dashboard"
                     className={`nav-link ${
                         location.pathname === '/courier-dashboard' ? 'active' : ''
                     }`}
-                >
-                  Courier
-                </Link>
-                <NavDropdown title="Admin" id="admin-nav-dropdown">
-                  <NavDropdown.Item as={Link} to="/admin/courier-management">
-                    Courier Management
-                  </NavDropdown.Item>
-                </NavDropdown>
+                  >
+                    Courier
+                  </Link>
+                )}
+                
+                {currentUser && currentUser.role === 'ADMIN' && (
+                  <NavDropdown title="Admin" id="admin-nav-dropdown">
+                    <NavDropdown.Item as={Link} to="/admin/courier-management">
+                      Courier Management
+                    </NavDropdown.Item>
+                  </NavDropdown>
+                )}
+                
+                {currentUser && currentUser.role === 'CUSTOMER' && (
+                  <Link
+                    to="/restaurant-selection"
+                    className={`nav-link ${
+                        location.pathname === '/restaurant-selection' ? 'active' : ''
+                    }`}
+                  >
+                    Order Food
+                  </Link>
+                )}
               </div>
             </Col>
 
             <Col md="auto" className="d-flex align-items-center gap-3">
-              {showCartButton && (
+              {showCartButton && currentUser && currentUser.role === 'CUSTOMER' && (
                   <Button variant="outline-primary" onClick={toggleCart}>
                     🛒 Cart
                     {totalItemsInCart > 0 && (
@@ -66,9 +94,33 @@ const Header = () => {
                     )}
                   </Button>
               )}
-              <div className="user-info">
-                <span className="restaurant-name">Default User</span>
-              </div>
+              
+              {currentUser ? (
+                <NavDropdown
+                  title={
+                    <div className="user-info d-inline-flex align-items-center">
+                      <span className="user-name me-2">{currentUser.name}</span>
+                      <span className="badge bg-secondary">{currentUser.role.toLowerCase().replace('_', ' ')}</span>
+                    </div>
+                  }
+                  id="user-dropdown"
+                >
+                  <NavDropdown.Item disabled>
+                    <small className="text-muted">@{currentUser.username}</small>
+                  </NavDropdown.Item>
+                  <NavDropdown.Divider />
+                  <NavDropdown.Item onClick={handleLogout}>Logout</NavDropdown.Item>
+                </NavDropdown>
+              ) : (
+                <div>
+                  <Button variant="outline-primary" className="me-2" onClick={() => navigate('/login')}>
+                    Login
+                  </Button>
+                  <Button variant="primary" onClick={() => navigate('/signup')}>
+                    Sign Up
+                  </Button>
+                </div>
+              )}
             </Col>
           </Row>
         </Container>
