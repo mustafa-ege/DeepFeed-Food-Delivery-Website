@@ -162,24 +162,49 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories, isLoading }
     if (!validateForm()) {
       return;
     }
+    
+    console.log('Form data validated successfully:', formData);
+    
+    // Process the category ID properly
+    let categoryId = null;
+    if (formData.categoryId) {
+      try {
+        categoryId = parseInt(formData.categoryId, 10);
+        console.log('Parsed categoryId:', categoryId);
+      } catch (e) {
+        console.error('Error parsing categoryId:', e);
+        categoryId = null;
+      }
+    }
+    
     const menuItem = {
       name: formData.name.trim(),
       description: formData.description.trim(),
       price: parseFloat(formData.price),
       calories: formData.calories ? parseInt(formData.calories, 10) : null,
-      categoryId: formData.categoryId ? parseInt(formData.categoryId, 10) : null,
+      categoryId: categoryId,
       imageUrl: formData.imageUrl.trim() || null,
       allergens: formData.allergens.trim() || null,
       isAvailable: formData.available,
       userId: 1 // Add a default userId
     };
+    
+    console.log('Sending menu item data:', menuItem);
+    
     try {
       await onAddMenuItem(menuItem);
+      console.log('Menu item added successfully');
       // No file cleanup needed here - backend handles old image deletion if update occurs
       resetForm(false); // Reset form but don't trigger file cleanup
     } catch (err) {
-      setError('Failed to add menu item. Please try again.');
       console.error('Error in AddMenuItemModal:', err);
+      if (err.type === 'not_found') {
+        setError('Restaurant not found. Please check if the restaurant exists.');
+      } else if (err.type === 'validation') {
+        setError(`Validation error: ${err.details || 'Please check all fields'}`);
+      } else {
+        setError(`Failed to add menu item: ${err.message || 'Please try again'}`);
+      }
     }
   };
   
