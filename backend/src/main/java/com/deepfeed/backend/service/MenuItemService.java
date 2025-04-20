@@ -291,8 +291,9 @@ public class MenuItemService {
             menuItem.setUpdatedAt(now);
         }
         
-        // If userId is not set, set a default value of 1
+        // Essential check: If userId is not set, set a default value of 1
         if (menuItem.getUserId() == null) {
+            logger.info("Setting default userId (1) as it was null in addMenuItemForRestaurant");
             menuItem.setUserId(1L); // Default user ID for testing
         }
         
@@ -331,9 +332,15 @@ public class MenuItemService {
         }
 
         // Restaurant ID is already set and validated by the controller
-        MenuItem savedItem = menuItemRepository.save(menuItem);
-        logger.info("Added new restaurant-specific menu item with categoryId: " + savedItem.getCategoryId() + ", category: " + savedItem.getCategory());
-        return savedItem;
+        try {
+            MenuItem savedItem = menuItemRepository.save(menuItem);
+            logger.info("Added new restaurant-specific menu item with ID: " + savedItem.getId() + ", categoryId: " + savedItem.getCategoryId() + ", category: " + savedItem.getCategory());
+            return savedItem;
+        } catch (Exception e) {
+            logger.severe("Error saving menu item: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
     }
 
     // Update a menu item specifically for a restaurant

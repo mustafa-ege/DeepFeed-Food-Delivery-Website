@@ -4,44 +4,50 @@ const API_URL = 'http://localhost:8080/api';
 
 // Helper function to handle errors with more specific information
 const handleError = (error) => {
+  console.log('Full error object:', error);
+  
   if (error.response) {
     // The request was made and the server responded with a status code outside of 2xx
     const status = error.response.status;
     const data = error.response.data;
     
+    console.log('Error response status:', status);
+    console.log('Error response data:', data);
+    
     if (status === 400) {
       return { 
         message: 'Invalid data provided. Please check your input.', 
-        details: data.message || 'Validation error',
+        details: data.error || data.message || 'Validation error',
         type: 'validation'
       };
     } else if (status === 404) {
       return { 
         message: 'The requested resource was not found.', 
-        details: data.message || 'Not found',
+        details: data.error || data.message || 'Not found',
         type: 'not_found'
       };
     } else if (status === 401 || status === 403) {
       return { 
         message: 'You do not have permission to perform this action.', 
-        details: data.message || 'Authentication error',
+        details: data.error || data.message || 'Authentication error',
         type: 'permission'
       };
     } else if (status >= 500) {
       return { 
         message: 'A server error occurred. Please try again later.', 
-        details: data.message || 'Server error',
+        details: data.error || data.message || 'Server error',
         type: 'server'
       };
     }
     
     return { 
-      message: `Error: ${status} - ${data.message || 'Unknown error'}`, 
+      message: `Error: ${status} - ${data.message || data.error || 'Unknown error'}`, 
       details: data,
       type: 'api'
     };
   } else if (error.request) {
     // The request was made but no response was received
+    console.log('No response received from server');
     return { 
       message: 'No response from server. Please check your internet connection.', 
       details: 'Network error',
@@ -49,6 +55,7 @@ const handleError = (error) => {
     };
   } else {
     // Something happened in setting up the request
+    console.log('Error setting up request:', error.message);
     return { 
       message: 'An error occurred while processing your request.', 
       details: error.message || 'Unknown error',
@@ -58,10 +65,23 @@ const handleError = (error) => {
 };
 
 const menuService = {
+  // Check if a restaurant exists
+  checkRestaurantExists: async (restaurantId) => {
+    try {
+      console.log('Checking if restaurant exists with ID:', restaurantId);
+      const response = await axios.get(`${API_URL}/restaurants/${restaurantId}`);
+      console.log('Restaurant exists:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error checking restaurant:', error);
+      throw handleError(error);
+    }
+  },
+
   // Get all menu items for a restaurant
   getMenuItems: async (restaurantId) => {
     try {
-      const response = await axios.get(`${API_URL}/menu-management/restaurants/${restaurantId}/menu-items`);
+      const response = await axios.get(`${API_URL}/restaurants/${restaurantId}/menu-items`);
       return response.data;
     } catch (error) {
       console.error('Error fetching menu items:', error);
@@ -72,7 +92,12 @@ const menuService = {
   // Add a new menu item
   addMenuItem: async (restaurantId, menuItem) => {
     try {
-      const response = await axios.post(`${API_URL}/menu-management/restaurants/${restaurantId}/menu-items`, menuItem);
+      console.log('Adding menu item with restaurant ID:', restaurantId);
+      console.log('Menu item data being sent:', menuItem);
+      console.log('Request URL:', `${API_URL}/restaurants/${restaurantId}/menu-items`);
+      
+      const response = await axios.post(`${API_URL}/restaurants/${restaurantId}/menu-items`, menuItem);
+      console.log('Response received:', response.data);
       return response.data;
     } catch (error) {
       console.error('Error adding menu item:', error);
@@ -83,7 +108,7 @@ const menuService = {
   // Update an existing menu item
   updateMenuItem: async (restaurantId, menuItemId, menuItem) => {
     try {
-      const response = await axios.put(`${API_URL}/menu-management/restaurants/${restaurantId}/menu-items/${menuItemId}`, menuItem);
+      const response = await axios.put(`${API_URL}/restaurants/${restaurantId}/menu-items/${menuItemId}`, menuItem);
       return response.data;
     } catch (error) {
       console.error('Error updating menu item:', error);
@@ -94,7 +119,7 @@ const menuService = {
   // Delete a menu item
   deleteMenuItem: async (restaurantId, menuItemId) => {
     try {
-      const response = await axios.delete(`${API_URL}/menu-management/restaurants/${restaurantId}/menu-items/${menuItemId}`);
+      const response = await axios.delete(`${API_URL}/restaurants/${restaurantId}/menu-items/${menuItemId}`);
       return response.data;
     } catch (error) {
       console.error('Error deleting menu item:', error);

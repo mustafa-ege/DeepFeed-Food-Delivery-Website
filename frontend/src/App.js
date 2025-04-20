@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
+import { clearRestaurantId } from './utils/restaurantUtils';
 
 // Context
 import { CartProvider } from './context/CartContext';
@@ -22,6 +23,13 @@ import RestaurantMenu from './components/restaurant/RestaurantMenu';
 // import OrderHistory from './components/restaurant/OrderHistory';
 
 function App() {
+  // Clear restaurantId from localStorage when app loads
+  useEffect(() => {
+    // This ensures we start with the default restaurant ID (1)
+    clearRestaurantId();
+    console.log('Cleared restaurant ID, will use default ID: 1');
+  }, []);
+
   return (
       <CartProvider>
         <Router>

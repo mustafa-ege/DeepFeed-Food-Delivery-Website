@@ -10,6 +10,7 @@ import AddMenuItemModal from './AddMenuItemModal';
 import EditMenuItemModal from './EditMenuItemModal';
 import { deleteFile } from '../../services/fileService';
 import '../../styles/MenuManagement.css';
+import axios from 'axios';
 
 const MenuManagement = () => {
   const [categories, setCategories] = useState([]);
@@ -23,12 +24,10 @@ const MenuManagement = () => {
   const [errorDetails, setErrorDetails] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
   const [restaurantId, setCurrentRestaurantId] = useState(getRestaurantId());
+  const [availableRestaurants, setAvailableRestaurants] = useState([
+    { id: 1, name: "Default Restaurant" }
+  ]);
   
-  // For now, we only have Restaurant 1 available
-  const availableRestaurants = [
-    { id: 1, name: "Restaurant 1" }
-  ];
-
   const handleRestaurantChange = (e) => {
     const newRestaurantId = parseInt(e.target.value);
     setCurrentRestaurantId(newRestaurantId);
@@ -81,35 +80,79 @@ const MenuManagement = () => {
     // Fetch categories and menu items when component mounts
     const fetchData = async () => {
       try {
+        console.log(`Fetching data for restaurant ID: ${restaurantId}`);
         setLoading(true);
         setError(null);
         setErrorDetails(null);
         
+        // First get all restaurants and make sure we're using a valid restaurant ID
+        console.log('Checking available restaurants...');
+        const validRestaurantId = await listAllRestaurants();
+        console.log('Using restaurant ID:', validRestaurantId);
+        
+        // First check if the restaurant exists
+        try {
+          console.log('Checking if restaurant exists...');
+          await menuService.checkRestaurantExists(validRestaurantId);
+          console.log('Restaurant exists, continuing to fetch data');
+        } catch (err) {
+          console.error('Restaurant does not exist:', err);
+          setLoading(false);
+          showError({
+            message: 'Restaurant not found',
+            details: 'The restaurant ID does not exist in the database. Make sure you are using a valid restaurant ID.'
+          });
+          return; // Stop execution if restaurant doesn't exist
+        }
+        
         // Get menu items first
-        const menuItemsData = await menuService.getMenuItems(restaurantId);
+        console.log('Fetching menu items...');
+        const menuItemsData = await menuService.getMenuItems(validRestaurantId);
+        console.log('Menu items received:', menuItemsData);
         
         // Ensure all menu items have required properties
-        const validatedMenuItems = menuItemsData.map(item => ({
+        const validatedMenuItems = Array.isArray(menuItemsData) ? menuItemsData.map(item => ({
           ...item,
           name: item.name || 'Unnamed Item',
           description: item.description || '',
           price: item.price || 0,
           isAvailable: item.isAvailable !== undefined ? item.isAvailable : true
-        }));
+        })) : [];
         
+        console.log('Validated menu items:', validatedMenuItems);
         setMenuItems(validatedMenuItems);
         
         // Get categories
-        const categoriesData = await menuService.getCategories(restaurantId);
+        console.log('Fetching categories...');
+        const categoriesData = await menuService.getCategories(validRestaurantId);
+        console.log('Categories received:', categoriesData);
         
         // Calculate item counts for each category
-        const categoriesWithCounts = calculateCategoryCounts(categoriesData, validatedMenuItems);
+        const categoriesWithCounts = calculateCategoryCounts(
+          Array.isArray(categoriesData) ? categoriesData : [], 
+          validatedMenuItems
+        );
+        console.log('Categories with counts:', categoriesWithCounts);
         setCategories(categoriesWithCounts);
         
         setLoading(false);
       } catch (err) {
+        console.error('Error fetching data:', err);
         setLoading(false);
-        showError(err);
+        // Provide more detailed error message
+        if (err.type === 'not_found') {
+          showError({
+            message: 'Could not find restaurant data',
+            details: 'Please check if the restaurant exists in the database'
+          });
+        } else if (err.type === 'network') {
+          showError({
+            message: 'Network error',
+            details: 'Please check your internet connection and try again'
+          });
+        } else {
+          showError(err);
+        }
       }
     };
 
@@ -206,10 +249,20 @@ const MenuManagement = () => {
   // Handler for adding a new menu item
   const handleAddMenuItem = async (menuItem) => {
     try {
+      console.log('Adding menu item:', menuItem);
+      console.log('Restaurant ID:', restaurantId);
       setError(null);
       setErrorDetails(null);
       setOperationLoading('add-menu-item');
+      
+      // Ensure userId is set
+      if (!menuItem.userId) {
+        console.log('Setting default userId to 1');
+        menuItem.userId = 1;
+      }
+      
       const newMenuItem = await menuService.addMenuItem(restaurantId, menuItem);
+      console.log('New menu item created:', newMenuItem);
       
       // Ensure the new menu item has all required fields for rendering
       const validatedMenuItem = {
@@ -243,8 +296,23 @@ const MenuManagement = () => {
       showSuccess(`Menu item "${menuItem.name}" added successfully!`);
       setOperationLoading(null);
     } catch (err) {
+      console.error('Error adding menu item:', err);
       setOperationLoading(null);
-      showError(err);
+      
+      // Provide more detailed error message
+      if (err.type === 'not_found') {
+        showError({
+          message: 'Could not add menu item: Restaurant not found',
+          details: 'The restaurant ID may be invalid or the restaurant does not exist.'
+        });
+      } else if (err.type === 'validation') {
+        showError({
+          message: 'Invalid menu item data',
+          details: err.details || 'Please check all required fields are filled correctly.'
+        });
+      } else {
+        showError(err);
+      }
     }
   };
 
@@ -416,6 +484,50 @@ const MenuManagement = () => {
       : menuItems.filter(item => item.categoryId === selectedCategory.id) // Filter by selected category
     : menuItems; // Show all menu items when no category is selected
 
+  // Function to list all restaurants and update state accordingly
+  const listAllRestaurants = async () => {
+    try {
+      console.log('Listing all restaurants...');
+      // Make an API call to get all restaurants
+      const response = await axios.get(`http://localhost:8080/api/restaurants`);
+      const allRestaurants = response.data;
+      console.log('All restaurants:', allRestaurants);
+      
+      if (allRestaurants && allRestaurants.length > 0) {
+        // Update the available restaurants list
+        const updatedRestaurants = allRestaurants.map(r => ({
+          id: r.id,
+          name: r.name || `Restaurant ${r.id}`
+        }));
+        console.log('Updated restaurant list:', updatedRestaurants);
+        setAvailableRestaurants(updatedRestaurants);
+        
+        // If our current restaurant is not in the list, switch to the first available
+        const currentRestaurantExists = updatedRestaurants.some(r => r.id === restaurantId);
+        if (!currentRestaurantExists && updatedRestaurants.length > 0) {
+          console.log(`Current restaurant ID ${restaurantId} not found in database, switching to ${updatedRestaurants[0].id}`);
+          setCurrentRestaurantId(updatedRestaurants[0].id);
+          setRestaurantId(updatedRestaurants[0].id);
+          return updatedRestaurants[0].id; // Return the new ID
+        }
+      } else {
+        console.log('No restaurants found in the database');
+        showError({
+          message: 'No restaurants available',
+          details: 'There are no restaurants in the database. Please create a restaurant first.'
+        });
+      }
+      return restaurantId; // Return the current ID
+    } catch (err) {
+      console.error('Error listing restaurants:', err);
+      showError({
+        message: 'Failed to load restaurants',
+        details: 'Could not retrieve restaurant list from the server.'
+      });
+      return restaurantId; // Return the current ID
+    }
+  };
+
   if (loading) return (
     <Container className="py-5 text-center">
       <div className="spinner-border text-primary" role="status">
@@ -522,11 +634,12 @@ const MenuManagement = () => {
             </div>
             <p className="text-muted">
               {selectedCategory 
-                ? `Showing items in: ${selectedCategory.name}` 
-                : 'Showing all menu items'}
+                ? `Showing items in: ${selectedCategory.name}`
+                : 'Showing all menu items'
+              }
             </p>
             <MenuItemList 
-              menuItems={filteredMenuItems} 
+              menuItems={filteredMenuItems}
               onUpdateMenuItem={handleUpdateMenuItem}
               onDeleteMenuItem={handleDeleteMenuItem}
               categories={categories}
@@ -555,4 +668,4 @@ const MenuManagement = () => {
   );
 };
 
-export default MenuManagement; 
+export default MenuManagement;
