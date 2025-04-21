@@ -29,6 +29,12 @@ public class DataInitializer {
 
     @Autowired
     private MenuItemRepository menuItemRepository;
+    
+    @Autowired
+    private CustomerRepository customerRepository;
+    
+    @Autowired
+    private CourierRepository courierRepository;
 
     @Bean
     public CommandLineRunner initData() {
@@ -42,7 +48,7 @@ public class DataInitializer {
             // Only skip initialization if we have all the necessary data
             if (hasCategories && hasUsers && hasMenuItems) {
                 System.out.println("Database already contains complete data, skipping initialization");
-                //return;
+                return;
             }
             
             // If we're missing any data, perform a clean initialization
@@ -54,20 +60,44 @@ public class DataInitializer {
                 categoryRepository.deleteAll();
                 restaurantRepository.deleteAll();
                 restaurantOwnerRepository.deleteAll();
+                customerRepository.deleteAll();
+                courierRepository.deleteAll();
                 userRepository.deleteAll();
             }
 
             System.out.println("Initializing database with sample data...");
 
-            User user = createUser("Restaurant Owner", "owner", "owner@deepfeed.com", "password", UserRole.RESTAURANT_OWNER);
-            if (user == null) return;
+            // Create default users
+            User adminUser = createUser("Default Admin", "admin", "admin@deepfeed.com", "admin123", UserRole.ADMIN);
+            User ownerUser = createUser("Default Restaurant Owner", "owner", "owner@deepfeed.com", "owner123", UserRole.RESTAURANT_OWNER);
+            User customerUser = createUser("Default Customer", "customer", "customer@deepfeed.com", "customer123", UserRole.CUSTOMER);
+            User courierUser = createUser("Default Courier", "courier", "courier@deepfeed.com", "courier123", UserRole.COURIER);
+            
+            if (adminUser == null || ownerUser == null || customerUser == null || courierUser == null) {
+                System.err.println("Failed to create default users");
+                return;
+            }
+            
+            // Create default customer
+            Customer customer = new Customer();
+            customer.setUser(customerUser);
+            customer.setPhoneNumber("555-123-4567");
+            customer.setAddress("123 Customer St, Customertown");
+            customerRepository.save(customer);
+            
+            // Create default courier
+            Courier courier = new Courier();
+            courier.setUser(courierUser);
+            courier.setPhoneNumber("555-987-6543");
+            courier.setIsAvailable(true);
+            courierRepository.save(courier);
 
             // Create a RestaurantOwner linked to the User
-            RestaurantOwner owner = createRestaurantOwner(user, "555-123-4567", "123 Restaurant St, Foodville");
+            RestaurantOwner owner = createRestaurantOwner(ownerUser, "555-123-4567", "123 Restaurant St, Foodville");
             if (owner == null) return;
 
             // Create a Restaurant linked to the RestaurantOwner
-            Restaurant restaurant = createRestaurant(user.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville");
+            Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville");
             if (restaurant == null) return;
 
             // Add the restaurant to the owner's list

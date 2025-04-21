@@ -4,6 +4,7 @@ import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.repository.CourierRepository;
 import com.deepfeed.backend.service.AdminCourierService;
+import com.deepfeed.backend.service.AdminCourierServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,7 +28,7 @@ public class CourierServiceTest {
     private CourierRepository courierRepository;
 
     @InjectMocks
-    private AdminCourierService courierService; // Assuming service implementation is named CourierServiceImpl
+    private AdminCourierServiceImpl courierService; // Use the concrete implementation
 
     private Courier courier;
 

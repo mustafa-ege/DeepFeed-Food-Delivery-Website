@@ -17,6 +17,14 @@ public class Courier {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    
+    @OneToOne
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
+    
+    private String phoneNumber;
+    
+    private Boolean isAvailable;
 
     @Enumerated(EnumType.STRING)
     private CourierAvailabilityStatus availabilityStatus;
@@ -33,5 +41,8 @@ public class Courier {
     public void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.availabilityStatus = CourierAvailabilityStatus.UNAVAILABLE;
+        if (this.isAvailable == null) {
+            this.isAvailable = false;
+        }
     }
 }

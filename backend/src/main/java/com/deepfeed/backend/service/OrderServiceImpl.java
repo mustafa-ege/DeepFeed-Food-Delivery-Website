@@ -30,14 +30,31 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Order placeOrderFromCart(Long customerId, String deliveryAddress) {
+        // Validate inputs
+        if (deliveryAddress == null || deliveryAddress.trim().isEmpty()) {
+            throw new IllegalArgumentException("Delivery address is required");
+        }
+
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
 
         Cart cart = cartRepository.findByCustomerWithItems(customer)
                 .orElseThrow(() -> new IllegalStateException("No active cart"));
 
-        if (cart.getCartItems().isEmpty()) {
+        // Check if cart is empty
+        if (cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
             throw new IllegalStateException("Cart is empty");
+        }
+
+        // Ensure all menu items exist
+        for (CartItem item : cart.getCartItems()) {
+            if (item.getMenuItem() == null || item.getMenuItem().getId() == null) {
+                throw new EntityNotFoundException("Invalid menu item in cart");
+            }
+            
+            // Verify the menu item exists
+            menuItemRepository.findById(item.getMenuItem().getId())
+                .orElseThrow(() -> new EntityNotFoundException("Menu item not found with id: " + item.getMenuItem().getId()));
         }
 
         Order order = new Order();

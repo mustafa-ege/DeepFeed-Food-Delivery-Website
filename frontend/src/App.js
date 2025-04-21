@@ -4,14 +4,18 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css';
 import { clearRestaurantId } from './utils/restaurantUtils';
 
-// Context
+// Context Providers
 import { CartProvider } from './context/CartContext';
+import { AuthProvider } from './context/AuthContext';
 
 // Components
 import Header from './components/Header';
 import CourierDashboard from './components/courier/courier-dashboard';
 import AdminCourierManagement from './components/admin/admin-courier-management';
 import CartSidebar from './components/cart/CartSidebar';
+import Login from './components/auth/Login';
+import Signup from './components/auth/Signup';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -31,6 +35,7 @@ function App() {
   }, []);
 
   return (
+    <AuthProvider>
       <CartProvider>
         <Router>
           <div className="app">
@@ -38,12 +43,60 @@ function App() {
             <main className="app-content">
               <Routes>
                 <Route path="/" element={<UseCaseSelection />} />
-                <Route path="/menu-management" element={<MenuManagement />} />
-                <Route path="/restaurant-selection" element={<RestaurantSelection />} />
-                <Route path="/restaurant/:id" element={<RestaurantMenu />} />
-                <Route path="/courier-dashboard" element={<CourierDashboard />} />
-                <Route path="/admin/courier-management" element={<AdminCourierManagement />} />
-
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
+                
+                {/* Protected routes */}
+                <Route 
+                  path="/menu-management" 
+                  element={
+                    <ProtectedRoute 
+                      element={<MenuManagement />} 
+                      allowedRoles={['RESTAURANT_OWNER', 'ADMIN']} 
+                    />
+                  } 
+                />
+                
+                <Route 
+                  path="/restaurant-selection" 
+                  element={
+                    <ProtectedRoute 
+                      element={<RestaurantSelection />} 
+                      allowedRoles={['CUSTOMER', 'ADMIN']} 
+                    />
+                  } 
+                />
+                
+                <Route 
+                  path="/restaurant/:id" 
+                  element={
+                    <ProtectedRoute 
+                      element={<RestaurantMenu />} 
+                      allowedRoles={['CUSTOMER', 'ADMIN']} 
+                    />
+                  } 
+                />
+                
+                <Route 
+                  path="/courier-dashboard" 
+                  element={
+                    <ProtectedRoute 
+                      element={<CourierDashboard />} 
+                      allowedRoles={['COURIER', 'ADMIN']} 
+                    />
+                  } 
+                />
+                
+                <Route 
+                  path="/admin/courier-management" 
+                  element={
+                    <ProtectedRoute 
+                      element={<AdminCourierManagement />} 
+                      allowedRoles={['ADMIN']} 
+                    />
+                  } 
+                />
+                
                 {/* Add these once implemented */}
                 {/* <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} /> */}
                 {/* <Route path="/order-history" element={<OrderHistory />} /> */}
@@ -53,6 +106,7 @@ function App() {
           </div>
         </Router>
       </CartProvider>
+    </AuthProvider>
   );
 }
 

@@ -52,15 +52,15 @@ public class CustomerController {
     @PostMapping("/register")
     public ResponseEntity<Customer> registerCustomer(
             @RequestParam Long userId,
-            @RequestParam(required = false) String defaultAddress) {
-        return ResponseEntity.ok(customerService.registerCustomer(userId, defaultAddress));
+            @RequestParam(required = false) String address) {
+        return ResponseEntity.ok(customerService.registerCustomer(userId, address));
     }
 
-    // Update a customer's default address
+    // Update a customer's address
     @PatchMapping("/{customerId}/address")
     public ResponseEntity<Customer> updateAddress(
             @PathVariable Long customerId,
             @RequestParam String newAddress) {
-        return ResponseEntity.ok(customerService.updateDefaultAddress(customerId, newAddress));
+        return ResponseEntity.ok(customerService.updateAddress(customerId, newAddress));
     }
 }

@@ -12,6 +12,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // Find orders by status
     List<Order> findByOrderStatus(OrderStatus status);
 
-
+    // Find orders by restaurant ID
+    List<Order> findByRestaurantId(Long restaurantId);
 }
 

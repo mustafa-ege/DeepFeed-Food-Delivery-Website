@@ -59,6 +59,11 @@ public class RestaurantOwnerServiceImpl implements RestaurantOwnerService {
     }
 
     @Override
+    public RestaurantOwner createRestaurantOwner(RestaurantOwner owner) {
+        return ownerRepository.save(owner);
+    }
+
+    @Override
     public RestaurantOwner addRestaurantToOwner(Long ownerId, Long restaurantId) {
         // Verify restaurant exists
         restaurantRepository.findById(restaurantId)
