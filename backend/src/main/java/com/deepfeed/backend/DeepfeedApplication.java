@@ -45,12 +45,6 @@ public class DeepfeedApplication implements CommandLineRunner {
 
 		customerService.addDefaultCustomer(user.getId(),"Hacettepe University");
 
-		/*// Add a default restaurant
-		Restaurant defaultRestaurant = restaurantService.addDefaultRestaurant();
-		menuItemService.addDefaultMenuItems(defaultRestaurant.getId());
-
-		System.out.println("Default restaurant added to the database!");*/
-
 		adminCourierService.addDefaultCourier();
 
 		// We no longer add a default menu item

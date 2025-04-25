@@ -1,7 +1,9 @@
 package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.Restaurant;
+import com.deepfeed.backend.model.RestaurantOwner;
 import com.deepfeed.backend.repository.RestaurantRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +15,9 @@ public class RestaurantService {
 
     @Autowired
     private RestaurantRepository restaurantRepository;
+
+    @Autowired
+    private RestaurantOwnerService ownerService;
 
     // Create a new restaurant
     public Restaurant addRestaurant(Restaurant restaurant) {
@@ -82,27 +87,26 @@ public class RestaurantService {
         return false;
     }
 
-    public Restaurant addDefaultRestaurant() {
-        Restaurant restaurant = new Restaurant();
-
-        // Set mandatory fields
-        restaurant.setName("Hacettepe University Dining Hall");
-        restaurant.setStatus("Active");
-        restaurant.setUserId(1L); // Assuming admin or default manager user
-
-        // Set Hacettepe-specific details
-        restaurant.setAddress("Hacettepe Üniversitesi, Beytepe Kampüsü, 06800 Çankaya/Ankara, Türkiye");
-        restaurant.setContactInfo("0312 297 7000");
-        restaurant.setDescription("Official campus dining hall of Hacettepe University offering a variety of affordable and nutritious meals for students and staff.");
-        restaurant.setPhoneNumber("0312 297 7000");
-        restaurant.setCuisineType("Turkish, Student Meals");
-        restaurant.setDeliveryRange(3); // Typically close-campus range
-        restaurant.setBusinessHours("Mon-Fri: 8AM-8PM, Sat-Sun: Closed");
-        restaurant.setAverageRating(4.2f); // Hypothetical average
-        restaurant.setCreatedAt(new java.sql.Timestamp(System.currentTimeMillis()));
-        restaurant.setTrustScore(95);
-        restaurant.setTotalEarning(25000.0f); // Optional/placeholder
-        return restaurantRepository.save(restaurant);
+    // Get restaurants by owner ID
+    public List<Restaurant> getRestaurantsByOwnerId(Long userId) {
+        System.out.println("Fetching restaurants for user ID: " + userId);
+        try {
+            // First get the restaurant owner by user ID
+            RestaurantOwner owner = ownerService.getOwnerByUserId(userId);
+            System.out.println("Found owner: " + owner.getOwnerId() + " for user ID: " + userId);
+            
+            // Then get the list of restaurant IDs owned by this owner
+            List<Long> ownedRestaurantIds = owner.getOwnedRestaurantIds();
+            System.out.println("Owner has " + ownedRestaurantIds.size() + " restaurants: " + ownedRestaurantIds);
+            
+            // Return the list of restaurant objects
+            List<Restaurant> restaurants = restaurantRepository.findAllById(ownedRestaurantIds);
+            System.out.println("Returning " + restaurants.size() + " restaurants for user ID: " + userId);
+            return restaurants;
+        } catch (EntityNotFoundException e) {
+            // If the owner is not found, return an empty list
+            System.out.println("Restaurant owner not found for user ID: " + userId + ": " + e.getMessage());
+            return java.util.Collections.emptyList();
+        }
     }
-
 }

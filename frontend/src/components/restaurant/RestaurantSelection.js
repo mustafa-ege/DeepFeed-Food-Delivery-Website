@@ -98,7 +98,15 @@ const RestaurantSelection = () => {
                             <Card className="restaurant-card h-100" onClick={() => handleRestaurantSelect(restaurant.id)}>
                                 {restaurant.imageUrl && (
                                     <div className="restaurant-img-container">
-                                        <Card.Img variant="top" src={restaurant.imageUrl} alt={restaurant.name} />
+                                        <Card.Img 
+                                            variant="top" 
+                                            src={restaurant.imageUrl.startsWith('http') ? restaurant.imageUrl : `http://localhost:8080/${restaurant.imageUrl}`} 
+                                            alt={restaurant.name} 
+                                            onError={(e) => {
+                                                console.error(`Failed to load image for ${restaurant.name}. URL: ${e.target.src}`);
+                                                e.target.src = '/images/placeholder-restaurant.jpg';
+                                            }}
+                                        />
                                     </div>
                                 )}
                                 <Card.Body>
