@@ -380,7 +380,7 @@ const AddMenuItemModal = ({ show, onHide, onAddMenuItem, categories, isLoading }
                   <img 
                     src={uploadedImage}
                     alt="Uploaded"
-                    style={{ maxHeight: '150px', maxWidth: '100%' }}
+                    style={{ maxHeight: '150px', maxWidth: '100%', objectFit: 'cover' }}
                   />
                   <div>Drag new image or click to replace</div>
                 </>

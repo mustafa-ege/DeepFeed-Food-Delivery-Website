@@ -357,11 +357,11 @@ const EditMenuItemModal = ({ show, onHide, onUpdateMenuItem, menuItem, categorie
               ) : formData.imageUrl ? (
                 <>
                   <img 
-                    src={formData.imageUrl}
+                    src={formData.imageUrl.startsWith('http') ? formData.imageUrl : `http://localhost:8080/${formData.imageUrl}`}
                     alt={formData.name}
-                    style={{ maxHeight: '150px', maxWidth: '100%' }}
+                    style={{ maxHeight: '150px', maxWidth: '100%', objectFit: 'cover' }}
                     onError={(e) => {
-                      e.target.src = 'https://via.placeholder.com/100x100?text=Invalid+Image';
+                      e.target.src = 'https://via.placeholder.com/150x150?text=Invalid+Image';
                     }}
                   />
                   <div>Drag new image or click to replace</div>

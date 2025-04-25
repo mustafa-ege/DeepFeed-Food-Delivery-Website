@@ -241,43 +241,7 @@ public class MenuItemService {
         return false;
     }
     
-    // Create a default menu item (for testing)
-    public MenuItem addDefaultMenuItem(Long restaurantId) {
-        // Validate that the restaurant exists
-        if (restaurantId == null || !restaurantRepository.existsById(restaurantId)) {
-            throw new IllegalArgumentException("Restaurant with ID " + restaurantId + " does not exist");
-        }
-        
-        MenuItem menuItem = new MenuItem();
-        // Set mandatory fields
-        menuItem.setName("Default Menu Item");
-        menuItem.setPrice(9.99f);
-        menuItem.setRestaurantId(restaurantId);
-        menuItem.setUserId(1L); // Default user ID
-        
-        // Set optional fields with default values
-        menuItem.setDescription("A delicious default menu item");
-        menuItem.setCalories(500);
-        menuItem.setAllergens("None");
-        menuItem.setAllergene("None");
-        menuItem.setCategory("Main Course");
-        menuItem.setIsAvailable(true);
-        menuItem.setIsPopular(false); // Ensure default is set
-        menuItem.setImageUrl("https://example.com/default-food-image.jpg");
-        
-        // Set timestamps
-        java.sql.Timestamp now = new java.sql.Timestamp(System.currentTimeMillis());
-        menuItem.setCreatedAt(now);
-        menuItem.setUpdatedAt(now);
-        
-        // Set restaurant reference
-        Optional<Restaurant> restaurant = restaurantRepository.findById(restaurantId);
-        if (restaurant.isPresent()) {
-            menuItem.setRestaurant(restaurant.get());
-        }
-        
-        return menuItemRepository.save(menuItem);
-    }
+    
 
     // Add a new menu item specifically for a restaurant (no restaurant validation needed)
     @Transactional
@@ -432,49 +396,6 @@ public class MenuItemService {
         }
 
         categoryRepository.deleteById(categoryId);
-    }
-
-    public void addDefaultMenuItems(Long restaurantId) {
-        List<MenuItem> items = new ArrayList<>();
-        Timestamp now = new Timestamp(System.currentTimeMillis());
-
-        items.add(new MenuItem(
-                null, "Mercimek Çorbası", "Traditional Turkish red lentil soup.", 12.0f, 150,
-                "Gluten", "Soups", true, true, restaurantId, null,
-                "https://example.com/images/mercimek.jpg", now, now, null, 1L
-        ));
-
-        items.add(new MenuItem(
-                null, "Kuru Fasulye", "Stewed white beans in tomato sauce.", 18.0f, 300,
-                null, "Main Course", true, true, restaurantId, null,
-                "https://example.com/images/kuru-fasulye.jpg", now, now, null, 1L
-        ));
-
-        items.add(new MenuItem(
-                null, "Pilav", "Steamed Turkish rice with butter.", 10.0f, 200,
-                "Dairy", "Side Dishes", true, false, restaurantId, null,
-                "https://example.com/images/pilav.jpg", now, now, null, 1L
-        ));
-
-        items.add(new MenuItem(
-                null, "Tavuk Izgara", "Grilled chicken breast with herbs.", 25.0f, 400,
-                null, "Main Course", true, true, restaurantId, null,
-                "https://example.com/images/tavuk-izgara.jpg", now, now, null, 1L
-        ));
-
-        items.add(new MenuItem(
-                null, "Ayran", "Traditional Turkish yogurt drink.", 6.0f, 100,
-                "Dairy", "Beverages", true, false, restaurantId, null,
-                "https://example.com/images/ayran.jpg", now, now, null, 1L
-        ));
-
-        items.add(new MenuItem(
-                null, "Revani", "Semolina cake soaked in lemony syrup.", 14.0f, 250,
-                "Gluten, Egg", "Desserts", true, false, restaurantId, null,
-                "https://example.com/images/revani.jpg", now, now, null, 1L
-        ));
-
-        menuItemRepository.saveAll(items);
     }
 
 }

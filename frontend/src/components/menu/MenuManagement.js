@@ -76,6 +76,75 @@ const MenuManagement = () => {
     return categoriesWithCounts;
   };
 
+  // Function to list all restaurants and update state accordingly
+  const listAllRestaurants = async () => {
+    try {
+      console.log('Listing all restaurants...');
+      
+      // Get the current user from localStorage
+      const userJson = localStorage.getItem('user');
+      if (!userJson) {
+        throw new Error('User not authenticated');
+      }
+      
+      const user = JSON.parse(userJson);
+      const currentUserId = user.userId;
+      
+      console.log('Current user ID:', currentUserId);
+      
+      if (!currentUserId) {
+        throw new Error('User ID not found');
+      }
+
+      // Make an API call to get restaurants owned by the current user
+      const response = await axios.get(`http://localhost:8080/api/restaurants/owner/${currentUserId}`);
+      const allRestaurants = response.data;
+      console.log('All restaurants:', allRestaurants);
+      
+      if (allRestaurants && allRestaurants.length > 0) {
+        // Update the available restaurants list
+        const updatedRestaurants = allRestaurants.map(r => ({
+          id: r.id,
+          name: r.name || `Restaurant ${r.id}`
+        }));
+        console.log('Updated restaurant list:', updatedRestaurants);
+        setAvailableRestaurants(updatedRestaurants);
+        
+        // If our current restaurant is not in the list, switch to the first available
+        const currentRestaurantExists = updatedRestaurants.some(r => r.id === restaurantId);
+        if (!currentRestaurantExists && updatedRestaurants.length > 0) {
+          console.log(`Current restaurant ID ${restaurantId} not found in database, switching to ${updatedRestaurants[0].id}`);
+          setCurrentRestaurantId(updatedRestaurants[0].id);
+          setRestaurantId(updatedRestaurants[0].id);
+          return updatedRestaurants[0].id; // Return the new ID
+        }
+        return restaurantId; // Return the current ID
+      } else {
+        console.log('No restaurants found for this owner');
+        showError({
+          message: 'No restaurants available',
+          details: 'You do not own any restaurants. Please create a restaurant or contact an administrator to assign restaurants to your account.'
+        });
+        // Clear the menu items and categories if the user has no restaurants
+        setMenuItems([]);
+        setCategories([]);
+        setAvailableRestaurants([]);
+        return null; // Return null to indicate no valid restaurant ID
+      }
+    } catch (err) {
+      console.error('Error listing restaurants:', err);
+      showError({
+        message: 'Failed to load restaurants',
+        details: 'Could not retrieve restaurant list from the server.'
+      });
+      // Clear the menu items and categories in case of an error
+      setMenuItems([]);
+      setCategories([]);
+      setAvailableRestaurants([]);
+      return null; // Return null to indicate no valid restaurant ID
+    }
+  };
+
   useEffect(() => {
     // Fetch categories and menu items when component mounts
     const fetchData = async () => {
@@ -89,6 +158,13 @@ const MenuManagement = () => {
         console.log('Checking available restaurants...');
         const validRestaurantId = await listAllRestaurants();
         console.log('Using restaurant ID:', validRestaurantId);
+        
+        // If no valid restaurant ID was returned, stop loading and don't try to fetch menu data
+        if (validRestaurantId === null) {
+          console.log('No valid restaurant ID available, skipping menu data fetch');
+          setLoading(false);
+          return;
+        }
         
         // First check if the restaurant exists
         try {
@@ -484,50 +560,6 @@ const MenuManagement = () => {
       : menuItems.filter(item => item.categoryId === selectedCategory.id) // Filter by selected category
     : menuItems; // Show all menu items when no category is selected
 
-  // Function to list all restaurants and update state accordingly
-  const listAllRestaurants = async () => {
-    try {
-      console.log('Listing all restaurants...');
-      // Make an API call to get all restaurants
-      const response = await axios.get(`http://localhost:8080/api/restaurants`);
-      const allRestaurants = response.data;
-      console.log('All restaurants:', allRestaurants);
-      
-      if (allRestaurants && allRestaurants.length > 0) {
-        // Update the available restaurants list
-        const updatedRestaurants = allRestaurants.map(r => ({
-          id: r.id,
-          name: r.name || `Restaurant ${r.id}`
-        }));
-        console.log('Updated restaurant list:', updatedRestaurants);
-        setAvailableRestaurants(updatedRestaurants);
-        
-        // If our current restaurant is not in the list, switch to the first available
-        const currentRestaurantExists = updatedRestaurants.some(r => r.id === restaurantId);
-        if (!currentRestaurantExists && updatedRestaurants.length > 0) {
-          console.log(`Current restaurant ID ${restaurantId} not found in database, switching to ${updatedRestaurants[0].id}`);
-          setCurrentRestaurantId(updatedRestaurants[0].id);
-          setRestaurantId(updatedRestaurants[0].id);
-          return updatedRestaurants[0].id; // Return the new ID
-        }
-      } else {
-        console.log('No restaurants found in the database');
-        showError({
-          message: 'No restaurants available',
-          details: 'There are no restaurants in the database. Please create a restaurant first.'
-        });
-      }
-      return restaurantId; // Return the current ID
-    } catch (err) {
-      console.error('Error listing restaurants:', err);
-      showError({
-        message: 'Failed to load restaurants',
-        details: 'Could not retrieve restaurant list from the server.'
-      });
-      return restaurantId; // Return the current ID
-    }
-  };
-
   if (loading) return (
     <Container className="py-5 text-center">
       <div className="spinner-border text-primary" role="status">
@@ -545,22 +577,24 @@ const MenuManagement = () => {
             <h2 className="page-title">Menu Management</h2>
             <p className="text-muted">UC-DF-04: Manage menu items and categories</p>
           </div>
-          <Form.Group className="restaurant-selector">
-            <Form.Label>Select Restaurant:</Form.Label>
-            <Form.Select 
-              value={restaurantId} 
-              onChange={handleRestaurantChange}
-              className="ms-2"
-              style={{ width: "200px" }}
-              disabled={loading || operationLoading}
-            >
-              {availableRestaurants.map(restaurant => (
-                <option key={restaurant.id} value={restaurant.id}>
-                  {restaurant.name}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
+          {availableRestaurants.length > 0 ? (
+            <Form.Group className="restaurant-selector">
+              <Form.Label>Select Restaurant:</Form.Label>
+              <Form.Select 
+                value={restaurantId} 
+                onChange={handleRestaurantChange}
+                className="ms-2"
+                style={{ width: "200px" }}
+                disabled={loading || operationLoading}
+              >
+                {availableRestaurants.map(restaurant => (
+                  <option key={restaurant.id} value={restaurant.id}>
+                    {restaurant.name}
+                  </option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+          ) : null}
         </div>
       </div>
       
@@ -583,71 +617,85 @@ const MenuManagement = () => {
         </Alert>
       )}
       
-      <Row>
-        <Col md={3}>
-          <div className="categories-section">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h3>Categories</h3>
-              <Button 
-                variant="success"
-                onClick={() => setShowAddCategory(true)}
-                disabled={loading || operationLoading === 'add-category'}
-              >
-                {operationLoading === 'add-category' ? (
-                  <>
-                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
-                    Adding...
-                  </>
-                ) : 'Add Category'}
-              </Button>
+      {/* Only render the categories and menu items sections if the user has restaurants */}
+      {availableRestaurants.length > 0 ? (
+        <Row>
+          <Col md={3}>
+            <div className="categories-section">
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h3>Categories</h3>
+                <Button 
+                  variant="success"
+                  onClick={() => setShowAddCategory(true)}
+                  disabled={loading || operationLoading === 'add-category'}
+                >
+                  {operationLoading === 'add-category' ? (
+                    <>
+                      <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                      Adding...
+                    </>
+                  ) : 'Add Category'}
+                </Button>
+              </div>
+              <p className="text-muted">Organize your menu items</p>
+              <CategoryList 
+                categories={categories} 
+                selectedCategory={selectedCategory}
+                onSelectCategory={(category) => setSelectedCategory(category)}
+                onAddCategory={handleAddCategory}
+                onUpdateCategory={handleUpdateCategory}
+                onDeleteCategory={handleDeleteCategory}
+                menuItems={menuItems}
+                operationLoading={operationLoading}
+              />
             </div>
-            <p className="text-muted">Organize your menu items</p>
-            <CategoryList 
-              categories={categories} 
-              selectedCategory={selectedCategory}
-              onSelectCategory={(category) => setSelectedCategory(category)}
-              onAddCategory={handleAddCategory}
-              onUpdateCategory={handleUpdateCategory}
-              onDeleteCategory={handleDeleteCategory}
-              menuItems={menuItems}
-              operationLoading={operationLoading}
-            />
-          </div>
-        </Col>
-        
-        <Col md={9}>
-          <div className="menu-items-section">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h3>Menu Items</h3>
-              <Button 
-                variant="success"
-                onClick={() => setShowAddMenuItem(true)}
-                disabled={loading || operationLoading === 'add-menu-item'}
-              >
-                {operationLoading === 'add-menu-item' ? (
-                  <>
-                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
-                    Adding...
-                  </>
-                ) : 'Add Menu Item'}
-              </Button>
+          </Col>
+          
+          <Col md={9}>
+            <div className="menu-items-section">
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h3>Menu Items</h3>
+                <Button 
+                  variant="success"
+                  onClick={() => setShowAddMenuItem(true)}
+                  disabled={loading || operationLoading === 'add-menu-item'}
+                >
+                  {operationLoading === 'add-menu-item' ? (
+                    <>
+                      <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-1" />
+                      Adding...
+                    </>
+                  ) : 'Add Menu Item'}
+                </Button>
+              </div>
+              <p className="text-muted">
+                {selectedCategory 
+                  ? `Showing items in: ${selectedCategory.name}`
+                  : 'Showing all menu items'
+                }
+              </p>
+              <MenuItemList 
+                menuItems={filteredMenuItems}
+                onUpdateMenuItem={handleUpdateMenuItem}
+                onDeleteMenuItem={handleDeleteMenuItem}
+                categories={categories}
+                operationLoading={operationLoading}
+              />
             </div>
+          </Col>
+        </Row>
+      ) : (
+        <div className="text-center py-5">
+          <div className="empty-state">
+            <i className="bi bi-shop fs-1 text-muted mb-3"></i>
+            <h4>No Restaurants Available</h4>
             <p className="text-muted">
-              {selectedCategory 
-                ? `Showing items in: ${selectedCategory.name}`
-                : 'Showing all menu items'
-              }
+              You don't have any restaurants to manage. <br />
+              Please create a restaurant or contact an administrator to assign restaurants to your account.
             </p>
-            <MenuItemList 
-              menuItems={filteredMenuItems}
-              onUpdateMenuItem={handleUpdateMenuItem}
-              onDeleteMenuItem={handleDeleteMenuItem}
-              categories={categories}
-              operationLoading={operationLoading}
-            />
           </div>
-        </Col>
-      </Row>
+        </div>
+      )}
       
       {/* Modals */}
       <AddCategoryModal 

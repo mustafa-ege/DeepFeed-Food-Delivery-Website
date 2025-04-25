@@ -100,7 +100,18 @@ const RestaurantMenu = () => {
 
             {restaurant && (
                 <Card className="mb-4 shadow-sm">
-                    {restaurant.imageUrl && <Card.Img variant="top" src={restaurant.imageUrl} />}
+                    {restaurant.imageUrl && (
+                        <Card.Img 
+                            variant="top" 
+                            src={restaurant.imageUrl.startsWith('http') ? restaurant.imageUrl : `http://localhost:8080/${restaurant.imageUrl}`}
+                            style={{ height: '300px', objectFit: 'cover' }}
+                            onError={(e) => {
+                                e.target.onerror = null;
+                                e.target.src = 'https://via.placeholder.com/800x250?text=Restaurant+Image+Not+Available';
+                                console.log(`Failed to load restaurant image: ${restaurant.name}, URL: ${restaurant.imageUrl}`);
+                            }}
+                        />
+                    )}
                     <Card.Body>
                         <Card.Title>{restaurant.name}</Card.Title>
                         <Card.Text>{restaurant.description}</Card.Text>
@@ -127,9 +138,14 @@ const RestaurantMenu = () => {
                                         {item.imageUrl && (
                                             <Card.Img
                                                 variant="top"
-                                                src={item.imageUrl}
+                                                src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:8080/${item.imageUrl}`}
                                                 alt={item.name}
-                                                style={{ height: '180px', objectFit: 'cover' }}
+                                                style={{ height: '220px', objectFit: 'cover' }}
+                                                onError={(e) => {
+                                                    e.target.onerror = null; // Prevent infinite error loops
+                                                    e.target.src = 'https://via.placeholder.com/180x180?text=Image+Not+Available';
+                                                    console.log(`Failed to load image for item: ${item.name}, URL: ${item.imageUrl}`);
+                                                }}
                                             />
                                         )}
                                         <Card.Body>
