@@ -64,13 +64,13 @@ const MenuItemList = ({ menuItems, onUpdateMenuItem, onDeleteMenuItem, categorie
                     {item.imageUrl ? (
                       <div className="item-image">
                         <img 
-                          src={item.imageUrl} 
+                          src={`http://localhost:8080/${item.imageUrl}`}
                           alt={item.name}
                           onError={(e) => {
                             // Replace with placeholder if image fails to load
                             e.target.onerror = null; // Prevent infinite error loops
                             e.target.src = 'https://via.placeholder.com/100x100?text=No+Image';
-                            console.log(`Failed to load image for item: ${item.name}`);
+                            console.log(`Failed to load image for item: ${item.name}, URL: ${item.imageUrl}`);
                           }}
                         />
                       </div>

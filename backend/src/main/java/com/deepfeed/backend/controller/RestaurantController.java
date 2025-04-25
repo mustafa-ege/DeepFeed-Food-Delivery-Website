@@ -77,14 +77,23 @@ public class RestaurantController {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
-    
-    // CREATE: Add a default restaurant (for testing)
-    @PostMapping("/default")
-    public ResponseEntity<Restaurant> addDefaultRestaurant() {
+
+    // Get restaurants by owner ID
+    @GetMapping("/owner/{userId}")
+    public ResponseEntity<List<Restaurant>> getRestaurantsByOwnerId(@PathVariable Long userId) {
         try {
-            Restaurant newRestaurant = restaurantService.addDefaultRestaurant();
-            return new ResponseEntity<>(newRestaurant, HttpStatus.CREATED);
+            List<Restaurant> restaurants = restaurantService.getRestaurantsByOwnerId(userId);
+            
+            if (restaurants.isEmpty()) {
+                // Return empty list with 200 status
+                return new ResponseEntity<>(restaurants, HttpStatus.OK);
+            }
+            
+            return new ResponseEntity<>(restaurants, HttpStatus.OK);
         } catch (Exception e) {
+            // Log the exception
+            System.err.println("Error retrieving restaurants for owner: " + e.getMessage());
+            e.printStackTrace();
             return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
