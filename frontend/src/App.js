@@ -13,9 +13,9 @@ import Header from './components/Header';
 import CourierDashboard from './components/courier/courier-dashboard';
 import AdminCourierManagement from './components/admin/admin-courier-management';
 import CartSidebar from './components/cart/CartSidebar';
-import Login from './components/auth/Login';
 import Signup from './components/auth/Signup';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import LoginRedirect from './components/auth/LoginRedirect';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -42,11 +42,25 @@ function App() {
             <Header />
             <main className="app-content">
               <Routes>
-                <Route path="/" element={<UseCaseSelection />} />
-                <Route path="/login" element={<Login />} />
+                {/* Make login the default route */}
+                <Route path="/" element={<LoginRedirect />} />
+                
+                {/* Redirect /login to the root path (which will show LoginRedirect) */}
+                <Route path="/login" element={<LoginRedirect />} />
+                
                 <Route path="/signup" element={<Signup />} />
                 
                 {/* Protected routes */}
+                <Route 
+                  path="/admin-dashboard" 
+                  element={
+                    <ProtectedRoute 
+                      element={<UseCaseSelection />} 
+                      allowedRoles={['ADMIN']} 
+                    />
+                  } 
+                />
+                
                 <Route 
                   path="/menu-management" 
                   element={
@@ -96,10 +110,6 @@ function App() {
                     />
                   } 
                 />
-                
-                {/* Add these once implemented */}
-                {/* <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} /> */}
-                {/* <Route path="/order-history" element={<OrderHistory />} /> */}
               </Routes>
             </main>
             <CartSidebar />
