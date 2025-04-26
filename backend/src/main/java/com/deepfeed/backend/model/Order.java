@@ -55,6 +55,8 @@ public class Order {
     private Timestamp pickedUpAt;
     private Timestamp deliveredAt;
 
+    private Timestamp estimatedDeliveryTime; // Courier will set this after pick up
+
     @Column(nullable = false, length = 500)
     private String deliveryAddress;
 

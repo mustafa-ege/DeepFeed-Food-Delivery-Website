@@ -1,4 +1,4 @@
-package com.deepfeed.backend;
+package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.MenuItem;
 import com.deepfeed.backend.model.Restaurant;

@@ -30,7 +30,6 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Order placeOrderFromCart(Long customerId, String deliveryAddress) {
-        // Validate inputs
         if (deliveryAddress == null || deliveryAddress.trim().isEmpty()) {
             throw new IllegalArgumentException("Delivery address is required");
         }
@@ -41,26 +40,14 @@ public class OrderServiceImpl implements OrderService {
         Cart cart = cartRepository.findByCustomerWithItems(customer)
                 .orElseThrow(() -> new IllegalStateException("No active cart"));
 
-        // Check if cart is empty
         if (cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
             throw new IllegalStateException("Cart is empty");
-        }
-
-        // Ensure all menu items exist
-        for (CartItem item : cart.getCartItems()) {
-            if (item.getMenuItem() == null || item.getMenuItem().getId() == null) {
-                throw new EntityNotFoundException("Invalid menu item in cart");
-            }
-            
-            // Verify the menu item exists
-            menuItemRepository.findById(item.getMenuItem().getId())
-                .orElseThrow(() -> new EntityNotFoundException("Menu item not found with id: " + item.getMenuItem().getId()));
         }
 
         Order order = new Order();
         order.setCustomer(customer);
 
-        // Get restaurant ID from the first cart item and fetch a fresh restaurant entity
+        // Fetch the restaurant from the first CartItem
         Long restaurantId = cart.getCartItems().get(0).getMenuItem().getRestaurantId();
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
                 .orElseThrow(() -> new EntityNotFoundException("Restaurant not found"));
@@ -68,58 +55,58 @@ public class OrderServiceImpl implements OrderService {
         order.setRestaurant(restaurant);
         order.setOrderStatus(OrderStatus.PENDING);
         order.setPaymentStatus(PaymentStatus.PAID);
-        order.setSpecialInstructions(null); // or accept from checkout form
+        order.setSpecialInstructions(null); // Optional, can pass from frontend
         order.setDeliveryAddress(deliveryAddress);
         order.setPlacedAt(Timestamp.from(Instant.now()));
 
-        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal totalAmount = BigDecimal.ZERO;
         int totalCalories = 0;
 
         List<OrderItem> orderItems = new ArrayList<>();
 
-        // Save the order first to get an ID
-        Order savedOrder = orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order); // Save early to get order ID
 
         for (CartItem cartItem : cart.getCartItems()) {
-            // Fetch a fresh copy of MenuItem to avoid detached entity errors
-            MenuItem menuItem = menuItemRepository.findById(cartItem.getMenuItem().getId())
-                    .orElseThrow(() -> new EntityNotFoundException("MenuItem not found with id: " + cartItem.getMenuItem().getId()));
-
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(savedOrder);
-            orderItem.setMenuItem(menuItem); // Use the fresh MenuItem entity
+            orderItem.setMenuItem(cartItem.getMenuItem());
             orderItem.setQuantity(cartItem.getQuantity());
-            orderItem.setPriceAtOrder(menuItem.getPrice().doubleValue());
 
-            total = total.add(
-                    BigDecimal.valueOf(menuItem.getPrice())
-                            .multiply(BigDecimal.valueOf(cartItem.getQuantity()))
-            );
+            // USE priceAtCart from CartItem, not MenuItem live price
+            orderItem.setPriceAtOrder(cartItem.getPriceAtCart());
 
-            if (menuItem.getCalories() != null) {
-                totalCalories += menuItem.getCalories() * cartItem.getQuantity();
+            // Calculate subtotal properly
+            BigDecimal itemSubtotal = orderItem.getPriceAtOrder()
+                    .multiply(BigDecimal.valueOf(orderItem.getQuantity()));
+
+            orderItem.setSubtotal(itemSubtotal);
+
+            totalAmount = totalAmount.add(itemSubtotal);
+
+            if (cartItem.getMenuItem() != null && cartItem.getMenuItem().getCalories() != null) {
+                totalCalories += cartItem.getMenuItem().getCalories() * cartItem.getQuantity();
             }
 
             orderItems.add(orderItem);
         }
 
         savedOrder.setOrderItems(orderItems);
-        savedOrder.setTotalAmount(total);
+        savedOrder.setTotalAmount(totalAmount);
         savedOrder.setTotalCalories(totalCalories);
 
-        // Update the order with items
         savedOrder = orderRepository.save(savedOrder);
 
-        // Clear cart
+        // Clear the cart after placing the order
         cartItemRepository.deleteAll(cart.getCartItems());
         cart.getCartItems().clear();
-        cart.setTotalAmount(0.0);
+        cart.setTotalAmount(BigDecimal.ZERO);
         cart.setTotalCalories(0);
         cart.setCheckedOut(true);
         cartRepository.save(cart);
 
         return savedOrder;
     }
+
 
     @Override
     public List<Order> getOrdersByCustomer(Long customerId) {
