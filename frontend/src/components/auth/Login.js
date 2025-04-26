@@ -1,7 +1,9 @@
 import React, { useState, useContext } from 'react';
-import { Form, Button, Alert, Card, Container, Row, Col } from 'react-bootstrap';
+import { Form, Button, Alert } from 'react-bootstrap';
 import { AuthContext } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { FaUser, FaLock, FaSignInAlt } from 'react-icons/fa';
+import '../../styles/auth.css';
 
 const Login = () => {
   const [username, setUsername] = useState('');
@@ -82,75 +84,83 @@ const Login = () => {
   };
   
   return (
-    <Container className="mt-5">
-      <Row className="justify-content-center">
-        <Col md={6}>
-          <Card>
-            <Card.Header as="h5" className="text-center">Login</Card.Header>
-            <Card.Body>
-              {error && <Alert variant="danger">{error}</Alert>}
-              
-              <Form onSubmit={handleSubmit}>
-                <Form.Group className="mb-3" controlId="formUsername">
-                  <Form.Label>Username</Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="Enter username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    required
-                  />
-                </Form.Group>
-                
-                <Form.Group className="mb-3" controlId="formPassword">
-                  <Form.Label>Password</Form.Label>
-                  <Form.Control
-                    type="password"
-                    placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </Form.Group>
-                
-                <div className="d-grid gap-2">
-                  <Button variant="primary" type="submit" disabled={isLoading}>
-                    {isLoading ? 'Logging in...' : 'Login'}
-                  </Button>
-                </div>
-              </Form>
-              
-              <hr />
-              
-              <h6 className="text-center mb-3">Or login as:</h6>
-              <div className="d-grid gap-2">
-                <Button variant="outline-primary" onClick={() => handleDefaultLogin('CUSTOMER')} disabled={isLoading}>
-                  Default Customer
-                </Button>
-                <Button variant="outline-success" onClick={() => handleDefaultLogin('RESTAURANT_OWNER')} disabled={isLoading}>
-                  Default Restaurant Owner
-                </Button>
-                <Button variant="outline-info" onClick={() => handleDefaultLogin('COURIER')} disabled={isLoading}>
-                  Default Courier
-                </Button>
-                <Button variant="outline-dark" onClick={() => handleDefaultLogin('ADMIN')} disabled={isLoading}>
-                  Default Admin
-                </Button>
-              </div>
-              
-              <div className="text-center mt-3">
-                <p>
-                  Don't have an account?{' '}
-                  <Button variant="link" className="p-0" onClick={() => navigate('/signup')}>
-                    Sign Up
-                  </Button>
-                </p>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+    <div className="auth-container">
+      <div className="auth-card auth-card-split">
+        <div className="auth-card-left">
+          <div className="auth-brand">
+            <h2>Welcome to DeepFeed</h2>
+            <p>Sign in to continue</p>
+          </div>
+        </div>
+        <div className="auth-card-right">
+          {error && <Alert variant="danger" className="auth-alert">{error}</Alert>}
+          <Form onSubmit={handleSubmit} className="auth-form">
+            <Form.Group className="mb-3">
+              <Form.Label>
+                <FaUser className="me-2" /> Username
+              </Form.Label>
+              <Form.Control
+                type="text"
+                placeholder="Enter your username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+                className="auth-input"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>
+                <FaLock className="me-2" /> Password
+              </Form.Label>
+              <Form.Control
+                type="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="auth-input"
+              />
+            </Form.Group>
+            <div className="d-grid gap-2 mb-2">
+              <Button 
+                variant="primary" 
+                type="submit" 
+                disabled={isLoading}
+                className="auth-submit-btn"
+              >
+                {isLoading ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    <FaSignInAlt className="me-2" /> Sign In
+                  </>
+                )}
+              </Button>
+            </div>
+          </Form>
+          <div className="auth-divider"><span>or</span></div>
+          <div className="default-login-section">
+            <div className="d-grid gap-2 mb-2">
+              <Button variant="outline-primary" onClick={() => handleDefaultLogin('CUSTOMER')} disabled={isLoading} className="default-login-btn">Customer Demo</Button>
+              <Button variant="outline-success" onClick={() => handleDefaultLogin('RESTAURANT_OWNER')} disabled={isLoading} className="default-login-btn">Restaurant Owner Demo</Button>
+              <Button variant="outline-info" onClick={() => handleDefaultLogin('COURIER')} disabled={isLoading} className="default-login-btn">Courier Demo</Button>
+              <Button variant="outline-dark" onClick={() => handleDefaultLogin('ADMIN')} disabled={isLoading} className="default-login-btn">Admin Demo</Button>
+            </div>
+          </div>
+          <div className="text-center mt-2">
+            <p className="mb-0">
+              Don't have an account?{' '}
+              <Button variant="link" className="auth-link p-0" onClick={() => navigate('/signup')}>
+                Create Account
+              </Button>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

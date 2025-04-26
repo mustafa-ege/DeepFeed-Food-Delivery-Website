@@ -8,7 +8,7 @@ import { FaFireAlt, FaShoppingCart } from 'react-icons/fa';
 const RestaurantMenu = () => {
     const { id } = useParams(); // restaurantId
     const navigate = useNavigate();
-    const { addToCart, customerId, loading: cartLoading, error: cartError } = useCart();
+    const { addToCart, loading: cartLoading, error: cartError } = useCart();
     const { currentUser } = useContext(AuthContext);
     const [showLoginModal, setShowLoginModal] = useState(false);
 
@@ -96,10 +96,13 @@ const RestaurantMenu = () => {
 
     return (
         <Container className="mt-5">
-            <Button variant="link" onClick={() => navigate(-1)}>&larr; Back to restaurants</Button>
+            <Button variant="link" onClick={() => navigate(-1)} className="back-link">
+                <i className="fas fa-arrow-left me-2"></i>
+                Back to restaurants
+            </Button>
 
             {restaurant && (
-                <Card className="mb-4 shadow-sm">
+                <Card className="mb-4 restaurant-info-card">
                     {restaurant.imageUrl && (
                         <Card.Img 
                             variant="top" 
@@ -113,15 +116,17 @@ const RestaurantMenu = () => {
                         />
                     )}
                     <Card.Body>
-                        <Card.Title>{restaurant.name}</Card.Title>
-                        <Card.Text>{restaurant.description}</Card.Text>
-                        <p><strong>Hours:</strong> {restaurant.businessHours || 'N/A'}</p>
-                        <p><strong>Address:</strong> {restaurant.address || 'N/A'}</p>
+                        <Card.Title className="restaurant-title">{restaurant.name}</Card.Title>
+                        <Card.Text className="restaurant-description">{restaurant.description}</Card.Text>
+                        <div className="restaurant-details">
+                            <p><strong>Hours:</strong> {restaurant.businessHours || 'N/A'}</p>
+                            <p><strong>Address:</strong> {restaurant.address || 'N/A'}</p>
+                        </div>
                     </Card.Body>
                 </Card>
             )}
 
-            <h2>Menu</h2>
+            <h2 className="menu-title">Menu</h2>
 
             {cartError && <Alert variant="danger" className="mb-3">{cartError}</Alert>}
 
@@ -129,47 +134,59 @@ const RestaurantMenu = () => {
                 <p className="text-center mt-4">No menu items available for this restaurant.</p>
             ) : (
                 Object.entries(groupedItems).map(([category, items]) => (
-                    <div key={category} className="mb-5">
-                        <h4 className="mb-3">{category}</h4>
+                    <div key={category} className="menu-category mb-5">
+                        <h4 className="category-title mb-3">{category}</h4>
                         <Row xs={1} md={2} lg={3} className="g-4">
                             {items.map(item => (
                                 <Col key={item.id}>
-                                    <Card className="h-100 shadow-sm">
-                                        {item.imageUrl && (
-                                            <Card.Img
-                                                variant="top"
-                                                src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:8080/${item.imageUrl}`}
-                                                alt={item.name}
-                                                style={{ height: '220px', objectFit: 'cover' }}
-                                                onError={(e) => {
-                                                    e.target.onerror = null; // Prevent infinite error loops
-                                                    e.target.src = 'https://via.placeholder.com/180x180?text=Image+Not+Available';
-                                                    console.log(`Failed to load image for item: ${item.name}, URL: ${item.imageUrl}`);
-                                                }}
-                                            />
-                                        )}
-                                        <Card.Body>
-                                            <Card.Title className="d-flex justify-content-between align-items-center">
-                                                {item.name}
-                                                <span className="text-primary">${item.price.toFixed(2)}</span>
-                                            </Card.Title>
-                                            <Card.Text>{item.description}</Card.Text>
-                                            <div className="text-muted mb-2">
-                                                <FaFireAlt className="me-1" />
-                                                {item.calories} cal
+                                    <Card className="menu-item-card h-100">
+                                        <div className="menu-item-image">
+                                            {item.imageUrl ? (
+                                                <Card.Img
+                                                    variant="top"
+                                                    src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:8080/${item.imageUrl}`}
+                                                    alt={item.name}
+                                                    onError={(e) => {
+                                                        e.target.onerror = null;
+                                                        e.target.src = '/assets/default-food.png';
+                                                    }}
+                                                />
+                                            ) : (
+                                                <img
+                                                    src="/assets/default-food.png"
+                                                    alt="Default food"
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                />
+                                            )}
+                                        </div>
+                                        <Card.Body className="d-flex flex-column">
+                                            <div className="menu-item-header d-flex align-items-center justify-content-between mb-1">
+                                                <Card.Title className="menu-item-title mb-0">{item.name}</Card.Title>
+                                                <div className="menu-item-popular" style={{ minWidth: '60px', textAlign: 'right' }}>
+                                                    {item.isPopular ? (
+                                                        <Badge bg="warning" text="dark" className="popular-badge">Popular</Badge>
+                                                    ) : (
+                                                        <span style={{ display: 'inline-block', minHeight: '24px' }}></span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div className="menu-item-price mb-1" style={{ color: 'var(--primary-color)', fontWeight: 600, fontSize: '1.1rem' }}>
+                                                ${item.price.toFixed(2)}
+                                            </div>
+                                            <Card.Text className="menu-item-description flex-grow-1 mb-2">{item.description}</Card.Text>
+                                            <div className="menu-item-details d-flex align-items-center mb-2" style={{ minHeight: '22px' }}>
+                                                <div className="calories d-flex align-items-center">
+                                                    <FaFireAlt className="me-1" />
+                                                    {item.calories ? `${item.calories} cal` : ''}
+                                                </div>
                                                 {item.allergens && (
-                                                    <span className="ms-3">Contains: {item.allergens}</span>
+                                                    <div className="allergens ms-3">Contains: {item.allergens}</div>
                                                 )}
                                             </div>
-                                            {item.isPopular && (
-                                                <Badge bg="warning" text="dark" className="mb-2">
-                                                    Popular
-                                                </Badge>
-                                            )}
                                             <Button
                                                 variant="primary"
                                                 onClick={() => handleAddToCart(item)}
-                                                className="w-100"
+                                                className="add-to-cart-btn mt-auto"
                                                 disabled={addingItemId === item.id || cartLoading}
                                             >
                                                 {addingItemId === item.id ? (

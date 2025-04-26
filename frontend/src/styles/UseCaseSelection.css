@@ -6,10 +6,12 @@
 
 .use-case-card {
   height: 100%;
-  transition: transform 0.2s, box-shadow 0.2s;
-  border: 1px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  transition: var(--transition);
+  border: 1px solid var(--border-color);
   border-radius: 6px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow);
   cursor: pointer;
 }
 
@@ -19,16 +21,16 @@
 }
 
 .use-case-card.selected {
-  box-shadow: 0 0 0 2px #4a6f35, 0 5px 15px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 2px var(--primary-color), 0 5px 15px rgba(0, 0, 0, 0.1);
   transform: translateY(-5px);
 }
 
 .use-case-card.implemented {
-  border-left: 4px solid #4a6f35;
+  border-left: 4px solid var(--primary-color);
 }
 
 .use-case-card.not-implemented {
-  border-left: 4px solid #ced4da;
+  border-left: 4px solid var(--border-color);
   opacity: 0.8;
 }
 
@@ -39,20 +41,43 @@
 .use-case-card .card-title {
   font-size: 1.1rem;
   font-weight: 600;
-  color: #333;
+  color: var(--text-color);
   margin-bottom: 5px;
 }
 
 .use-case-card .card-subtitle {
   font-size: 1rem;
-  color: #4a6f35;
+  color: var(--primary-color);
   font-weight: 500;
 }
 
 .use-case-card .card-text {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--text-muted);
   margin-bottom: 20px;
+}
+
+.use-case-card .card-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.use-case-card .card-body .use-case-content {
+  flex-grow: 1;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.use-case-card .card-body .status-badge {
+  margin-bottom: 1.5rem;
+  align-self: flex-start;
+}
+
+.use-case-card .card-body .btn {
+  margin-top: auto;
 }
 
 .status-badge {
@@ -65,24 +90,24 @@
 
 .implemented .status-badge {
   background-color: #e6f3e0;
-  color: #4a6f35;
+  color: var(--primary-color);
 }
 
 .not-implemented .status-badge {
-  background-color: #f2f2f2;
-  color: #6c757d;
+  background-color: var(--secondary-color);
+  color: var(--text-muted);
 }
 
 .info-box {
-  background-color: #f8f9fa;
+  background-color: var(--secondary-color);
   border-radius: 6px;
   padding: 20px;
-  border-left: 4px solid #4a6f35;
+  border-left: 4px solid var(--primary-color);
   margin-bottom: 30px;
 }
 
 .info-box h5 {
-  color: #4a6f35;
+  color: var(--primary-color);
   margin-bottom: 15px;
   font-weight: 600;
 }
@@ -97,12 +122,12 @@
 }
 
 .implemented button.btn-primary {
-  background-color: #4a6f35;
-  border-color: #4a6f35;
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
 }
 
 .implemented button.btn-primary:hover,
 .implemented button.btn-primary:focus {
-  background-color: #3d5c2c;
-  border-color: #3d5c2c;
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
