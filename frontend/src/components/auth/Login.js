@@ -20,7 +20,23 @@ const Login = () => {
     try {
       const result = await login(username, password);
       if (result.success) {
-        navigate('/');
+        // Redirect based on user role
+        switch (result.role) {
+          case 'CUSTOMER':
+            navigate('/restaurant-selection');
+            break;
+          case 'COURIER':
+            navigate('/courier-dashboard');
+            break;
+          case 'RESTAURANT_OWNER':
+            navigate('/menu-management');
+            break;
+          case 'ADMIN':
+            navigate('/admin-dashboard');
+            break;
+          default:
+            navigate('/admin-dashboard');
+        }
       } else {
         setError(result.message);
       }
@@ -38,7 +54,23 @@ const Login = () => {
     try {
       const result = await loginAsDefault(role);
       if (result.success) {
-        navigate('/');
+        // Redirect based on user role
+        switch (result.role) {
+          case 'CUSTOMER':
+            navigate('/restaurant-selection');
+            break;
+          case 'COURIER':
+            navigate('/courier-dashboard');
+            break;
+          case 'RESTAURANT_OWNER':
+            navigate('/menu-management');
+            break;
+          case 'ADMIN':
+            navigate('/admin-dashboard');
+            break;
+          default:
+            navigate('/admin-dashboard');
+        }
       } else {
         setError(result.message);
       }
