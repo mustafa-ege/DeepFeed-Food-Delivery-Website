@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 
@@ -100,7 +101,8 @@ public class OrderCartFlowTest {
 
         Cart cart = cartService.getOrCreateCart(customerId);
         assertEquals(2, cart.getCartItems().size());
-        assertTrue(cart.getTotalAmount() > 0);
+        assertTrue(cart.getTotalAmount().compareTo(BigDecimal.ZERO) > 0);
+
 
         // Update quantity
         cartService.updateItemQuantity(customerId, item1.getId(), 3);

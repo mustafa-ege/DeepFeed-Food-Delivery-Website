@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
@@ -32,12 +33,11 @@ public class CartServiceImpl implements CartService {
                     newCart.setCustomer(customer);
                     newCart.setCreatedAt(Timestamp.from(Instant.now()));
                     newCart.setCheckedOut(false);
-                    newCart.setTotalAmount(0.0);
+                    newCart.setTotalAmount(BigDecimal.valueOf(0.0));
                     newCart.setTotalCalories(0);
                     return cartRepository.save(newCart);
                 });
     }
-
     @Override
     @Transactional
     public Cart addItemToCart(Long customerId, Long menuItemId, int quantity, String specialInstructions) {
@@ -50,19 +50,23 @@ public class CartServiceImpl implements CartService {
         if (existingItem.isPresent()) {
             CartItem item = existingItem.get();
             item.setQuantity(item.getQuantity() + quantity);
+
+            // Recalculate subtotal
+            item.setSubtotal(item.getPriceAtCart().multiply(BigDecimal.valueOf(item.getQuantity())));
             cartItemRepository.save(item);
         } else {
             CartItem item = new CartItem();
             item.setCart(cart);
             item.setMenuItem(menuItem);
             item.setQuantity(quantity);
+
+            item.setPriceAtCart(BigDecimal.valueOf(menuItem.getPrice())); // Save price snapshot
+            item.setSubtotal(item.getPriceAtCart().multiply(BigDecimal.valueOf(quantity)));
+
             item.setSpecialInstructions(specialInstructions);
+
             cartItemRepository.save(item);
         }
-
-
-        cart.setTotalAmount(cart.getTotalAmount() + (menuItem.getPrice() * quantity));
-        cart.setTotalCalories(cart.getTotalCalories() + (menuItem.getCalories() * quantity));
 
         return refreshCartTotals(cart);
     }
@@ -76,29 +80,24 @@ public class CartServiceImpl implements CartService {
         Cart cart = cartRepository.findByCustomerWithItems(customer)
                 .orElseThrow(() -> new EntityNotFoundException("Cart not found for customer"));
 
-        MenuItem menuItem = menuItemRepository.findById(menuItemId)
-                .orElseThrow(() -> new EntityNotFoundException("Menu item not found"));
-
         CartItem item = cartItemRepository.findByCartIdAndMenuItemId(cart.getId(), menuItemId)
                 .orElseThrow(() -> new EntityNotFoundException("Cart item not found"));
 
-        int oldQuantity = item.getQuantity();
-        int deltaQuantity = newQuantity - oldQuantity;
+        if (newQuantity <= 0) {
+            // If quantity is 0 or negative, remove the item completely
+            cartItemRepository.delete(item);
+        } else {
+            item.setQuantity(newQuantity);
 
-        double price = menuItem.getPrice() != null ? menuItem.getPrice() : 0.0;
-        int calories = menuItem.getCalories() != null ? menuItem.getCalories() : 0;
+            // Recalculate subtotal
+            item.setSubtotal(item.getPriceAtCart().multiply(BigDecimal.valueOf(newQuantity)));
 
-        // Update the item quantity
-        item.setQuantity(newQuantity);
-        cartItemRepository.save(item);
+            cartItemRepository.save(item);
+        }
 
-        // Incrementally update the totals
-        cart.setTotalAmount(cart.getTotalAmount() + (price * deltaQuantity));
-        cart.setTotalCalories(cart.getTotalCalories() + (calories * deltaQuantity));
-
-        return cartRepository.save(cart);
+        // Recalculate the cart totals
+        return refreshCartTotals(cart);
     }
-
 
     @Override
     @Transactional
@@ -115,60 +114,61 @@ public class CartServiceImpl implements CartService {
         if (optionalItem.isPresent()) {
             CartItem item = optionalItem.get();
 
-            double price = item.getMenuItem().getPrice() != null ? item.getMenuItem().getPrice() : 0.0;
-            int calories = item.getMenuItem().getCalories() != null ? item.getMenuItem().getCalories() : 0;
-
-            // Subtract the item's value from cart totals
-            cart.setTotalAmount(cart.getTotalAmount() - (price * item.getQuantity()));
-            cart.setTotalCalories(cart.getTotalCalories() - (calories * item.getQuantity()));
-
-            // Remove from database and memory
+            // Remove from database
             cartItemRepository.delete(item);
+
+            // Remove from memory
             cart.getCartItems().remove(item);
 
-            cartRepository.save(cart);
+            // Recalculate cart totals properly
+            refreshCartTotals(cart);
         }
     }
-
 
     @Override
     @Transactional
     public void clearCart(Long customerId) {
         Cart cart = getOrCreateCart(customerId);
 
-        // Remove all cart items from the database
         if (!cart.getCartItems().isEmpty()) {
             cartItemRepository.deleteAll(cart.getCartItems());
             cart.getCartItems().clear();
         }
 
         // Reset totals
-        cart.setTotalAmount(0.0);
+        cart.setTotalAmount(BigDecimal.ZERO);
         cart.setTotalCalories(0);
+        cart.setCheckedOut(false); // Optional: reset checkout state
 
         cartRepository.save(cart);
     }
 
-    //  TODO, before you remove this do tests
+
     @Transactional
     protected Cart refreshCartTotals(Cart cart) {
-        // Reload cart with items to ensure we have the latest state
+        // Reload cart with latest items
         Cart refreshedCart = cartRepository.findByIdWithItems(cart.getId())
                 .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
 
-        double total = 0;
-        int calories = 0;
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        int totalCalories = 0;
 
         for (CartItem item : refreshedCart.getCartItems()) {
-            double itemPrice = item.getMenuItem().getPrice() != null ? item.getMenuItem().getPrice() : 0.0;
-            int itemCalories = item.getMenuItem().getCalories() != null ? item.getMenuItem().getCalories() : 0;
+            // Sum from CartItem subtotal
+            if (item.getSubtotal() != null) {
+                totalAmount = totalAmount.add(item.getSubtotal());
+            }
 
-            total += itemPrice * item.getQuantity();
-            calories += itemCalories * item.getQuantity();
+            // Calories: still OK to read from menuItem calories
+            if (item.getMenuItem() != null && item.getMenuItem().getCalories() != null) {
+                totalCalories += item.getMenuItem().getCalories() * item.getQuantity();
+            }
         }
 
-        refreshedCart.setTotalAmount(total);
-        refreshedCart.setTotalCalories(calories);
+        refreshedCart.setTotalAmount(totalAmount);
+        refreshedCart.setTotalCalories(totalCalories);
+
         return cartRepository.save(refreshedCart);
     }
+
 }

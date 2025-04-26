@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,13 +32,14 @@ public class Cart {
     @JsonManagedReference
     private List<CartItem> cartItems = new ArrayList<>();
 
-    private double totalAmount;  // Total price of the cart
+    private BigDecimal totalAmount;  // Total price of the cart
 
     private Integer totalCalories;
 
     private boolean isCheckedOut = false;  // Whether the cart has been checked out (converted to an order)
 
     private Timestamp createdAt;  // Time when the cart was created
+    private Timestamp updatedAt;
 
     // Getters and Setters
 }

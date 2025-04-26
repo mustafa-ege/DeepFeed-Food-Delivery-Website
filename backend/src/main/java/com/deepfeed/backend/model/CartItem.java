@@ -8,6 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Data
 @NoArgsConstructor
@@ -29,7 +31,6 @@ public class CartItem {
     @JsonBackReference
     private Cart cart;
 
-
     @ManyToOne
     @JoinColumn(name = "menu_item_id", nullable = false)
     private MenuItem menuItem;
@@ -39,6 +40,12 @@ public class CartItem {
     public Long getMenuItemId() {
         return menuItem != null ? menuItem.getId() : null;
     }
+
+    @Column(nullable = false)
+    private BigDecimal priceAtCart; // unit price at the moment customer added to cart
+
+    @Column(nullable = false)
+    private BigDecimal subtotal;   // subtotal = quantity × priceAtAdd
 
     private int quantity;
     private String specialInstructions;
