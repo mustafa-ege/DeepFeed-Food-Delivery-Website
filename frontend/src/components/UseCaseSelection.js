@@ -1,5 +1,5 @@
 import React from 'react';
-import { Container, Row, Col, Card, Button } from 'react-bootstrap';
+import { Row, Col, Card, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import '../styles/UseCaseSelection.css';
 
@@ -59,11 +59,13 @@ const UseCaseSelection = () => {
                     onClick={() => handleCardClick(useCase.id)}
                 >
                   <Card.Body>
-                    <div className="use-case-header">
-                      <Card.Title>{useCase.title}</Card.Title>
-                      <Card.Subtitle className="mb-2">{useCase.name}</Card.Subtitle>
+                    <div className="use-case-content">
+                      <div className="use-case-header">
+                        <Card.Title>{useCase.title}</Card.Title>
+                        <Card.Subtitle className="mb-2">{useCase.name}</Card.Subtitle>
+                      </div>
+                      <Card.Text>{useCase.description}</Card.Text>
                     </div>
-                    <Card.Text>{useCase.description}</Card.Text>
                     <div className="status-badge mb-3">
                       {useCase.status}
                     </div>

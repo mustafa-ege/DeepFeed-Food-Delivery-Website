@@ -32,29 +32,29 @@
 
 .cart-header {
     padding: 20px;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border-color);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #f8f9fa;
+    background-color: var(--secondary-color);
 }
 
 .cart-header h3 {
     margin: 0;
     font-size: 1.4rem;
-    color: #333;
+    color: var(--text-color);
 }
 
 .close-button {
     background: none;
     border: none;
     font-size: 1.5rem;
-    color: #555;
+    color: var(--text-muted);
     cursor: pointer;
 }
 
 .close-button:hover {
-    color: #000;
+    color: var(--text-color);
 }
 
 .cart-content {
@@ -68,7 +68,7 @@
 .empty-cart {
     text-align: center;
     padding: 40px 0;
-    color: #777;
+    color: var(--text-muted);
 }
 
 .cart-items {
@@ -78,7 +78,7 @@
 
 .cart-item {
     padding: 15px 0;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .item-info {
@@ -92,12 +92,12 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    color: #333;
+    color: var(--text-color);
 }
 
 .price {
     font-weight: 600;
-    color: #4a6f35;
+    color: var(--primary-color);
     margin: 0;
 }
 
@@ -114,7 +114,7 @@
 }
 
 .quantity-btn {
-    background-color: #f5f5f5;
+    background-color: var(--secondary-color);
     border: none;
     width: 25px;
     height: 25px;
@@ -124,7 +124,7 @@
     justify-content: center;
     cursor: pointer;
     font-weight: bold;
-    color: #333;
+    color: var(--text-color);
 }
 
 .quantity-btn:hover {
@@ -150,12 +150,12 @@
 .special-instructions {
     margin-top: 5px;
     font-size: 0.85rem;
-    color: #666;
+    color: var(--text-muted);
 }
 
 .cart-summary {
     margin-top: auto;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--border-color);
     padding-top: 15px;
 }
 
@@ -164,16 +164,16 @@
     justify-content: space-between;
     margin-bottom: 8px;
     font-size: 0.95rem;
-    color: #555;
+    color: var(--text-muted);
 }
 
 .summary-row.total {
     font-weight: 600;
-    color: #333;
+    color: var(--text-color);
     font-size: 1.1rem;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px dashed #eee;
+    border-top: 1px dashed var(--border-color);
 }
 
 .cart-actions {
@@ -184,18 +184,18 @@
 
 .checkout-btn {
     flex: 1;
-    background-color: #4a6f35;
-    border-color: #4a6f35;
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
 }
 
 .checkout-btn:hover {
-    background-color: #3d5c2c;
-    border-color: #3d5c2c;
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
 }
 
 .clear-cart-btn {
-    border-color: #6c757d;
-    color: #6c757d;
+    border-color: var(--text-muted);
+    color: var(--text-muted);
 }
 
 .error-message, .checkout-error {

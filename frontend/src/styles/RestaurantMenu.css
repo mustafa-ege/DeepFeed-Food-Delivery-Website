@@ -1,0 +1,185 @@
+.back-link {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+  display: inline-block;
+}
+
+.back-link:hover {
+  color: var(--primary-hover);
+}
+
+.restaurant-info-card {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.restaurant-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: 0.5rem;
+}
+
+.restaurant-description {
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+
+.restaurant-details {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.menu-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: 1.5rem;
+}
+
+.menu-category {
+  margin-bottom: 2rem;
+}
+
+.category-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-color);
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--primary-color);
+}
+
+.menu-item-card {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: var(--transition);
+}
+
+.menu-item-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.menu-item-image {
+  height: 200px;
+  overflow: hidden;
+  background-color: var(--secondary-color);
+}
+
+.menu-item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.placeholder-image {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--secondary-color);
+  color: var(--text-muted);
+  font-size: 2.5rem;
+}
+
+.menu-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.menu-item-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: 0;
+  display: block;
+}
+
+.menu-item-popular {
+  min-width: 60px;
+  text-align: right;
+}
+
+.popular-badge {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  margin-left: 0.5rem;
+  min-height: 24px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.menu-item-price {
+  color: var(--primary-color);
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin-bottom: 0.25rem;
+  margin-top: 0.1rem;
+}
+
+.menu-item-description {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+  flex-grow: 1;
+  min-height: 36px;
+}
+
+.menu-item-details {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.calories {
+  display: flex;
+  align-items: center;
+}
+
+.allergens {
+  font-size: 0.85rem;
+  margin-left: 0.75rem;
+}
+
+.add-to-cart-btn {
+  width: 100%;
+  padding: 0.75rem;
+  font-weight: 500;
+  border-radius: 8px;
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+  transition: var(--transition);
+}
+
+.add-to-cart-btn:hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .menu-item-image {
+    height: 180px;
+  }
+  
+  .menu-item-title {
+    font-size: 1rem;
+  }
+  
+  .menu-item-description {
+    font-size: 0.85rem;
+  }
+} 
