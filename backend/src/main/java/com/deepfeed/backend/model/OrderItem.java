@@ -8,6 +8,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Data
 @NoArgsConstructor
@@ -34,10 +36,13 @@ public class OrderItem {
 
     private int quantity;
 
-    private Double priceAtOrder;
-    private String address;
+    @Column(nullable = false)
+    private BigDecimal priceAtOrder;
+
+    @Column(nullable = false)
+    private BigDecimal subtotal; // quantity x priceAtOrder, directly send to frontend
+
     private Integer calories;
-    private Double subtotal;
     
     // Helper getter methods for easier access
     @JsonProperty("order_id")

@@ -20,6 +20,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
@@ -170,20 +171,25 @@ public class OrderCartControllerTest {
                         .param("menuItemId", testMenuItem.getId().toString())
                         .param("quantity", "2"))
                 .andExpect(status().isOk());
-        
+
         // Get the cart
         Cart cart = cartRepository.findByCustomerWithItems(testCustomer).orElseThrow();
-        
+
         // Directly add an item to the cart if needed to ensure checkout works
         if (cart.getCartItems().isEmpty()) {
             CartItem cartItem = new CartItem();
             cartItem.setCart(cart);
             cartItem.setMenuItem(testMenuItem);
             cartItem.setQuantity(2);
+
+            // ✅ Set priceAtCart and subtotal properly
+            cartItem.setPriceAtCart(BigDecimal.valueOf(testMenuItem.getPrice()));
+            cartItem.setSubtotal(cartItem.getPriceAtCart().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
+
             cartItemRepository.save(cartItem);
-            
-            // Update cart totals based on the menu item
-            cart.setTotalAmount(testMenuItem.getPrice() * cartItem.getQuantity());
+
+            // ✅ Update cart totals properly based on subtotal
+            cart.setTotalAmount(cartItem.getSubtotal());
             if (testMenuItem.getCalories() != null) {
                 cart.setTotalCalories(testMenuItem.getCalories() * cartItem.getQuantity());
             }
@@ -197,6 +203,7 @@ public class OrderCartControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.orderId").exists());
     }
+
 
     @Test
     void testRemoveItemFromCart() throws Exception {

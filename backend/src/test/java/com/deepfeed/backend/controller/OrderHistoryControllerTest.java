@@ -125,7 +125,7 @@ public class OrderHistoryControllerTest {
         orderItem.setOrder(testOrder);
         orderItem.setMenuItem(menuItem);
         orderItem.setQuantity(1);
-        orderItem.setSubtotal(10.99);
+        orderItem.setSubtotal(BigDecimal.valueOf(10.99));
         orderItem.setCalories(500);
         orderItemRepository.save(orderItem);
     }

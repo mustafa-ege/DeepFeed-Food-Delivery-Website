@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
@@ -153,7 +154,7 @@ public class CourierUserControllerTest {
         orderItem.setOrder(testOrder);
         orderItem.setMenuItem(menuItem);
         orderItem.setQuantity(1);
-        orderItem.setSubtotal(10.99);
+        orderItem.setSubtotal(BigDecimal.valueOf( 10.99));
         orderItem.setCalories(500);
         orderItemRepository.save(orderItem);
     }
