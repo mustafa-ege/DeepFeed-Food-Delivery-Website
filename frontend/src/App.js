@@ -23,6 +23,8 @@ import MenuManagement from './components/menu/MenuManagement';
 import RestaurantSelection from './components/restaurant/RestaurantSelection';
 import RestaurantMenu from './components/restaurant/RestaurantMenu';
 import OrderManagement from './components/restaurant/OrderManagement';
+import CheckoutPage from './components/cart/CheckoutPage';
+
 // Add others when implemented:
 // import OrderConfirmation from './components/restaurant/OrderConfirmation';
 // import OrderHistory from './components/restaurant/OrderHistory';
@@ -71,17 +73,17 @@ function App() {
                     />
                   } 
                 />
-                
-                <Route 
-                  path="/order-management" 
+
+                <Route
+                  path="/order-management"
                   element={
-                    <ProtectedRoute 
-                      element={<OrderManagement />} 
-                      allowedRoles={['RESTAURANT_OWNER', 'ADMIN']} 
+                    <ProtectedRoute
+                      element={<OrderManagement />}
+                      allowedRoles={['RESTAURANT_OWNER', 'ADMIN']}
                     />
-                  } 
+                  }
                 />
-                
+
                 <Route 
                   path="/restaurant-selection" 
                   element={
@@ -121,6 +123,16 @@ function App() {
                     />
                   } 
                 />
+                <Route
+                    path="/checkout"
+                    element={
+                    <ProtectedRoute
+                        element={<CheckoutPage />}
+                        allowedRoles={['CUSTOMER', 'ADMIN']}
+                    />
+                }
+                />
+
               </Routes>
             </main>
             <CartSidebar />

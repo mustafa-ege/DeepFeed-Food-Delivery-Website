@@ -1,14 +1,13 @@
 import React, { createContext, useState, useEffect } from 'react';
 import axios from 'axios';
 
-export const AuthContext = createContext();
+export const AuthContext = createContext(); //
 
-export const AuthProvider = ({ children }) => {
+export const AuthProvider = ({ children }) => { // ✅
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check for user in localStorage on initial load
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       setCurrentUser(JSON.parse(storedUser));
@@ -18,10 +17,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (username, password) => {
     try {
-      const response = await axios.post('/api/auth/login', {
-        username,
-        password
-      });
+      const response = await axios.post('/api/auth/login', { username, password });
 
       if (response.data.success) {
         localStorage.setItem('user', JSON.stringify(response.data));
@@ -38,17 +34,14 @@ export const AuthProvider = ({ children }) => {
   const signup = async (userData) => {
     try {
       const response = await axios.post('/api/auth/signup', userData);
-      
+
       if (response.data) {
         localStorage.setItem('user', JSON.stringify(response.data));
         setCurrentUser(response.data);
         return { success: true };
       }
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Registration failed' 
-      };
+      return { success: false, message: error.response?.data?.message || 'Registration failed' };
     }
   };
 
@@ -61,7 +54,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const route = `/api/auth/login/default-${role.toLowerCase().replace('_', '-')}`;
       const response = await axios.post(route);
-      
+
       if (response.data.success) {
         localStorage.setItem('user', JSON.stringify(response.data));
         setCurrentUser(response.data);
@@ -70,10 +63,7 @@ export const AuthProvider = ({ children }) => {
         return { success: false, message: response.data.message };
       }
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Default login failed' 
-      };
+      return { success: false, message: error.response?.data?.message || 'Default login failed' };
     }
   };
 
@@ -83,8 +73,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider
-      value={{
+      <AuthContext.Provider value={{
         currentUser,
         login,
         signup,
@@ -92,9 +81,9 @@ export const AuthProvider = ({ children }) => {
         loginAsDefault,
         hasRole,
         loading
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+      }}>
+        {children}
+      </AuthContext.Provider>
   );
-}; 
+};
+
