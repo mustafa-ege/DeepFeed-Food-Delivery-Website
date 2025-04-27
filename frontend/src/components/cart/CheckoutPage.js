@@ -15,39 +15,37 @@ const CheckoutPage = () => {
 
     const navigate = useNavigate();
 
-    // Fetch customer ID when the component mounts
     useEffect(() => {
         const fetchCustomerId = async () => {
-            if (!currentUser?.userId)
-            {
+            if (!currentUser?.userId) {
                 console.log('no current user');
+                setLoading(false); // ⬅️ STOP loading if no user
                 return;
             }
 
             try {
-                const response = await axios.get(`/api/customers/by-user/${currentUser.id}`);
+                const response = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
                 setCustomerId(response.data.id);
             } catch (err) {
                 console.error('Failed to fetch customer ID:', err);
+            } finally {
+                setLoading(false); // ⬅️ STOP loading after API call finishes
             }
         };
 
         fetchCustomerId();
     }, [currentUser]);
 
-
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!address.trim()) {
             setError('Please enter a delivery address.');
-            console.warn('[CheckoutPage] Address field is empty.');
             return;
         }
 
         if (!customerId) {
             setError('Customer information not loaded. Please try again.');
-            console.error('[CheckoutPage] Customer ID not available during checkout.');
             return;
         }
 
@@ -58,7 +56,7 @@ const CheckoutPage = () => {
             const encodedAddress = encodeURIComponent(address);
 
             console.log(`[CheckoutPage] Sending checkout request: customerId=${customerId}, address=${address}`);
-
+            console.log(cart);
             const response = await fetch(`/api/cart/checkout?customerId=${customerId}&deliveryAddress=${encodedAddress}`, {
                 method: 'POST',
             });
@@ -72,8 +70,7 @@ const CheckoutPage = () => {
             const data = await response.json();
             console.log(`[CheckoutPage] ✅ Order placed successfully! Order ID: ${data.id}`);
 
-            await clearCart(customerId);
-
+            // Then redirect to order confirmation
             navigate(`/order-confirmation/${data.id}`);
         } catch (err) {
             console.error('[CheckoutPage] ❌ Checkout failed:', err);
@@ -82,6 +79,7 @@ const CheckoutPage = () => {
             setLoading(false);
         }
     };
+
 
     if (loading) {
         return (

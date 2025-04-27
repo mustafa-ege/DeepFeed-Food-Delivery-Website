@@ -28,13 +28,15 @@ const CartSidebar = () => {
     // Fetch customer ID when the component mounts
     useEffect(() => {
         const fetchCustomerId = async () => {
-            if (!currentUser?.userId) {
+            if (loading) return; // Don't do anything if still loading
+            console.log(currentUser);
+            if (!currentUser?.userId) {;
                 console.log('no current user');
                 return;
             }
 
             try {
-                const response = await axios.get(`/api/customers/by-user/${currentUser.id}`);
+                const response = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
                 setCustomerId(response.data.id);
             } catch (err) {
                 console.error('Failed to fetch customer ID:', err);
@@ -42,21 +44,14 @@ const CartSidebar = () => {
         };
 
         fetchCustomerId();
-    }, [currentUser]);
+    }, [currentUser,loading]);
 
     const handleCheckout = async () => {
+        console.log(cart);
         if (!cart || cart.cartItems.length === 0 || !cart.customer?.id) return;
 
-        setCheckoutLoading(true);
-
-        try {
-            closeCart();  // ✅ just close the sidebar
-            navigate('/checkout'); // ✅ move to checkout page
-        } catch (err) {
-            console.error('Error during checkout:', err);
-        } finally {
-            setCheckoutLoading(false);
-        }
+        closeCart(); // no need for async wait here
+        navigate('/checkout');
     };
 
 
