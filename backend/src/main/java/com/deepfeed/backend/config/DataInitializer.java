@@ -1,16 +1,17 @@
 package com.deepfeed.backend.config;
 
 import com.deepfeed.backend.model.*;
-import com.deepfeed.backend.model.enums.UserRole;
+import com.deepfeed.backend.model.enums.*;
 import com.deepfeed.backend.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.sql.Timestamp;
-import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 public class DataInitializer {
@@ -29,12 +30,14 @@ public class DataInitializer {
 
     @Autowired
     private MenuItemRepository menuItemRepository;
-    
+
     @Autowired
     private CustomerRepository customerRepository;
-    
+
     @Autowired
     private CourierRepository courierRepository;
+    @Autowired
+    private OrderRepository orderRepository;
 
     // Define a constant for the placeholder image
     private static final String PLACEHOLDER_IMAGE_URL = "uploads/cc83fdd3-2597-44d8-98ca-d2b62a5fa16c.jpg";
@@ -47,17 +50,18 @@ public class DataInitializer {
             boolean hasCategories = categoryRepository.count() > 0;
             boolean hasUsers = userRepository.count() > 0;
             boolean hasMenuItems = menuItemRepository.count() > 0;
-            
+            boolean hasOrders = orderRepository.count() > 0;
+
             // Only skip initialization if we have all the necessary data
-            if (hasCategories && hasUsers && hasMenuItems) {
+            if (hasCategories && hasUsers && hasMenuItems && hasOrders) {
                 System.out.println("Database already contains complete data, skipping initialization");
                 return;
             }
-            
+
             // If we're missing any data, perform a clean initialization
-            if (!hasCategories || !hasUsers || !hasMenuItems) {
+            if (!hasCategories || !hasUsers || !hasMenuItems || !hasOrders) {
                 System.out.println("Database is missing some required data, performing initialization");
-                
+
                 // Clear existing data for a clean initialization
                 menuItemRepository.deleteAll();
                 categoryRepository.deleteAll();
@@ -77,19 +81,19 @@ public class DataInitializer {
             User ownerUser3 = createUser("Third Restaurant Owner", "owner3", "owner3@deepfeed.com", "123123", UserRole.RESTAURANT_OWNER);
             User customerUser = createUser("Default Customer", "customer", "customer@deepfeed.com", "customer123", UserRole.CUSTOMER);
             User courierUser = createUser("Default Courier", "courier", "courier@deepfeed.com", "courier123", UserRole.COURIER);
-            
+
             if (adminUser == null || ownerUser == null || ownerUser2 == null || ownerUser3 == null || customerUser == null || courierUser == null) {
                 System.err.println("Failed to create default users");
                 return;
             }
-            
+
             // Create default customer
             Customer customer = new Customer();
             customer.setUser(customerUser);
             customer.setPhoneNumber("555-123-4567");
             customer.setAddress("123 Customer St, Customertown");
             customerRepository.save(customer);
-            
+
             // Create default courier
             Courier courier = new Courier();
             courier.setUser(courierUser);
@@ -144,84 +148,84 @@ public class DataInitializer {
             // Create some menu items for each category in the first restaurant
             if (burgers != null) {
                 System.out.println("Adding burger menu items to first restaurant...");
-                createMenuItem("Classic Burger", "Beef patty with lettuce, tomato, and special sauce", 9.99f, 650, 
-                              PLACEHOLDER_IMAGE_URL, true, true, burgers.getId(), restaurant.getId());
-                createMenuItem("Cheeseburger", "Classic burger with American cheese", 10.99f, 750, 
-                              PLACEHOLDER_IMAGE_URL, true, false, burgers.getId(), restaurant.getId());
-                createMenuItem("Deluxe Burger", "Premium beef with bacon, cheese, and avocado", 14.99f, 950, 
-                              PLACEHOLDER_IMAGE_URL, true, true, burgers.getId(), restaurant.getId());
+                createMenuItem("Classic Burger", "Beef patty with lettuce, tomato, and special sauce", 9.99f, 650,
+                        PLACEHOLDER_IMAGE_URL, true, true, burgers.getId(), restaurant.getId());
+                createMenuItem("Cheeseburger", "Classic burger with American cheese", 10.99f, 750,
+                        PLACEHOLDER_IMAGE_URL, true, false, burgers.getId(), restaurant.getId());
+                createMenuItem("Deluxe Burger", "Premium beef with bacon, cheese, and avocado", 14.99f, 950,
+                        PLACEHOLDER_IMAGE_URL, true, true, burgers.getId(), restaurant.getId());
             }
-            
+
             if (sides != null) {
                 System.out.println("Adding sides menu items to first restaurant...");
-                createMenuItem("French Fries", "Crispy golden fries", 3.99f, 400, 
-                              PLACEHOLDER_IMAGE_URL, true, false, sides.getId(), restaurant.getId());
-                createMenuItem("Onion Rings", "Battered and fried onion rings", 4.99f, 450, 
-                              PLACEHOLDER_IMAGE_URL, true, false, sides.getId(), restaurant.getId());
+                createMenuItem("French Fries", "Crispy golden fries", 3.99f, 400,
+                        PLACEHOLDER_IMAGE_URL, true, false, sides.getId(), restaurant.getId());
+                createMenuItem("Onion Rings", "Battered and fried onion rings", 4.99f, 450,
+                        PLACEHOLDER_IMAGE_URL, true, false, sides.getId(), restaurant.getId());
             }
-            
+
             if (drinks != null) {
                 System.out.println("Adding drinks menu items to first restaurant...");
-                createMenuItem("Soda", "Cola, Lemon-lime, or Root Beer", 2.49f, 200, 
-                              PLACEHOLDER_IMAGE_URL, true, false, drinks.getId(), restaurant.getId());
-                createMenuItem("Milkshake", "Vanilla, Chocolate, or Strawberry", 5.99f, 650, 
-                              PLACEHOLDER_IMAGE_URL, true, true, drinks.getId(), restaurant.getId());
+                createMenuItem("Soda", "Cola, Lemon-lime, or Root Beer", 2.49f, 200,
+                        PLACEHOLDER_IMAGE_URL, true, false, drinks.getId(), restaurant.getId());
+                createMenuItem("Milkshake", "Vanilla, Chocolate, or Strawberry", 5.99f, 650,
+                        PLACEHOLDER_IMAGE_URL, true, true, drinks.getId(), restaurant.getId());
             }
-            
+
             if (desserts != null) {
                 System.out.println("Adding dessert menu items to first restaurant...");
-                createMenuItem("Ice Cream", "Two scoops of vanilla ice cream", 3.99f, 350, 
-                              PLACEHOLDER_IMAGE_URL, true, false, desserts.getId(), restaurant.getId());
-                createMenuItem("Chocolate Cake", "Rich chocolate cake with frosting", 6.99f, 550, 
-                              PLACEHOLDER_IMAGE_URL, true, false, desserts.getId(), restaurant.getId());
+                createMenuItem("Ice Cream", "Two scoops of vanilla ice cream", 3.99f, 350,
+                        PLACEHOLDER_IMAGE_URL, true, false, desserts.getId(), restaurant.getId());
+                createMenuItem("Chocolate Cake", "Rich chocolate cake with frosting", 6.99f, 550,
+                        PLACEHOLDER_IMAGE_URL, true, false, desserts.getId(), restaurant.getId());
             }
 
             // Create menu items for second restaurant
             if (appetizers != null) {
                 System.out.println("Adding appetizer menu items to second restaurant...");
-                createMenuItem("Bruschetta", "Toasted bread with tomatoes and herbs", 7.99f, 320, 
-                              PLACEHOLDER_IMAGE_URL, true, true, appetizers.getId(), restaurant2.getId());
-                createMenuItem("Mozzarella Sticks", "Breaded and fried cheese sticks", 6.99f, 450, 
-                              PLACEHOLDER_IMAGE_URL, true, false, appetizers.getId(), restaurant2.getId());
+                createMenuItem("Bruschetta", "Toasted bread with tomatoes and herbs", 7.99f, 320,
+                        PLACEHOLDER_IMAGE_URL, true, true, appetizers.getId(), restaurant2.getId());
+                createMenuItem("Mozzarella Sticks", "Breaded and fried cheese sticks", 6.99f, 450,
+                        PLACEHOLDER_IMAGE_URL, true, false, appetizers.getId(), restaurant2.getId());
             }
 
             if (mains != null) {
                 System.out.println("Adding main course menu items to second restaurant...");
-                createMenuItem("Grilled Salmon", "Fresh salmon with lemon and herbs", 18.99f, 550, 
-                              PLACEHOLDER_IMAGE_URL, true, true, mains.getId(), restaurant2.getId());
-                createMenuItem("Pasta Primavera", "Pasta with seasonal vegetables", 14.99f, 680, 
-                              PLACEHOLDER_IMAGE_URL, true, false, mains.getId(), restaurant2.getId());
+                createMenuItem("Grilled Salmon", "Fresh salmon with lemon and herbs", 18.99f, 550,
+                        PLACEHOLDER_IMAGE_URL, true, true, mains.getId(), restaurant2.getId());
+                createMenuItem("Pasta Primavera", "Pasta with seasonal vegetables", 14.99f, 680,
+                        PLACEHOLDER_IMAGE_URL, true, false, mains.getId(), restaurant2.getId());
             }
 
             if (beverages != null) {
                 System.out.println("Adding beverage menu items to second restaurant...");
-                createMenuItem("House Wine", "Red or white wine by the glass", 8.99f, 150, 
-                              PLACEHOLDER_IMAGE_URL, true, false, beverages.getId(), restaurant2.getId());
-                createMenuItem("Craft Beer", "Local brewery selection", 6.99f, 200, 
-                              PLACEHOLDER_IMAGE_URL, true, true, beverages.getId(), restaurant2.getId());
+                createMenuItem("House Wine", "Red or white wine by the glass", 8.99f, 150,
+                        PLACEHOLDER_IMAGE_URL, true, false, beverages.getId(), restaurant2.getId());
+                createMenuItem("Craft Beer", "Local brewery selection", 6.99f, 200,
+                        PLACEHOLDER_IMAGE_URL, true, true, beverages.getId(), restaurant2.getId());
             }
 
             if (sweets != null) {
                 System.out.println("Adding dessert menu items to second restaurant...");
-                createMenuItem("Tiramisu", "Classic Italian dessert", 8.99f, 420, 
-                              PLACEHOLDER_IMAGE_URL, true, true, sweets.getId(), restaurant2.getId());
-                createMenuItem("Cheesecake", "New York style cheesecake", 7.99f, 480, 
-                              PLACEHOLDER_IMAGE_URL, true, false, sweets.getId(), restaurant2.getId());
+                createMenuItem("Tiramisu", "Classic Italian dessert", 8.99f, 420,
+                        PLACEHOLDER_IMAGE_URL, true, true, sweets.getId(), restaurant2.getId());
+                createMenuItem("Cheesecake", "New York style cheesecake", 7.99f, 480,
+                        PLACEHOLDER_IMAGE_URL, true, false, sweets.getId(), restaurant2.getId());
             }
 
             // Create some uncategorized items for first restaurant
             System.out.println("Adding uncategorized menu items to first restaurant...");
-            createMenuItem("Daily Special", "Ask your server for today's special", 12.99f, null, 
-                          PLACEHOLDER_IMAGE_URL, true, false, null, restaurant.getId());
-            createMenuItem("Seasonal Item", "Limited time offering", 8.99f, 400, 
-                          PLACEHOLDER_IMAGE_URL, true, true, null, restaurant.getId());
+            createMenuItem("Daily Special", "Ask your server for today's special", 12.99f, null,
+                    PLACEHOLDER_IMAGE_URL, true, false, null, restaurant.getId());
+            createMenuItem("Seasonal Item", "Limited time offering", 8.99f, 400,
+                    PLACEHOLDER_IMAGE_URL, true, true, null, restaurant.getId());
 
             // Create some uncategorized items for second restaurant
             System.out.println("Adding uncategorized menu items to second restaurant...");
-            createMenuItem("Chef's Special", "Special creation by our chef", 22.99f, null, 
-                          PLACEHOLDER_IMAGE_URL, true, true, null, restaurant2.getId());
-            createMenuItem("Seasonal Salad", "Fresh local ingredients", 9.99f, 280, 
-                          PLACEHOLDER_IMAGE_URL, true, false, null, restaurant2.getId());
+            createMenuItem("Chef's Special", "Special creation by our chef", 22.99f, null,
+                    PLACEHOLDER_IMAGE_URL, true, true, null, restaurant2.getId());
+            createMenuItem("Seasonal Salad", "Fresh local ingredients", 9.99f, 280,
+                    PLACEHOLDER_IMAGE_URL, true, false, null, restaurant2.getId());
 
             // Create Categories for the third restaurant (Cafeteria)
             System.out.println("Creating categories for cafeteria restaurant...");
@@ -233,57 +237,60 @@ public class DataInitializer {
             // Create menu items for the cafeteria
             if (dailyMenu != null) {
                 System.out.println("Adding daily menu items to cafeteria...");
-                createMenuItem("Soup of the Day", "Freshly made soup", 3.50f, 180, 
-                             PLACEHOLDER_IMAGE_URL, true, false, dailyMenu.getId(), restaurant3.getId());
-                createMenuItem("Lunch Plate", "Main dish with sides", 8.99f, 650, 
-                             PLACEHOLDER_IMAGE_URL, true, true, dailyMenu.getId(), restaurant3.getId());
-                createMenuItem("Vegetarian Option", "Plant-based main dish", 7.99f, 450, 
-                             PLACEHOLDER_IMAGE_URL, true, false, dailyMenu.getId(), restaurant3.getId());
+                createMenuItem("Soup of the Day", "Freshly made soup", 3.50f, 180,
+                        PLACEHOLDER_IMAGE_URL, true, false, dailyMenu.getId(), restaurant3.getId());
+                createMenuItem("Lunch Plate", "Main dish with sides", 8.99f, 650,
+                        PLACEHOLDER_IMAGE_URL, true, true, dailyMenu.getId(), restaurant3.getId());
+                createMenuItem("Vegetarian Option", "Plant-based main dish", 7.99f, 450,
+                        PLACEHOLDER_IMAGE_URL, true, false, dailyMenu.getId(), restaurant3.getId());
             }
 
             if (snacks != null) {
                 System.out.println("Adding snack items to cafeteria...");
-                createMenuItem("Sandwich", "Fresh bread with fillings", 5.50f, 350, 
-                             PLACEHOLDER_IMAGE_URL, true, false, snacks.getId(), restaurant3.getId());
-                createMenuItem("Fruit Cup", "Assorted seasonal fruits", 3.99f, 120, 
-                             PLACEHOLDER_IMAGE_URL, true, true, snacks.getId(), restaurant3.getId());
-                createMenuItem("Pastry", "Freshly baked goods", 2.50f, 280, 
-                             PLACEHOLDER_IMAGE_URL, true, false, snacks.getId(), restaurant3.getId());
+                createMenuItem("Sandwich", "Fresh bread with fillings", 5.50f, 350,
+                        PLACEHOLDER_IMAGE_URL, true, false, snacks.getId(), restaurant3.getId());
+                createMenuItem("Fruit Cup", "Assorted seasonal fruits", 3.99f, 120,
+                        PLACEHOLDER_IMAGE_URL, true, true, snacks.getId(), restaurant3.getId());
+                createMenuItem("Pastry", "Freshly baked goods", 2.50f, 280,
+                        PLACEHOLDER_IMAGE_URL, true, false, snacks.getId(), restaurant3.getId());
             }
 
             if (hotDrinks != null) {
                 System.out.println("Adding hot drink items to cafeteria...");
-                createMenuItem("Coffee", "Freshly brewed coffee", 2.00f, 5, 
-                             PLACEHOLDER_IMAGE_URL, true, true, hotDrinks.getId(), restaurant3.getId());
-                createMenuItem("Tea", "Variety of teas", 1.50f, 0, 
-                             PLACEHOLDER_IMAGE_URL, true, false, hotDrinks.getId(), restaurant3.getId());
-                createMenuItem("Hot Chocolate", "Rich and creamy", 2.50f, 150, 
-                             PLACEHOLDER_IMAGE_URL, true, false, hotDrinks.getId(), restaurant3.getId());
+                createMenuItem("Coffee", "Freshly brewed coffee", 2.00f, 5,
+                        PLACEHOLDER_IMAGE_URL, true, true, hotDrinks.getId(), restaurant3.getId());
+                createMenuItem("Tea", "Variety of teas", 1.50f, 0,
+                        PLACEHOLDER_IMAGE_URL, true, false, hotDrinks.getId(), restaurant3.getId());
+                createMenuItem("Hot Chocolate", "Rich and creamy", 2.50f, 150,
+                        PLACEHOLDER_IMAGE_URL, true, false, hotDrinks.getId(), restaurant3.getId());
             }
 
             if (coldDrinks != null) {
                 System.out.println("Adding cold drink items to cafeteria...");
-                createMenuItem("Iced Coffee", "Chilled coffee with ice", 3.00f, 80, 
-                             PLACEHOLDER_IMAGE_URL, true, false, coldDrinks.getId(), restaurant3.getId());
-                createMenuItem("Lemonade", "Freshly squeezed lemonade", 2.50f, 120, 
-                             PLACEHOLDER_IMAGE_URL, true, true, coldDrinks.getId(), restaurant3.getId());
-                createMenuItem("Water", "Bottled mineral water", 1.00f, 0, 
-                             PLACEHOLDER_IMAGE_URL, true, false, coldDrinks.getId(), restaurant3.getId());
+                createMenuItem("Iced Coffee", "Chilled coffee with ice", 3.00f, 80,
+                        PLACEHOLDER_IMAGE_URL, true, false, coldDrinks.getId(), restaurant3.getId());
+                createMenuItem("Lemonade", "Freshly squeezed lemonade", 2.50f, 120,
+                        PLACEHOLDER_IMAGE_URL, true, true, coldDrinks.getId(), restaurant3.getId());
+                createMenuItem("Water", "Bottled mineral water", 1.00f, 0,
+                        PLACEHOLDER_IMAGE_URL, true, false, coldDrinks.getId(), restaurant3.getId());
             }
 
             // Create some uncategorized items for cafeteria
             System.out.println("Adding uncategorized menu items to cafeteria...");
-            createMenuItem("Weekly Special", "Ask server for details", 9.99f, null, 
-                         PLACEHOLDER_IMAGE_URL, true, true, null, restaurant3.getId());
-            createMenuItem("Student Meal Deal", "Budget-friendly combination", 6.99f, 750, 
-                         PLACEHOLDER_IMAGE_URL, true, false, null, restaurant3.getId());
+            createMenuItem("Weekly Special", "Ask server for details", 9.99f, null,
+                    PLACEHOLDER_IMAGE_URL, true, true, null, restaurant3.getId());
+            createMenuItem("Student Meal Deal", "Budget-friendly combination", 6.99f, 750,
+                    PLACEHOLDER_IMAGE_URL, true, false, null, restaurant3.getId());
 
             System.out.println("Sample data has been initialized!");
+
+            // Create the mock order
+            createMockOrder(customer,restaurant);
         };
     }
-    
+
     // Helper methods to handle null values and exceptions
-    
+
     private User createUser(String name, String username, String email, String password, UserRole role) {
         try {
             User user = new User();
@@ -299,7 +306,7 @@ public class DataInitializer {
             return null;
         }
     }
-    
+
     private RestaurantOwner createRestaurantOwner(User user, String phoneNumber, String address) {
         try {
             RestaurantOwner owner = new RestaurantOwner();
@@ -313,7 +320,7 @@ public class DataInitializer {
             return null;
         }
     }
-    
+
     private Restaurant createRestaurant(Long userId, String name, String address) {
         try {
             Restaurant restaurant = new Restaurant();
@@ -332,7 +339,7 @@ public class DataInitializer {
             return null;
         }
     }
-    
+
     private void addRestaurantToOwner(RestaurantOwner owner, Long restaurantId) {
         try {
             owner.getOwnedRestaurantIds().add(restaurantId);
@@ -341,7 +348,7 @@ public class DataInitializer {
             System.err.println("Error adding restaurant to owner: " + e.getMessage());
         }
     }
-    
+
     private Category createCategory(String name, String description, int displayOrder, Long restaurantId) {
         try {
             Category category = new Category();
@@ -355,10 +362,10 @@ public class DataInitializer {
             return null;
         }
     }
-    
-    private MenuItem createMenuItem(String name, String description, Float price, Integer calories, 
-                                   String imageUrl, Boolean available, Boolean isPopular, 
-                                   Long categoryId, Long restaurantId) {
+
+    private MenuItem createMenuItem(String name, String description, Float price, Integer calories,
+                                    String imageUrl, Boolean available, Boolean isPopular,
+                                    Long categoryId, Long restaurantId) {
         try {
             MenuItem menuItem = new MenuItem();
             menuItem.setName(name);
@@ -376,16 +383,84 @@ public class DataInitializer {
             }
             menuItem.setRestaurantId(restaurantId);
             menuItem.setUserId(1L);
-            
+
             // Set timestamps
             Timestamp now = new Timestamp(System.currentTimeMillis());
             menuItem.setCreatedAt(now);
             menuItem.setUpdatedAt(now);
-            
+
             return menuItemRepository.save(menuItem);
         } catch (Exception e) {
             System.err.println("Error creating menu item: " + e.getMessage());
             return null;
         }
     }
-} 
+    // Creates a mock order with only essential fields populated.
+    // The orderStatus is set as PENDING. Other statuses such as ACCEPTED, DELIVERED must be set by other parties!
+    // estimatedDeliveryTime will be updated later by the assigned courier after pickup.
+
+    private void createMockOrder(Customer customer, Restaurant restaurant) {
+        try {
+            System.out.println("Creating mock order for customer: " + customer.getUser().getUsername());
+
+            // Fetch menu items ONLY for this restaurant
+            List<MenuItem> menuItems = menuItemRepository.findByRestaurantId(restaurant.getId());
+
+            if (menuItems.isEmpty()) {
+                System.err.println("No menu items found for restaurant: " + restaurant.getName());
+                return;
+            }
+
+            // Limit to first 2 items to keep it simple
+            List<MenuItem> selectedItems = menuItems.size() > 2 ? menuItems.subList(0, 2) : menuItems;
+
+            // Create Order
+            Order mockOrder = new Order();
+            mockOrder.setCustomer(customer);
+            mockOrder.setRestaurant(restaurant);
+            mockOrder.setOrderStatus(OrderStatus.PENDING);
+            mockOrder.setPaymentStatus(PaymentStatus.PAID);
+            mockOrder.setDeliveryAddress("123 Mockingbird Lane");
+            mockOrder.setPlacedAt(new Timestamp(System.currentTimeMillis()));
+            mockOrder.setTotalAmount(BigDecimal.ZERO); // Will be updated
+            mockOrder.setTotalCalories(0);
+            mockOrder.setSpecialInstructions("Bring it hot please");
+
+            // Save order first to generate ID
+            mockOrder = orderRepository.save(mockOrder);
+
+            // Create OrderItems
+            List<OrderItem> orderItems = new ArrayList<>();
+            BigDecimal totalAmount = BigDecimal.ZERO;
+            int totalCalories = 0;
+
+            for (MenuItem item : selectedItems) {
+                OrderItem orderItem = new OrderItem();
+                orderItem.setOrder(mockOrder);
+                orderItem.setMenuItem(item);
+                orderItem.setQuantity(2); // 2 items each
+                orderItem.setPriceAtOrder(BigDecimal.valueOf(item.getPrice()));
+                orderItem.setSubtotal(BigDecimal.valueOf(item.getPrice() * 2));
+                orderItem.setCalories(item.getCalories() != null ? item.getCalories() * 2 : 0);
+
+                totalAmount = totalAmount.add(orderItem.getSubtotal());
+                totalCalories += orderItem.getCalories();
+
+                orderItems.add(orderItem);
+            }
+
+            mockOrder.setOrderItems(orderItems);
+            mockOrder.setTotalAmount(totalAmount);
+            mockOrder.setTotalCalories(totalCalories);
+
+            // Save order with items
+            orderRepository.save(mockOrder);
+
+            System.out.println("Mock order created successfully for customer: " + customer.getUser().getUsername());
+        } catch (Exception e) {
+            System.err.println("Failed to create mock order: " + e.getMessage());
+        }
+    }
+
+
+}
