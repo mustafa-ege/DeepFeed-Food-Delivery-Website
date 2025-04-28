@@ -37,9 +37,21 @@ public class OrderController {
     @PatchMapping("/{orderId}/status")
     public ResponseEntity<Order> updateStatus(
             @PathVariable Long orderId,
-            @RequestParam OrderStatus newStatus
+            @RequestParam OrderStatus newStatus,
+            @RequestParam(required = false) String notes
     ) {
-        return ResponseEntity.ok(orderService.updateOrderStatus(orderId, newStatus));
+        return ResponseEntity.ok(orderService.updateOrderStatus(orderId, newStatus, notes));
+    }
+
+    /**
+     * Get all orders for restaurants owned by a specific restaurant owner.
+     * 
+     * @param ownerUserId The USER ID of the restaurant owner (not the owner ID)
+     * @return List of orders for all restaurants owned by this owner
+     */
+    @GetMapping("/by-restaurant-owner/{ownerUserId}")
+    public ResponseEntity<List<Order>> getOrdersByRestaurantOwner(@PathVariable Long ownerUserId) {
+        return ResponseEntity.ok(orderService.getOrdersByRestaurantOwner(ownerUserId));
     }
 
 }

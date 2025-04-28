@@ -22,6 +22,7 @@ import UseCaseSelection from './components/UseCaseSelection';
 import MenuManagement from './components/menu/MenuManagement';
 import RestaurantSelection from './components/restaurant/RestaurantSelection';
 import RestaurantMenu from './components/restaurant/RestaurantMenu';
+import OrderManagement from './components/restaurant/OrderManagement';
 // Add others when implemented:
 // import OrderConfirmation from './components/restaurant/OrderConfirmation';
 // import OrderHistory from './components/restaurant/OrderHistory';
@@ -66,6 +67,16 @@ function App() {
                   element={
                     <ProtectedRoute 
                       element={<MenuManagement />} 
+                      allowedRoles={['RESTAURANT_OWNER', 'ADMIN']} 
+                    />
+                  } 
+                />
+                
+                <Route 
+                  path="/order-management" 
+                  element={
+                    <ProtectedRoute 
+                      element={<OrderManagement />} 
                       allowedRoles={['RESTAURANT_OWNER', 'ADMIN']} 
                     />
                   } 
