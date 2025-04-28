@@ -306,33 +306,8 @@ public class DataInitializer {
             createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo);
             createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)));
 
-            // Create orders for chat testing
-            System.out.println("Creating orders for chat testing...");
-            
-            // Get default users
-            User defaultCustomer = userRepository.findByUsername("customer")
-                    .orElseThrow(() -> new RuntimeException("Default customer not found"));
-            User defaultRestaurantOwner = userRepository.findByUsername("owner")
-                    .orElseThrow(() -> new RuntimeException("Default restaurant owner not found"));
-            User defaultCourier = userRepository.findByUsername("courier")
-                    .orElseThrow(() -> new RuntimeException("Default courier not found"));
-
-            // Get default customer and restaurant
-            Customer chatTestCustomer = customerRepository.findByUser(defaultCustomer)
-                    .orElseThrow(() -> new RuntimeException("Default customer entity not found"));
-            Restaurant chatTestRestaurant = restaurantRepository.findAll().stream()
-                    .filter(r -> r.getUserId().equals(defaultRestaurantOwner.getId()))
-                    .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Default restaurant not found"));
-
-            // Create orders with different statuses for chat testing
-            createMockOrder(chatTestCustomer, chatTestRestaurant, "Please deliver to the front door", OrderStatus.PENDING, null);
-            createMockOrder(chatTestCustomer, chatTestRestaurant, "Extra napkins please", OrderStatus.CONFIRMED, null);
-            createMockOrder(chatTestCustomer, chatTestRestaurant, "No onions in the burger", OrderStatus.IN_PREPARATION, null);
-            createMockOrder(chatTestCustomer, chatTestRestaurant, "Ring the bell twice", OrderStatus.READY_FOR_PICKUP, null);
-            createMockOrder(chatTestCustomer, chatTestRestaurant, "Leave at the reception", OrderStatus.DELIVERED, null);
-
-            System.out.println("Chat test orders created successfully!");
+            // Create orders for chat testing with courier assigned
+            createMockOrderWithCourier(customer, restaurant, courier, "Chat test with courier assigned", OrderStatus.READY_FOR_PICKUP, null);
         };
     }
 
@@ -538,5 +513,97 @@ public class DataInitializer {
         }
     }
 
+    private void createMockOrderWithCourier(Customer customer, Restaurant restaurant, Courier courier, String specialInstructions, OrderStatus status, Timestamp placedAtOverride) {
+        try {
+            System.out.println("Creating mock order with courier for customer: " + customer.getUser().getUsername() + " at restaurant: " + restaurant.getName() + " with status: " + status);
+
+            // Fetch menu items ONLY for this restaurant
+            List<MenuItem> menuItems = menuItemRepository.findByRestaurantId(restaurant.getId());
+
+            if (menuItems.isEmpty()) {
+                System.err.println("No menu items found for restaurant: " + restaurant.getName());
+                return;
+            }
+
+            // Limit to first 2 items to keep it simple
+            List<MenuItem> selectedItems = menuItems.size() > 2 ? menuItems.subList(0, 2) : menuItems;
+
+            // Create Order
+            Order mockOrder = new Order();
+            mockOrder.setCustomer(customer);
+            mockOrder.setRestaurant(restaurant);
+            mockOrder.setCourier(courier);
+            mockOrder.setOrderStatus(status);
+            mockOrder.setPaymentStatus(PaymentStatus.PAID);
+            mockOrder.setDeliveryAddress("123 Mockingbird Lane");
+
+            // Use provided timestamp or current time
+            Timestamp orderTime = placedAtOverride != null ? placedAtOverride : new Timestamp(System.currentTimeMillis());
+            mockOrder.setPlacedAt(orderTime);
+
+            // Set status timestamps based on status
+            if (status == OrderStatus.CONFIRMED || status == OrderStatus.IN_PREPARATION ||
+                status == OrderStatus.READY_FOR_PICKUP || status == OrderStatus.DELIVERED) {
+                mockOrder.setAcceptedAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(1)));
+            }
+            if (status == OrderStatus.DELIVERED) {
+                mockOrder.setPickedUpAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(2)));
+                mockOrder.setDeliveredAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(3)));
+            }
+
+            // Set status related data
+            if (status == OrderStatus.REJECTED) {
+                mockOrder.setRejectionReason("Item unavailable at this time");
+            } else if (status == OrderStatus.CONFIRMED) {
+                mockOrder.setStatusNotes("Order confirmed, preparing soon");
+            } else if (status == OrderStatus.IN_PREPARATION) {
+                mockOrder.setStatusNotes("Your order is being prepared");
+            } else if (status == OrderStatus.READY_FOR_PICKUP) {
+                mockOrder.setStatusNotes("Your order is ready for pickup/delivery");
+            } else if (status == OrderStatus.DELIVERED) {
+                mockOrder.setStatusNotes("Order successfully delivered");
+            }
+
+            mockOrder.setTotalAmount(BigDecimal.ZERO); // Will be updated
+            mockOrder.setTotalCalories(0);
+            mockOrder.setSpecialInstructions(specialInstructions);
+
+            // Save order first to generate ID
+            mockOrder = orderRepository.save(mockOrder);
+
+            // Create OrderItems
+            List<OrderItem> orderItems = new ArrayList<>();
+            BigDecimal totalAmount = BigDecimal.ZERO;
+            int totalCalories = 0;
+
+            for (MenuItem item : selectedItems) {
+                OrderItem orderItem = new OrderItem();
+                orderItem.setOrder(mockOrder);
+                orderItem.setMenuItem(item);
+                orderItem.setQuantity(2); // 2 items each
+                orderItem.setPriceAtOrder(BigDecimal.valueOf(item.getPrice()));
+                orderItem.setSubtotal(BigDecimal.valueOf(item.getPrice() * 2));
+                orderItem.setCalories(item.getCalories() != null ? item.getCalories() * 2 : 0);
+
+                totalAmount = totalAmount.add(orderItem.getSubtotal());
+                totalCalories += orderItem.getCalories();
+
+                orderItems.add(orderItem);
+            }
+
+            mockOrder.setOrderItems(orderItems);
+            mockOrder.setTotalAmount(totalAmount);
+            mockOrder.setTotalCalories(totalCalories);
+
+            // Save order with items
+            orderRepository.save(mockOrder);
+
+            System.out.println("Mock order with courier created successfully for customer: " + customer.getUser().getUsername() +
+                " at restaurant: " + restaurant.getName() + " with status: " + status);
+        } catch (Exception e) {
+            System.err.println("Failed to create mock order with courier: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 
 }

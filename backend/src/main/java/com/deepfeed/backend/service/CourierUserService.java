@@ -29,6 +29,8 @@ public interface CourierUserService {
     @Transactional
     Order updateOrderStatus(Long courierId, Long orderId, OrderStatus status);
 
+    List<Order> getOrdersByUserId(Long userId);
+
 //    List<Order> getCurrentOrdersForCourier(Long courierId);
 //
 //    List<Order> getOrderHistoryForCourier(Long courierId);

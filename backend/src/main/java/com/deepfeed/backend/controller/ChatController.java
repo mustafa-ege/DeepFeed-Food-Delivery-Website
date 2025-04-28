@@ -83,4 +83,14 @@ public class ChatController {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return ResponseEntity.ok(chatService.getUnreadMessageCount(user));
     }
+
+    @GetMapping("/rooms/{chatRoomId}/unread/count/{userId}")
+    public ResponseEntity<Long> getUnreadMessageCountByChatRoom(
+            @PathVariable Long chatRoomId,
+            @PathVariable Long userId
+    ) {
+        User user = userService.getUserById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return ResponseEntity.ok(chatService.getUnreadMessageCountByChatRoom(chatRoomId, userId));
+    }
 } 

@@ -33,17 +33,15 @@ const ChatScreen = () => {
         if (selectedRoom) {
             fetchMessages();
             // Mark messages as read when opening a chat room
-            markMessagesAsRead();
-            // Optimistically update unread counts for this room and global
-            if (roomUnreadCounts[selectedRoom.id] > 0) {
-                const newCounts = { ...roomUnreadCounts, [selectedRoom.id]: 0 };
-                setRoomUnreadCounts(newCounts);
+            markMessagesAsRead().then(() => {
+                // After marking messages as read, update unread counts
+                fetchUnreadCounts();
                 // Update global unread count in ChatIcon
                 if (chatIconRef.current && chatIconRef.current.setUnreadCount) {
-                    const totalUnread = Object.values(newCounts).reduce((a, b) => a + b, 0);
+                    const totalUnread = Object.values(roomUnreadCounts).reduce((a, b) => a + b, 0);
                     chatIconRef.current.setUnreadCount(totalUnread);
                 }
-            }
+            });
         }
     }, [selectedRoom]);
 
@@ -99,6 +97,11 @@ const ChatScreen = () => {
             await axios.post(`/api/chat/rooms/${selectedRoom.id}/read`, null, {
                 params: { userId: currentUser.userId }
             });
+            // Optimistically update unread counts for this room
+            setRoomUnreadCounts(prev => ({
+                ...prev,
+                [selectedRoom.id]: 0
+            }));
         } catch (error) {
             console.error('Error marking messages as read:', error);
         }
@@ -165,7 +168,7 @@ const ChatScreen = () => {
     const fetchCourierOrders = async () => {
         setLoadingOrders(true);
         try {
-            const response = await axios.get(`/api/courier/${currentUser.userId}/orders/current`);
+            const response = await axios.get(`/api/courier/user/${currentUser.userId}/orders`);
             setOrders(response.data);
         } catch (error) {
             setOrders([]);
@@ -181,11 +184,8 @@ const ChatScreen = () => {
         const counts = {};
         await Promise.all(chatRooms.map(async (room) => {
             try {
-                const res = await axios.get(`/api/chat/rooms/${room.id}/messages`);
-                // Count unread messages for this user
-                counts[room.id] = Array.isArray(res.data)
-                    ? res.data.filter(m => !m.isRead && m.sender.id !== currentUser.userId).length
-                    : 0;
+                const res = await axios.get(`/api/chat/rooms/${room.id}/unread/count/${currentUser.userId}`);
+                counts[room.id] = res.data;
             } catch {
                 counts[room.id] = 0;
             }

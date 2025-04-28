@@ -22,4 +22,6 @@ public interface ChatService {
     void markMessagesAsRead(ChatRoom chatRoom, User user);
     
     Long getUnreadMessageCount(User user);
+
+    Long getUnreadMessageCountByChatRoom(Long chatRoomId, Long userId);
 } 

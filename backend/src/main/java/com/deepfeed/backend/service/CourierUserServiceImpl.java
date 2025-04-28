@@ -2,10 +2,13 @@ package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.User;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.repository.CourierRepository;
 import com.deepfeed.backend.repository.OrderRepository;
+import com.deepfeed.backend.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +25,9 @@ public class CourierUserServiceImpl implements CourierUserService {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Override
     public Optional<Courier> getCourierById(Long id) {
@@ -135,6 +141,22 @@ public class CourierUserServiceImpl implements CourierUserService {
             default:
                 return false;
         }
+    }
+
+    @Override
+    public List<Order> getOrdersByUserId(Long userId) {
+        Optional<Courier> courierOptional = courierRepository.findByUser(userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found")));
+        
+        if (courierOptional.isEmpty()) {
+            return Collections.emptyList();
+        }
+        
+        Courier courier = courierOptional.get();
+        return orderRepository.findAll().stream()
+                .filter(order -> order.getCourier() != null && 
+                        order.getCourier().getId().equals(courier.getId()))
+                .toList();
     }
 
 //    @Override

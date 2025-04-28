@@ -54,9 +54,10 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
+    @Transactional
     public ChatRoom getChatRoomByOrder(Order order) {
         return chatRoomRepository.findByOrder(order)
-                .orElseThrow(() -> new EntityNotFoundException("Chat room not found for order"));
+                .orElseGet(() -> createChatRoom(order));
     }
 
     @Override
@@ -91,5 +92,10 @@ public class ChatServiceImpl implements ChatService {
     @Override
     public Long getUnreadMessageCount(User user) {
         return chatRoomRepository.countUnreadMessagesByUserId(user.getId());
+    }
+
+    @Override
+    public Long getUnreadMessageCountByChatRoom(Long chatRoomId, Long userId) {
+        return messageRepository.countUnreadMessagesByChatRoomAndUser(chatRoomId, userId);
     }
 } 
