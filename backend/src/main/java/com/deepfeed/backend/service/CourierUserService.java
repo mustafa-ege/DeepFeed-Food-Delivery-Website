@@ -2,6 +2,7 @@ package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,9 @@ public interface CourierUserService {
 
     @Transactional
     Order updateOrderStatus(Long courierId, Long orderId, OrderStatus status);
+
+    @Transactional
+    boolean registerCourierToRestaurant(Long courierId, Restaurant restaurant);
 
 //    List<Order> getCurrentOrdersForCourier(Long courierId);
 //
