@@ -2,6 +2,7 @@ package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.repository.CourierRepository;
@@ -135,6 +136,26 @@ public class CourierUserServiceImpl implements CourierUserService {
             default:
                 return false;
         }
+    }
+    @Override
+
+    @Transactional
+    public boolean registerCourierToRestaurant(Long courierId, Restaurant restaurant) {
+        Optional<Courier> optionalCourier = courierRepository.findById(courierId);
+
+        if (optionalCourier.isEmpty()) {
+            return false;
+        }
+
+        Courier courier = optionalCourier.get();
+        boolean added = courier.addRestaurant(restaurant);
+
+        if (!added) {
+            return false; // Already registered to 5 restaurants
+        }
+
+        courierRepository.save(courier);
+        return true;
     }
 
 //    @Override

@@ -2,12 +2,14 @@ package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.dto.CourierAvailabilityStatusDTO;
 import com.deepfeed.backend.model.dto.OrderStatusUpdateDTO;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.repository.OrderRepository;
 import com.deepfeed.backend.service.CourierUserService;
+import com.deepfeed.backend.service.RestaurantService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +27,9 @@ public class CourierUserController {
     
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private RestaurantService restaurantService;
 
     // Get courier profile by ID
     @GetMapping("/{courierId}")
@@ -132,4 +137,22 @@ public class CourierUserController {
             
         return ResponseEntity.ok(orderHistory);
     }
+
+    @PostMapping("/{courierId}/register-restaurant/{restaurantId}")
+    public ResponseEntity<String> registerCourierWithRestaurant(@PathVariable Long courierId,
+                                                                @PathVariable Long restaurantId) {
+        Optional<Restaurant> restaurantOptional = Optional.ofNullable(restaurantService.getRestaurantById(restaurantId));
+        if (restaurantOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        boolean registered = courierUserService.registerCourierToRestaurant(courierId, restaurantOptional.get());
+
+        if (!registered) {
+            return ResponseEntity.badRequest().body("Courier already registered to 5 restaurants or invalid data.");
+        }
+
+        return ResponseEntity.ok("Courier registered to restaurant successfully.");
+    }
+
 }
