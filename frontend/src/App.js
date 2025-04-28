@@ -7,6 +7,8 @@ import { clearRestaurantId } from './utils/restaurantUtils';
 // Context Providers
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
+import { useContext } from 'react';
+import { AuthContext } from './context/AuthContext';
 
 // Components
 import Header from './components/Header';
@@ -23,20 +25,27 @@ import MenuManagement from './components/menu/MenuManagement';
 import RestaurantSelection from './components/restaurant/RestaurantSelection';
 import RestaurantMenu from './components/restaurant/RestaurantMenu';
 import OrderManagement from './components/restaurant/OrderManagement';
+import CheckoutPage from './components/cart/CheckoutPage';
+
 // Add others when implemented:
 // import OrderConfirmation from './components/restaurant/OrderConfirmation';
 // import OrderHistory from './components/restaurant/OrderHistory';
 
-function App() {
-  // Clear restaurantId from localStorage when app loads
-  useEffect(() => {
-    // This ensures we start with the default restaurant ID (1)
-    clearRestaurantId();
-    console.log('Cleared restaurant ID, will use default ID: 1');
-  }, []);
+function AppContent() {
+    const { loading } = useContext(AuthContext);
+
+    useEffect(() => {
+        // Clear restaurantId from localStorage when app loads
+        clearRestaurantId();
+        console.log('Cleared restaurant ID, will use default ID: 1');
+    }, []);
+
+    if (loading) {
+        return <div className="text-center p-5">Loading user...</div>; // ⬅️ simple loading message
+    }
+
 
   return (
-    <AuthProvider>
       <CartProvider>
         <Router>
           <div className="app">
@@ -71,17 +80,17 @@ function App() {
                     />
                   } 
                 />
-                
-                <Route 
-                  path="/order-management" 
+
+                <Route
+                  path="/order-management"
                   element={
-                    <ProtectedRoute 
-                      element={<OrderManagement />} 
-                      allowedRoles={['RESTAURANT_OWNER', 'ADMIN']} 
+                    <ProtectedRoute
+                      element={<OrderManagement />}
+                      allowedRoles={['RESTAURANT_OWNER', 'ADMIN']}
                     />
-                  } 
+                  }
                 />
-                
+
                 <Route 
                   path="/restaurant-selection" 
                   element={
@@ -121,14 +130,32 @@ function App() {
                     />
                   } 
                 />
+                <Route
+                    path="/checkout"
+                    element={
+                    <ProtectedRoute
+                        element={<CheckoutPage />}
+                        allowedRoles={['CUSTOMER', 'ADMIN']}
+                    />
+                }
+                />
+
               </Routes>
             </main>
             <CartSidebar />
           </div>
         </Router>
       </CartProvider>
-    </AuthProvider>
   );
 }
 
+function App() {
+    return (
+        <AuthProvider>
+            <AppContent />
+        </AuthProvider>
+    );
+}
+
 export default App;
+

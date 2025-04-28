@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { AuthContext } from '../../context/AuthContext';
+import axios from 'axios';
 import { Button, Spinner } from 'react-bootstrap';
 import { FaFireAlt } from 'react-icons/fa';
 import '../../styles/CartSidebar.css';
@@ -15,44 +17,64 @@ const CartSidebar = () => {
         updateQuantity,
         removeItem,
         clearCart,
-        customerId
     } = useCart();
 
-    const navigate = useNavigate();
+    const { currentUser } = useContext(AuthContext);
     const [checkoutLoading, setCheckoutLoading] = useState(false);
+    const [customerId, setCustomerId] = useState(null);
 
-    // 🔧 Patched version: no backend call
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (!currentUser?.userId) return; // Skip if no userId yet
+
+        const fetchCustomerId = async () => {
+            try {
+                const response = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
+                setCustomerId(response.data.id);
+            } catch (err) {
+                console.error('Failed to fetch customer ID:', err);
+            }
+        };
+
+        fetchCustomerId();
+    }, [currentUser?.userId]);  // This is the dependency, when this changes i.e the userId is loaded the function will run again
+
+
     const handleCheckout = async () => {
-        if (!cart || cart.cartItems.length === 0) return;
+        console.log(cart);
+        if (!cart || cart.cartItems.length === 0 || !cart.customer?.id) return;
 
-        setCheckoutLoading(true);
-
-        try {
-            await clearCart(customerId); // Optional: clear the cart visually
-            closeCart();
-            navigate('/order-confirmation/fake-id'); // Simulate checkout success
-        } catch (err) {
-            console.error('Error during patched checkout:', err);
-        } finally {
-            setCheckoutLoading(false);
-        }
+        closeCart(); // no need for async wait here
+        navigate('/checkout');
     };
+
 
     const handleUpdateQuantity = (menuItemId, newQuantity) => {
+        const realCustomerId = cart?.customer?.id;
+
+
+        console.log('Trying update:', { menuItemId, newQuantity, realCustomerId });
+
+        if (!realCustomerId) return;
+
         if (newQuantity < 1) {
-            removeItem(cart.customer_id, menuItemId);
+            removeItem(realCustomerId, menuItemId);
         } else {
-            updateQuantity(cart.customer_id, menuItemId, newQuantity);
+            updateQuantity(realCustomerId, menuItemId, newQuantity);
         }
     };
+
 
     if (!isCartOpen) return null;
 
     const subtotal = cart?.cartItems.reduce((acc, item) =>
-        acc + (item.menuItem?.price || 0) * item.quantity, 0);
+        acc + (item.menuItem?.price || 0) * item.quantity, 0
+    );
 
     const totalCalories = cart?.cartItems.reduce((acc, item) =>
-        acc + (item.menuItem?.calories || 0) * item.quantity, 0);
+        acc + (item.menuItem?.calories || 0) * item.quantity, 0
+    );
 
     return (
         <div className="cart-sidebar-overlay">
@@ -119,7 +141,7 @@ const CartSidebar = () => {
 
                                             <button
                                                 className="remove-btn"
-                                                onClick={() => removeItem(cart.customer_id, item.menu_item_id)}
+                                                onClick={() => removeItem(customerId || cart?.customer_id, item.menu_item_id)}
                                             >
                                                 🗑️
                                             </button>
@@ -151,7 +173,7 @@ const CartSidebar = () => {
                             <div className="cart-actions">
                                 <Button
                                     variant="outline-secondary"
-                                    onClick={() => clearCart(cart.customer_id)}
+                                    onClick={() => clearCart(customerId || cart?.customer_id)}
                                     disabled={loading || checkoutLoading}
                                     className="clear-cart-btn"
                                 >
