@@ -46,6 +46,12 @@ public class Order {
     private PaymentStatus paymentStatus;
 
     private String specialInstructions;
+    
+    @Column(length = 500)
+    private String rejectionReason; // Reason if the order is rejected
+    
+    @Column(length = 500)
+    private String statusNotes; // Additional notes for status updates
 
     private BigDecimal totalAmount;
     private Integer totalCalories;
