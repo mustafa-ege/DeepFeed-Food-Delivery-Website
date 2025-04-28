@@ -287,19 +287,19 @@ public class DataInitializer {
 
             // Create multiple orders for owner1 and owner2
             System.out.println("Creating sample orders for restaurant owners...");
-            
+
             // Create orders for owner1's first restaurant (restaurant 1)
             createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null);
-            
+
             Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
             createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);
-            
+
             Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
             createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);
-            
+
             // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
             createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
-            
+
             // Create orders for owner2's restaurant (restaurant 2)
             createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null);
             createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo);
@@ -440,13 +440,13 @@ public class DataInitializer {
             mockOrder.setOrderStatus(status);
             mockOrder.setPaymentStatus(PaymentStatus.PAID);
             mockOrder.setDeliveryAddress("123 Mockingbird Lane");
-            
+
             // Use provided timestamp or current time
             Timestamp orderTime = placedAtOverride != null ? placedAtOverride : new Timestamp(System.currentTimeMillis());
             mockOrder.setPlacedAt(orderTime);
-            
+
             // Set status timestamps based on status
-            if (status == OrderStatus.CONFIRMED || status == OrderStatus.IN_PREPARATION || 
+            if (status == OrderStatus.CONFIRMED || status == OrderStatus.IN_PREPARATION ||
                 status == OrderStatus.READY_FOR_PICKUP || status == OrderStatus.DELIVERED) {
                 mockOrder.setAcceptedAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(1)));
             }
@@ -454,7 +454,7 @@ public class DataInitializer {
                 mockOrder.setPickedUpAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(2)));
                 mockOrder.setDeliveredAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(3)));
             }
-            
+
             // Set status related data
             if (status == OrderStatus.REJECTED) {
                 mockOrder.setRejectionReason("Item unavailable at this time");
@@ -467,7 +467,7 @@ public class DataInitializer {
             } else if (status == OrderStatus.DELIVERED) {
                 mockOrder.setStatusNotes("Order successfully delivered");
             }
-            
+
             mockOrder.setTotalAmount(BigDecimal.ZERO); // Will be updated
             mockOrder.setTotalCalories(0);
             mockOrder.setSpecialInstructions(specialInstructions);
@@ -502,7 +502,7 @@ public class DataInitializer {
             // Save order with items
             orderRepository.save(mockOrder);
 
-            System.out.println("Mock order created successfully for customer: " + customer.getUser().getUsername() + 
+            System.out.println("Mock order created successfully for customer: " + customer.getUser().getUsername() +
                 " at restaurant: " + restaurant.getName() + " with status: " + status);
         } catch (Exception e) {
             System.err.println("Failed to create mock order: " + e.getMessage());

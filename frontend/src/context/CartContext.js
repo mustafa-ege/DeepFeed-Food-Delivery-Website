@@ -175,7 +175,6 @@ export function CartProvider({ children }) {
         setLoading(true);
         setError(null);
         try {
-            // Use provided ID or get the current customer ID
             let id = custId;
             if (!id) {
                 id = await getCurrentCustomerId();
@@ -184,12 +183,8 @@ export function CartProvider({ children }) {
                 }
             }
 
-            // Matches the backend endpoint /api/cart/update
             const response = await fetch(`/api/cart/update?customerId=${id}&menuItemId=${menuItemId}&quantity=${quantity}`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                }
+                method: 'PATCH'
             });
 
             if (!response.ok) {
@@ -204,6 +199,7 @@ export function CartProvider({ children }) {
             setLoading(false);
         }
     };
+
 
     const removeItem = async (custId, menuItemId) => {
         setLoading(true);
