@@ -3,6 +3,7 @@ package com.deepfeed.backend.config;
 import com.deepfeed.backend.model.*;
 import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.repository.*;
+import com.deepfeed.backend.service.RestaurantOwnerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.ArrayList;
 import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 public class DataInitializer {
@@ -36,7 +38,9 @@ public class DataInitializer {
     @Autowired
     private CourierRepository courierRepository;
 
-    // Define a constant for the placeholder image
+    @Autowired
+    private RestaurantOwnerService restaurantOwnerService;
+
     private static final String PLACEHOLDER_IMAGE_URL = "uploads/cc83fdd3-2597-44d8-98ca-d2b62a5fa16c.jpg";
 
     @Bean
@@ -335,10 +339,12 @@ public class DataInitializer {
     
     private void addRestaurantToOwner(RestaurantOwner owner, Long restaurantId) {
         try {
-            owner.getOwnedRestaurantIds().add(restaurantId);
-            restaurantOwnerRepository.save(owner);
+            // Use the service method instead of manual update to ensure consistency
+            restaurantOwnerService.addRestaurantToOwner(owner.getOwnerId(), restaurantId);
+            System.out.println("Added restaurant ID " + restaurantId + " to owner ID " + owner.getOwnerId());
         } catch (Exception e) {
             System.err.println("Error adding restaurant to owner: " + e.getMessage());
+            e.printStackTrace();
         }
     }
     

@@ -35,4 +35,14 @@ public interface OrderService {
      * Updates the order status and assigns a courier in one operation
      */
     Order updateOrderStatusAndAssignCourier(Long orderId, OrderStatus newStatus, Long courierId);
+
+    /**
+     * Gets all orders for a specific restaurant
+     */
+    List<Order> getOrdersByRestaurantId(Long restaurantId);
+
+    /**
+     * Updates an order (used for updating fields other than just status)
+     */
+    Order updateOrder(Order order);
 }

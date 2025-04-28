@@ -193,4 +193,25 @@ public class OrderServiceImpl implements OrderService {
         // TODO
         return null;
     }
+    
+    @Override
+    public List<Order> getOrdersByRestaurantId(Long restaurantId) {
+        // Ensure restaurant exists
+        restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant not found with ID: " + restaurantId));
+        
+        // Call repository method to find orders by restaurant ID
+        return orderRepository.findByRestaurantId(restaurantId);
+    }
+    
+    @Override
+    @Transactional
+    public Order updateOrder(Order order) {
+        // Validate that the order exists
+        orderRepository.findById(order.getOrderId())
+                .orElseThrow(() -> new EntityNotFoundException("Order not found with ID: " + order.getOrderId()));
+        
+        // Save the updated order
+        return orderRepository.save(order);
+    }
 }
