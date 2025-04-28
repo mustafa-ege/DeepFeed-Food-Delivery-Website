@@ -37,6 +37,17 @@ const UseCaseSelection = () => {
       frequency: 'Weekly',
       status: 'Implemented',
       path: '/menu-management'
+    },
+    {
+      id: 4,
+      title: 'UC-DF-07',
+      name: 'Manage Orders',
+      description: 'Allows restaurant owners to view and manage incoming orders.',
+      detailedDescription: 'Allows restaurant owners to view, accept, or cancel orders placed by customers for their restaurants. Provides visibility of order status and history.',
+      priority: 'High',
+      frequency: 'Daily',
+      status: 'Implemented',
+      path: '/order-management'
     }
   ];
 
@@ -100,6 +111,15 @@ const UseCaseSelection = () => {
                     <li>View and modify cart contents</li>
                     <li>Complete checkout process</li>
                     <li>View order status and history</li>
+                  </ul>
+              )}
+              
+              {selectedUseCaseData.id === 4 && (
+                  <ul>
+                    <li>View all orders for owned restaurants</li>
+                    <li>Filter orders by status</li>
+                    <li>Accept or reject pending orders</li>
+                    <li>Track order status through the delivery process</li>
                   </ul>
               )}
             </div>

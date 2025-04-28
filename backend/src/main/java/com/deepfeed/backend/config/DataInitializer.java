@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Configuration
 public class DataInitializer {
@@ -284,8 +285,26 @@ public class DataInitializer {
 
             System.out.println("Sample data has been initialized!");
 
-            // Create the mock order
-            createMockOrder(customer,restaurant);
+            // Create multiple orders for owner1 and owner2
+            System.out.println("Creating sample orders for restaurant owners...");
+            
+            // Create orders for owner1's first restaurant (restaurant 1)
+            createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null);
+            
+            Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
+            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);
+            
+            Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
+            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);
+            
+            // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
+            createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
+            
+            // Create orders for owner2's restaurant (restaurant 2)
+            createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null);
+            createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo);
+            createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo);
+            createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)));
         };
     }
 
@@ -399,9 +418,9 @@ public class DataInitializer {
     // The orderStatus is set as PENDING. Other statuses such as ACCEPTED, DELIVERED must be set by other parties!
     // estimatedDeliveryTime will be updated later by the assigned courier after pickup.
 
-    private void createMockOrder(Customer customer, Restaurant restaurant) {
+    private void createMockOrder(Customer customer, Restaurant restaurant, String specialInstructions, OrderStatus status, Timestamp placedAtOverride) {
         try {
-            System.out.println("Creating mock order for customer: " + customer.getUser().getUsername());
+            System.out.println("Creating mock order for customer: " + customer.getUser().getUsername() + " at restaurant: " + restaurant.getName() + " with status: " + status);
 
             // Fetch menu items ONLY for this restaurant
             List<MenuItem> menuItems = menuItemRepository.findByRestaurantId(restaurant.getId());
@@ -418,13 +437,40 @@ public class DataInitializer {
             Order mockOrder = new Order();
             mockOrder.setCustomer(customer);
             mockOrder.setRestaurant(restaurant);
-            mockOrder.setOrderStatus(OrderStatus.PENDING);
+            mockOrder.setOrderStatus(status);
             mockOrder.setPaymentStatus(PaymentStatus.PAID);
             mockOrder.setDeliveryAddress("123 Mockingbird Lane");
-            mockOrder.setPlacedAt(new Timestamp(System.currentTimeMillis()));
+            
+            // Use provided timestamp or current time
+            Timestamp orderTime = placedAtOverride != null ? placedAtOverride : new Timestamp(System.currentTimeMillis());
+            mockOrder.setPlacedAt(orderTime);
+            
+            // Set status timestamps based on status
+            if (status == OrderStatus.CONFIRMED || status == OrderStatus.IN_PREPARATION || 
+                status == OrderStatus.READY_FOR_PICKUP || status == OrderStatus.DELIVERED) {
+                mockOrder.setAcceptedAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(1)));
+            }
+            if (status == OrderStatus.DELIVERED) {
+                mockOrder.setPickedUpAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(2)));
+                mockOrder.setDeliveredAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(3)));
+            }
+            
+            // Set status related data
+            if (status == OrderStatus.REJECTED) {
+                mockOrder.setRejectionReason("Item unavailable at this time");
+            } else if (status == OrderStatus.CONFIRMED) {
+                mockOrder.setStatusNotes("Order confirmed, preparing soon");
+            } else if (status == OrderStatus.IN_PREPARATION) {
+                mockOrder.setStatusNotes("Your order is being prepared");
+            } else if (status == OrderStatus.READY_FOR_PICKUP) {
+                mockOrder.setStatusNotes("Your order is ready for pickup/delivery");
+            } else if (status == OrderStatus.DELIVERED) {
+                mockOrder.setStatusNotes("Order successfully delivered");
+            }
+            
             mockOrder.setTotalAmount(BigDecimal.ZERO); // Will be updated
             mockOrder.setTotalCalories(0);
-            mockOrder.setSpecialInstructions("Bring it hot please");
+            mockOrder.setSpecialInstructions(specialInstructions);
 
             // Save order first to generate ID
             mockOrder = orderRepository.save(mockOrder);
@@ -456,9 +502,11 @@ public class DataInitializer {
             // Save order with items
             orderRepository.save(mockOrder);
 
-            System.out.println("Mock order created successfully for customer: " + customer.getUser().getUsername());
+            System.out.println("Mock order created successfully for customer: " + customer.getUser().getUsername() + 
+                " at restaurant: " + restaurant.getName() + " with status: " + status);
         } catch (Exception e) {
             System.err.println("Failed to create mock order: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 

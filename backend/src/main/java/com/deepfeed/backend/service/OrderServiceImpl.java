@@ -14,6 +14,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +26,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
+    private final RestaurantOwnerService restaurantOwnerService;
     //private final CourierRepository courierRepository;
 
     @Override
@@ -125,18 +127,45 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Order updateOrderStatus(Long orderId, OrderStatus newStatus) {
+        // Call the overloaded method with null notes
+        return updateOrderStatus(orderId, newStatus, null);
+    }
+
+    @Override
+    @Transactional
+    public Order updateOrderStatus(Long orderId, OrderStatus newStatus, String notes) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Order not found"));
 
         order.setOrderStatus(newStatus);
-
-        // Set timestamps optionally
-        if (newStatus == OrderStatus.CONFIRMED) {
-            order.setAcceptedAt(Timestamp.from(Instant.now()));
-        } else if (newStatus == OrderStatus.PICKED_UP) {
-            order.setPickedUpAt(Timestamp.from(Instant.now()));
-        } else if (newStatus == OrderStatus.DELIVERED) {
-            order.setDeliveredAt(Timestamp.from(Instant.now()));
+        
+        // Set status specific fields
+        switch (newStatus) {
+            case CONFIRMED:
+                order.setAcceptedAt(Timestamp.from(Instant.now()));
+                order.setStatusNotes(notes); // Additional information for confirmation
+                break;
+            case REJECTED:
+                order.setRejectionReason(notes); // Store rejection reason
+                break;
+            case IN_PREPARATION:
+            case READY_FOR_PICKUP:
+            case DELAYED:
+                order.setStatusNotes(notes); // Additional notes for status
+                break;
+            case PICKED_UP:
+                order.setPickedUpAt(Timestamp.from(Instant.now()));
+                order.setStatusNotes(notes);
+                break;
+            case DELIVERED:
+                order.setDeliveredAt(Timestamp.from(Instant.now()));
+                order.setStatusNotes(notes);
+                break;
+            default:
+                // For other statuses, just store the notes if provided
+                if (notes != null && !notes.isEmpty()) {
+                    order.setStatusNotes(notes);
+                }
         }
 
         return orderRepository.save(order);
@@ -192,5 +221,33 @@ public class OrderServiceImpl implements OrderService {
         return orderRepository.save(order);*/
         // TODO
         return null;
+    }
+
+    @Override
+    public List<Order> getOrdersByRestaurantOwner(Long ownerUserId) {
+        try {
+            // Get the restaurant owner by user ID
+            RestaurantOwner owner = restaurantOwnerService.getOwnerByUserId(ownerUserId);
+            
+            // Get the IDs of all restaurants owned by this owner
+            List<Long> ownedRestaurantIds = owner.getOwnedRestaurantIds();
+            
+            if (ownedRestaurantIds.isEmpty()) {
+                return new ArrayList<>();
+            }
+            
+            // Fetch orders for each restaurant and combine them
+            List<Order> ownerOrders = new ArrayList<>();
+            
+            for (Long restaurantId : ownedRestaurantIds) {
+                List<Order> restaurantOrders = orderRepository.findByRestaurantId(restaurantId);
+                ownerOrders.addAll(restaurantOrders);
+            }
+            
+            return ownerOrders;
+        } catch (EntityNotFoundException e) {
+            // Return empty list if owner not found
+            return new ArrayList<>();
+        }
     }
 }

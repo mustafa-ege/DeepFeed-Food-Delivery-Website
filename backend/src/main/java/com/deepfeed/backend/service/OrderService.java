@@ -25,6 +25,11 @@ public interface OrderService {
      * Updates the status of an order
      */
     Order updateOrderStatus(Long orderId, OrderStatus newStatus);
+    
+    /**
+     * Updates the status of an order with additional notes
+     */
+    Order updateOrderStatus(Long orderId, OrderStatus newStatus, String notes);
 
     /**
      * Assigns a courier to an order
@@ -35,4 +40,9 @@ public interface OrderService {
      * Updates the order status and assigns a courier in one operation
      */
     Order updateOrderStatusAndAssignCourier(Long orderId, OrderStatus newStatus, Long courierId);
+
+    /**
+     * Gets all orders for restaurants owned by a specific restaurant owner
+     */
+    List<Order> getOrdersByRestaurantOwner(Long ownerUserId);
 }
