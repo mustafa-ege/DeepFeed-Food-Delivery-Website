@@ -7,19 +7,21 @@ import { Container, Form, Button, Spinner, Alert } from 'react-bootstrap';
 
 const CheckoutPage = () => {
     const { cart, clearCart } = useCart();
-    const { currentUser } = useContext(AuthContext);
+    const { currentUser, loading: authLoading } = useContext(AuthContext); // 🆕
     const [address, setAddress] = useState('');
-    const [loading, setLoading] = useState(true); // Default true to wait
+    const [loading, setLoading] = useState(true); // Local loading for customer fetch
     const [error, setError] = useState(null);
     const [customerId, setCustomerId] = useState(null);
 
     const navigate = useNavigate();
 
     useEffect(() => {
+        if (authLoading) return; // Wait for auth first
+
         const fetchCustomerId = async () => {
             if (!currentUser?.userId) {
-                console.log('no current user');
-                setLoading(false); // ⬅️ STOP loading if no user
+                console.log('No current user');
+                setLoading(false);
                 return;
             }
 
@@ -29,12 +31,12 @@ const CheckoutPage = () => {
             } catch (err) {
                 console.error('Failed to fetch customer ID:', err);
             } finally {
-                setLoading(false); // ⬅️ STOP loading after API call finishes
+                setLoading(false);
             }
         };
 
         fetchCustomerId();
-    }, [currentUser]);
+    }, [currentUser, authLoading]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();

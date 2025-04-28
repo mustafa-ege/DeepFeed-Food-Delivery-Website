@@ -25,16 +25,10 @@ const CartSidebar = () => {
 
     const navigate = useNavigate();
 
-    // Fetch customer ID when the component mounts
     useEffect(() => {
-        const fetchCustomerId = async () => {
-            if (loading) return; // Don't do anything if still loading
-            console.log(currentUser);
-            if (!currentUser?.userId) {;
-                console.log('no current user');
-                return;
-            }
+        if (!currentUser?.userId) return; // Skip if no userId yet
 
+        const fetchCustomerId = async () => {
             try {
                 const response = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
                 setCustomerId(response.data.id);
@@ -44,7 +38,8 @@ const CartSidebar = () => {
         };
 
         fetchCustomerId();
-    }, [currentUser,loading]);
+    }, [currentUser?.userId]);  // This is the dependency, when this changes i.e the userId is loaded the function will run again
+
 
     const handleCheckout = async () => {
         console.log(cart);
