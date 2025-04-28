@@ -305,6 +305,34 @@ public class DataInitializer {
             createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo);
             createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo);
             createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)));
+
+            // Create orders for chat testing
+            System.out.println("Creating orders for chat testing...");
+            
+            // Get default users
+            User defaultCustomer = userRepository.findByUsername("customer")
+                    .orElseThrow(() -> new RuntimeException("Default customer not found"));
+            User defaultRestaurantOwner = userRepository.findByUsername("owner")
+                    .orElseThrow(() -> new RuntimeException("Default restaurant owner not found"));
+            User defaultCourier = userRepository.findByUsername("courier")
+                    .orElseThrow(() -> new RuntimeException("Default courier not found"));
+
+            // Get default customer and restaurant
+            Customer chatTestCustomer = customerRepository.findByUser(defaultCustomer)
+                    .orElseThrow(() -> new RuntimeException("Default customer entity not found"));
+            Restaurant chatTestRestaurant = restaurantRepository.findAll().stream()
+                    .filter(r -> r.getUserId().equals(defaultRestaurantOwner.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Default restaurant not found"));
+
+            // Create orders with different statuses for chat testing
+            createMockOrder(chatTestCustomer, chatTestRestaurant, "Please deliver to the front door", OrderStatus.PENDING, null);
+            createMockOrder(chatTestCustomer, chatTestRestaurant, "Extra napkins please", OrderStatus.CONFIRMED, null);
+            createMockOrder(chatTestCustomer, chatTestRestaurant, "No onions in the burger", OrderStatus.IN_PREPARATION, null);
+            createMockOrder(chatTestCustomer, chatTestRestaurant, "Ring the bell twice", OrderStatus.READY_FOR_PICKUP, null);
+            createMockOrder(chatTestCustomer, chatTestRestaurant, "Leave at the reception", OrderStatus.DELIVERED, null);
+
+            System.out.println("Chat test orders created successfully!");
         };
     }
 

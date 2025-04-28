@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Button, NavDropdown } from 'react-bootstrap';
 import { useCart } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
+import ChatIcon from './chat/ChatIcon';
 // import '../styles/Header.css'; // Uncomment if needed
 
 const Header = () => {
@@ -91,6 +92,10 @@ const Header = () => {
                   >
                     Order Food
                   </Link>
+                )}
+
+                {currentUser && (
+                  <ChatIcon />
                 )}
               </div>
             </Col>
