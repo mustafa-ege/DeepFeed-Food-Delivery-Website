@@ -1,14 +1,18 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, forwardRef, useImperativeHandle } from 'react';
 import { Badge, Nav } from 'react-bootstrap';
 import { FaComments } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
 
-const ChatIcon = () => {
-    const [unreadCount, setUnreadCount] = useState(0);
+const ChatIcon = forwardRef(({ initialUnread = 0 }, ref) => {
+    const [unreadCount, setUnreadCount] = useState(initialUnread);
     const { currentUser } = useContext(AuthContext);
     const navigate = useNavigate();
+
+    useImperativeHandle(ref, () => ({
+        setUnreadCount
+    }));
 
     useEffect(() => {
         const fetchUnreadCount = async () => {
@@ -52,6 +56,6 @@ const ChatIcon = () => {
             )}
         </Nav.Link>
     );
-};
+});
 
 export default ChatIcon; 

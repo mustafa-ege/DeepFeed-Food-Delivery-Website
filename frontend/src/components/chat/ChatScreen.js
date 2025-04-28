@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { Container, Row, Col, Card, ListGroup, Form, Button, Spinner, Badge } from 'react-bootstrap';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
+import { chatIconRef } from '../Header';
 
 const ChatScreen = () => {
     const [chatRooms, setChatRooms] = useState([]);
@@ -33,6 +34,16 @@ const ChatScreen = () => {
             fetchMessages();
             // Mark messages as read when opening a chat room
             markMessagesAsRead();
+            // Optimistically update unread counts for this room and global
+            if (roomUnreadCounts[selectedRoom.id] > 0) {
+                const newCounts = { ...roomUnreadCounts, [selectedRoom.id]: 0 };
+                setRoomUnreadCounts(newCounts);
+                // Update global unread count in ChatIcon
+                if (chatIconRef.current && chatIconRef.current.setUnreadCount) {
+                    const totalUnread = Object.values(newCounts).reduce((a, b) => a + b, 0);
+                    chatIconRef.current.setUnreadCount(totalUnread);
+                }
+            }
         }
     }, [selectedRoom]);
 

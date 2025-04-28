@@ -1,10 +1,12 @@
-import React, { useContext } from 'react';
+import React, { useContext, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Button, NavDropdown } from 'react-bootstrap';
 import { useCart } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
 import ChatIcon from './chat/ChatIcon';
 // import '../styles/Header.css'; // Uncomment if needed
+
+export const chatIconRef = React.createRef();
 
 const Header = () => {
   const location = useLocation();
@@ -95,7 +97,7 @@ const Header = () => {
                 )}
 
                 {currentUser && (
-                  <ChatIcon />
+                  <ChatIcon ref={chatIconRef} />
                 )}
               </div>
             </Col>
