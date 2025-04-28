@@ -85,7 +85,8 @@ public class AdminCourierServiceImpl implements AdminCourierService {
         courier.setAverageRating(4.5);
         courier.setCurrentLocation("Not set");
         courier.setPhoneNumber("555-123-1234");
-        courier.setIsAvailable(true);
+//        courier.setIsAvailable(true);
+        courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
         return courierRepository.save(courier);
     }
 }

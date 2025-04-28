@@ -82,7 +82,7 @@ public class CourierUserControllerTest {
         courier.setPhoneNumber("555-123-" + uniqueId.substring(0, 4));
         courier.setVehicleDetails("Car " + uniqueId);
         courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
-        courier.setIsAvailable(true); // Make sure this is set to true
+//        courier.setIsAvailable(true); // Make sure this is set to true
         courier.setAverageRating(4.5f);
         courier = courierRepository.save(courier);
         courierId = courier.getId();
@@ -216,7 +216,7 @@ public class CourierUserControllerTest {
         // Ensure courier is available
         Courier courier = courierRepository.findById(courierId).orElseThrow();
         courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
-        courier.setIsAvailable(true);
+//        courier.setIsAvailable(true);
         courierRepository.save(courier);
 
         // Print debug info about the courier and order
@@ -242,7 +242,7 @@ public class CourierUserControllerTest {
         // Ensure courier is available
         Courier courier = courierRepository.findById(courierId).orElseThrow();
         courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
-        courier.setIsAvailable(true);
+//        courier.setIsAvailable(true);
         courierRepository.save(courier);
 
         // First accept the order
@@ -281,7 +281,7 @@ public class CourierUserControllerTest {
         // Ensure courier is available
         Courier courier = courierRepository.findById(courierId).orElseThrow();
         courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
-        courier.setIsAvailable(true);
+//        courier.setIsAvailable(true);
         courierRepository.save(courier);
 
         // First accept an order

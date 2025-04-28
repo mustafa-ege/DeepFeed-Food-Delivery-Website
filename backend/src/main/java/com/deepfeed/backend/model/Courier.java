@@ -24,7 +24,7 @@ public class Courier {
     
     private String phoneNumber;
     
-    private Boolean isAvailable;
+//    private Boolean isAvailable;
 
     @Enumerated(EnumType.STRING)
     private CourierAvailabilityStatus availabilityStatus;
@@ -41,8 +41,8 @@ public class Courier {
     public void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.availabilityStatus = CourierAvailabilityStatus.UNAVAILABLE;
-        if (this.isAvailable == null) {
-            this.isAvailable = false;
-        }
+//        if (this.isAvailable == null) {
+//            this.isAvailable = false;
+//        }
     }
 }

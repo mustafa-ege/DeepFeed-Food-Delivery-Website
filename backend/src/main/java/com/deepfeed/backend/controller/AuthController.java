@@ -4,6 +4,7 @@ import com.deepfeed.backend.model.Customer;
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.RestaurantOwner;
 import com.deepfeed.backend.model.User;
+import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.model.dto.AuthRequest;
 import com.deepfeed.backend.model.dto.AuthResponse;
@@ -62,7 +63,8 @@ public class AuthController {
                 Courier courier = new Courier();
                 courier.setUser(user);
                 courier.setPhoneNumber(request.getPhoneNumber());
-                courier.setIsAvailable(false);
+//                courier.setIsAvailable(false);
+                courier.setAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
                 courierUserService.addCourier(courier);
                 break;
         }

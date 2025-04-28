@@ -99,7 +99,8 @@ public class DataInitializer {
             Courier courier = new Courier();
             courier.setUser(courierUser);
             courier.setPhoneNumber("555-987-6543");
-            courier.setIsAvailable(true);
+//            courier.setIsAvailable(true);
+            courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
             courierRepository.save(courier);
 
             // Create a RestaurantOwner linked to the User
