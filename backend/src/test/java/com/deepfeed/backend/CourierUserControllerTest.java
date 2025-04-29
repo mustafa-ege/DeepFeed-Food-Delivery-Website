@@ -4,7 +4,7 @@ import com.deepfeed.backend.controller.CourierUserController;
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
-import com.deepfeed.backend.service.CourierUserService;
+import com.deepfeed.backend.service.CourierService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -27,7 +27,7 @@ public class CourierUserControllerTest {
     private MockMvc mockMvc;
 
     @Mock
-    private CourierUserService courierUserService;
+    private CourierService courierService;
 
     @InjectMocks
     private CourierUserController courierUserController;
@@ -74,7 +74,7 @@ public class CourierUserControllerTest {
 
     @Test
     public void testGetCourierById() throws Exception {
-        when(courierUserService.getCourierById(1L)).thenReturn(Optional.of(courier));
+        when(courierService.getCourierById(1L)).thenReturn(Optional.of(courier));
 
         mockMvc.perform(get("/api/courier/1"))
                 .andExpect(status().isOk())
@@ -92,7 +92,7 @@ public class CourierUserControllerTest {
         updatedCourier.setCurrentLocation("Location A");
 
         // Mock the service to return the UPDATED courier (with AVAILABLE status)
-        when(courierUserService.updateCourierAvailability(1L, CourierAvailabilityStatus.AVAILABLE))
+        when(courierService.updateAvailability(1L, CourierAvailabilityStatus.AVAILABLE))
                 .thenReturn(updatedCourier);
 
         // Perform the PUT request - Updated path to match controller
@@ -124,15 +124,15 @@ public class CourierUserControllerTest {
         List<Order> availableOrders = new ArrayList<>();
         
         // Mock service method calls with proper sequence
-        when(courierUserService.getCourierById(1L)).thenReturn(Optional.of(courier));
-        when(courierUserService.getAvailableOrdersForCourier(1L)).thenReturn(availableOrders);
+        when(courierService.getCourierById(1L)).thenReturn(Optional.of(courier));
+        when(courierService.getAvailableOrders(1L)).thenReturn(availableOrders);
 
         // Perform the request
         mockMvc.perform(get("/api/courier/1/orders/available"))
                 .andExpect(status().isOk());
                 
         // Verify correct methods were called
-        verify(courierUserService).getCourierById(1L);
-        verify(courierUserService).getAvailableOrdersForCourier(1L);
+        verify(courierService).getCourierById(1L);
+        verify(courierService).getAvailableOrders(1L);
     }
 }

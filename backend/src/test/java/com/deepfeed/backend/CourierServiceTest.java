@@ -3,8 +3,7 @@ package com.deepfeed.backend;
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.repository.CourierRepository;
-import com.deepfeed.backend.service.AdminCourierService;
-import com.deepfeed.backend.service.AdminCourierServiceImpl;
+import com.deepfeed.backend.service.CourierServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,7 +12,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -28,7 +26,7 @@ public class CourierServiceTest {
     private CourierRepository courierRepository;
 
     @InjectMocks
-    private AdminCourierServiceImpl courierService; // Use the concrete implementation
+    private CourierServiceImpl courierService; // Use the concrete implementation
 
     private Courier courier;
 

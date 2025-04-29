@@ -45,4 +45,6 @@ public interface OrderService {
      * Gets all orders for restaurants owned by a specific restaurant owner
      */
     List<Order> getOrdersByRestaurantOwner(Long ownerUserId);
+
+    List<Order> getOrdersByCourier(Long courierId);
 }

@@ -10,7 +10,7 @@ import com.deepfeed.backend.model.dto.AuthRequest;
 import com.deepfeed.backend.model.dto.AuthResponse;
 import com.deepfeed.backend.model.dto.SignupRequest;
 import com.deepfeed.backend.service.AuthService;
-import com.deepfeed.backend.service.CourierUserService;
+import com.deepfeed.backend.service.CourierService;
 import com.deepfeed.backend.service.CustomerService;
 import com.deepfeed.backend.service.RestaurantOwnerService;
 import jakarta.validation.Valid;
@@ -29,7 +29,7 @@ public class AuthController {
     private final AuthService authService;
     private final CustomerService customerService;
     private final RestaurantOwnerService restaurantOwnerService;
-    private final CourierUserService courierUserService;
+    private final CourierService courierService;
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequest request) {
@@ -65,7 +65,7 @@ public class AuthController {
                 courier.setPhoneNumber(request.getPhoneNumber());
 //                courier.setIsAvailable(false);
                 courier.setAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
-                courierUserService.addCourier(courier);
+                courierService.addCourier(courier);
                 break;
         }
         

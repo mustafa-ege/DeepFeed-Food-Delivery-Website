@@ -1,6 +1,5 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
-import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
 import com.deepfeed.backend.repository.*;
@@ -14,7 +13,6 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +25,7 @@ public class OrderServiceImpl implements OrderService {
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
     private final RestaurantOwnerService restaurantOwnerService;
-    //private final CourierRepository courierRepository;
+    private final CourierRepository courierRepository;
 
     @Override
     @Transactional
@@ -250,4 +248,12 @@ public class OrderServiceImpl implements OrderService {
             return new ArrayList<>();
         }
     }
+    @Override
+    public List<Order> getOrdersByCourier(Long courierId) {
+        Courier courier = courierRepository.findById(courierId)
+                .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
+
+        return orderRepository.findByCourier(courier);
+    }
+
 }
