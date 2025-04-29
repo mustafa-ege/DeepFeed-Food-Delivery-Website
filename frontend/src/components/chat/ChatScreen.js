@@ -98,10 +98,15 @@ const ChatScreen = () => {
                 params: { userId: currentUser.userId }
             });
             // Optimistically update unread counts for this room
-            setRoomUnreadCounts(prev => ({
-                ...prev,
-                [selectedRoom.id]: 0
-            }));
+            setRoomUnreadCounts(prev => {
+                const newCounts = { ...prev, [selectedRoom.id]: 0 };
+                // Update chat icon badge immediately
+                if (chatIconRef.current && chatIconRef.current.setUnreadCount) {
+                    const totalUnread = Object.values(newCounts).reduce((a, b) => a + b, 0);
+                    chatIconRef.current.setUnreadCount(totalUnread);
+                }
+                return newCounts;
+            });
         } catch (error) {
             console.error('Error marking messages as read:', error);
         }

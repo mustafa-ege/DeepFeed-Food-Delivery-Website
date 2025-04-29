@@ -7,6 +7,8 @@ import com.deepfeed.backend.model.User;
 import com.deepfeed.backend.repository.ChatRoomRepository;
 import com.deepfeed.backend.repository.MessageRepository;
 import com.deepfeed.backend.repository.UserRepository;
+import com.deepfeed.backend.repository.MessageReadRepository;
+import com.deepfeed.backend.model.MessageRead;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ public class ChatServiceImpl implements ChatService {
     private final ChatRoomRepository chatRoomRepository;
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
+    private final MessageReadRepository messageReadRepository;
 
     @Override
     @Transactional
@@ -86,16 +89,62 @@ public class ChatServiceImpl implements ChatService {
     @Override
     @Transactional
     public void markMessagesAsRead(ChatRoom chatRoom, User user) {
-        messageRepository.markMessagesAsRead(chatRoom.getId(), user.getId());
+        List<Message> messages = messageRepository.findByChatRoomOrderByTimestampAsc(chatRoom);
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        for (Message message : messages) {
+            if (!message.getSender().getId().equals(user.getId())) {
+                boolean alreadyRead = messageReadRepository.findByMessageAndUser(message, user).isPresent();
+                if (!alreadyRead) {
+                    MessageRead mr = new MessageRead();
+                    mr.setMessage(message);
+                    mr.setUser(user);
+                    mr.setReadAt(now);
+                    messageReadRepository.save(mr);
+                }
+            }
+        }
     }
 
     @Override
     public Long getUnreadMessageCount(User user) {
-        return chatRoomRepository.countUnreadMessagesByUserId(user.getId());
+        List<ChatRoom> chatRooms = chatRoomRepository.findByParticipantId(user.getId());
+        long total = 0;
+        for (ChatRoom chatRoom : chatRooms) {
+            List<Message> messages = messageRepository.findByChatRoomOrderByTimestampAsc(chatRoom);
+            for (Message message : messages) {
+                if (!message.getSender().getId().equals(user.getId())) {
+                    boolean alreadyRead = messageReadRepository.findByMessageAndUser(message, user).isPresent();
+                    if (!alreadyRead) {
+                        total++;
+                    }
+                }
+            }
+        }
+        return total;
     }
 
     @Override
     public Long getUnreadMessageCountByChatRoom(Long chatRoomId, Long userId) {
-        return messageRepository.countUnreadMessagesByChatRoomAndUser(chatRoomId, userId);
+        ChatRoom chatRoom = chatRoomRepository.findById(chatRoomId)
+                .orElseThrow(() -> new EntityNotFoundException("Chat room not found for id: " + chatRoomId));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found for id: " + userId));
+        List<Message> messages = messageRepository.findByChatRoomOrderByTimestampAsc(chatRoom);
+        long count = 0;
+        for (Message message : messages) {
+            if (!message.getSender().getId().equals(userId)) {
+                boolean alreadyRead = messageReadRepository.findByMessageAndUser(message, user).isPresent();
+                if (!alreadyRead) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    @Override
+    public ChatRoom getChatRoomById(Long chatRoomId) {
+        return chatRoomRepository.findById(chatRoomId)
+                .orElseThrow(() -> new EntityNotFoundException("Chat room not found for id: " + chatRoomId));
     }
 } 

@@ -47,9 +47,7 @@ public class ChatController {
             @RequestParam Long senderId,
             @RequestParam String content
     ) {
-        ChatRoom chatRoom = chatService.getChatRoomByOrder(
-                orderService.getOrderById(chatRoomId)
-        );
+        ChatRoom chatRoom = chatService.getChatRoomById(chatRoomId);
         User sender = userService.getUserById(senderId)
                 .orElseThrow(() -> new IllegalArgumentException("Sender not found"));
         return ResponseEntity.ok(chatService.sendMessage(chatRoom, sender, content));
@@ -57,9 +55,7 @@ public class ChatController {
 
     @GetMapping("/rooms/{chatRoomId}/messages")
     public ResponseEntity<List<Message>> getMessagesByChatRoom(@PathVariable Long chatRoomId) {
-        ChatRoom chatRoom = chatService.getChatRoomByOrder(
-                orderService.getOrderById(chatRoomId)
-        );
+        ChatRoom chatRoom = chatService.getChatRoomById(chatRoomId);
         return ResponseEntity.ok(chatService.getMessagesByChatRoom(chatRoom));
     }
 
@@ -68,9 +64,7 @@ public class ChatController {
             @PathVariable Long chatRoomId,
             @RequestParam Long userId
     ) {
-        ChatRoom chatRoom = chatService.getChatRoomByOrder(
-                orderService.getOrderById(chatRoomId)
-        );
+        ChatRoom chatRoom = chatService.getChatRoomById(chatRoomId);
         User user = userService.getUserById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         chatService.markMessagesAsRead(chatRoom, user);
