@@ -26,4 +26,7 @@ public interface ChatService {
     Long getUnreadMessageCountByChatRoom(Long chatRoomId, Long userId);
 
     ChatRoom getChatRoomById(Long chatRoomId);
+
+    ChatRoom createDirectChatRoom(User user1, User user2);
+    ChatRoom getDirectChatRoom(User user1, User user2);
 } 

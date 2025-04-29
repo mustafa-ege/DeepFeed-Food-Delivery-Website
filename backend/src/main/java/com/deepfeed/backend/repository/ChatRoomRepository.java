@@ -22,4 +22,7 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
     @Query("SELECT COUNT(m) FROM Message m JOIN m.chatRoom cr JOIN cr.participants p " +
            "WHERE p.id = :userId AND m.isRead = false AND m.sender.id <> :userId")
     Long countUnreadMessagesByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT cr FROM ChatRoom cr JOIN cr.participants p1 JOIN cr.participants p2 WHERE p1.id = :userId1 AND p2.id = :userId2 AND cr.order IS NULL")
+    Optional<ChatRoom> findDirectChatRoomBetweenUsers(@Param("userId1") Long userId1, @Param("userId2") Long userId2);
 } 

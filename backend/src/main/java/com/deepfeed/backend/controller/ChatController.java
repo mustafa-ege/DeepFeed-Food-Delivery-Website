@@ -87,4 +87,22 @@ public class ChatController {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return ResponseEntity.ok(chatService.getUnreadMessageCountByChatRoom(chatRoomId, userId));
     }
+
+    @PostMapping("/rooms/direct")
+    public ResponseEntity<ChatRoom> createDirectChatRoom(@RequestParam Long userId1, @RequestParam Long userId2) {
+        User user1 = userService.getUserById(userId1)
+                .orElseThrow(() -> new IllegalArgumentException("User 1 not found"));
+        User user2 = userService.getUserById(userId2)
+                .orElseThrow(() -> new IllegalArgumentException("User 2 not found"));
+        return ResponseEntity.ok(chatService.createDirectChatRoom(user1, user2));
+    }
+
+    @GetMapping("/rooms/direct")
+    public ResponseEntity<ChatRoom> getDirectChatRoom(@RequestParam Long userId1, @RequestParam Long userId2) {
+        User user1 = userService.getUserById(userId1)
+                .orElseThrow(() -> new IllegalArgumentException("User 1 not found"));
+        User user2 = userService.getUserById(userId2)
+                .orElseThrow(() -> new IllegalArgumentException("User 2 not found"));
+        return ResponseEntity.ok(chatService.getDirectChatRoom(user1, user2));
+    }
 } 

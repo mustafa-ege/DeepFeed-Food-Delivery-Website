@@ -15,6 +15,8 @@ const ChatScreen = () => {
     const [customerId, setCustomerId] = useState(null);
     const { currentUser } = useContext(AuthContext);
     const [roomUnreadCounts, setRoomUnreadCounts] = useState({});
+    const [allUsers, setAllUsers] = useState([]);
+    const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
         if (currentUser) {
@@ -25,6 +27,8 @@ const ChatScreen = () => {
                 fetchRestaurantOwnerOrders();
             } else if (currentUser.role === 'COURIER') {
                 fetchCourierOrders();
+            } else if (currentUser.role === 'ADMIN') {
+                fetchAllUsers();
             }
         }
     }, [currentUser]);
@@ -204,10 +208,82 @@ const ChatScreen = () => {
         }
     }, [chatRooms, currentUser]);
 
+    // Fetch all users for admin
+    const fetchAllUsers = async () => {
+        try {
+            const res = await axios.get('/api/users');
+            // Exclude self (admin)
+            setAllUsers(res.data.filter(u => u.id !== currentUser.userId));
+        } catch (error) {
+            setAllUsers([]);
+            console.error('Error fetching users:', error);
+        }
+    };
+
+    // Admin: Start or open direct chat with a user
+    const handleStartDirectChat = async (userId) => {
+        try {
+            const response = await axios.post(`/api/chat/rooms/direct`, null, {
+                params: { userId1: currentUser.userId, userId2: userId }
+            });
+            await fetchChatRooms();
+            setSelectedRoom(response.data);
+        } catch (error) {
+            console.error('Error creating/fetching direct chat room:', error);
+        }
+    };
+
+    // Helper: Is this chat room a direct chat?
+    const isDirectChatRoom = (room) => !room.order && room.participants && room.participants.length === 2;
+    // Helper: Get the other user's name in a direct chat
+    const getDirectChatOtherUserName = (room) => {
+        if (!isDirectChatRoom(room)) return '';
+        const other = room.participants.find(u => u.id !== currentUser.userId);
+        return other ? other.name : '';
+    };
+
+    // Filtered users for search
+    const filteredUsers = allUsers.filter(user => {
+        if (!searchTerm) return true;
+        if (searchTerm.startsWith('@')) {
+            return user.username.toLowerCase().includes(searchTerm.slice(1).toLowerCase());
+        }
+        return user.name.toLowerCase().includes(searchTerm.toLowerCase());
+    });
+
     return (
         <Container fluid className="mt-4">
             <Row>
                 <Col md={4}>
+                    {currentUser.role === 'ADMIN' && (
+                        <Card className="mb-3">
+                            <Card.Header>Start Direct Chat</Card.Header>
+                            <Card.Body style={{ maxHeight: 300, overflowY: 'auto' }}>
+                                <Form.Group className="mb-2">
+                                    <Form.Control
+                                        type="text"
+                                        placeholder="Search users by name or @username"
+                                        value={searchTerm}
+                                        onChange={e => setSearchTerm(e.target.value)}
+                                    />
+                                </Form.Group>
+                                {filteredUsers.length === 0 ? (
+                                    <div>No users found.</div>
+                                ) : (
+                                    <ListGroup variant="flush">
+                                        {filteredUsers.map(user => (
+                                            <ListGroup.Item key={user.id} className="d-flex justify-content-between align-items-center">
+                                                <span>{user.name} <span className="text-muted" style={{ fontSize: '0.9em' }}>@{user.username}</span></span>
+                                                <Button size="sm" variant="primary" onClick={() => handleStartDirectChat(user.id)}>
+                                                    Chat
+                                                </Button>
+                                            </ListGroup.Item>
+                                        ))}
+                                    </ListGroup>
+                                )}
+                            </Card.Body>
+                        </Card>
+                    )}
                     <Card className="mb-3">
                         <Card.Header>Chat Rooms</Card.Header>
                         <ListGroup variant="flush">
@@ -219,7 +295,10 @@ const ChatScreen = () => {
                                     onClick={() => setSelectedRoom(room)}
                                     className="d-flex justify-content-between align-items-center"
                                 >
-                                    <span>Order #{room.order.orderId}</span>
+                                    {isDirectChatRoom(room)
+                                        ? <span>Direct Chat: {getDirectChatOtherUserName(room)}</span>
+                                        : <span>Order #{room.order.orderId}</span>
+                                    }
                                     {roomUnreadCounts[room.id] > 0 && (
                                         <Badge bg="danger">{roomUnreadCounts[room.id]}</Badge>
                                     )}

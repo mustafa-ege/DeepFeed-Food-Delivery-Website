@@ -147,4 +147,27 @@ public class ChatServiceImpl implements ChatService {
         return chatRoomRepository.findById(chatRoomId)
                 .orElseThrow(() -> new EntityNotFoundException("Chat room not found for id: " + chatRoomId));
     }
+
+    @Override
+    @Transactional
+    public ChatRoom createDirectChatRoom(User user1, User user2) {
+        // Check if chat room already exists between these users (order is null)
+        return chatRoomRepository.findDirectChatRoomBetweenUsers(user1.getId(), user2.getId())
+                .orElseGet(() -> {
+                    ChatRoom chatRoom = new ChatRoom();
+                    chatRoom.setOrder(null);
+                    chatRoom.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+                    Set<User> participants = new HashSet<>();
+                    participants.add(user1);
+                    participants.add(user2);
+                    chatRoom.setParticipants(participants);
+                    return chatRoomRepository.save(chatRoom);
+                });
+    }
+
+    @Override
+    public ChatRoom getDirectChatRoom(User user1, User user2) {
+        return chatRoomRepository.findDirectChatRoomBetweenUsers(user1.getId(), user2.getId())
+                .orElseThrow(() -> new EntityNotFoundException("Direct chat room not found between users: " + user1.getId() + " and " + user2.getId()));
+    }
 } 
