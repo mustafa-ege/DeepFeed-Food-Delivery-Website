@@ -11,12 +11,12 @@ import jakarta.persistence.FetchType;
 import java.util.ArrayList;
 import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import lombok.*;
+import lombok.Getter;
+import lombok.Setter;
 
+@Setter
+@Getter
 @Entity
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Restaurant {
 
     // Getters and Setters
@@ -60,5 +60,15 @@ public class Restaurant {
     @OneToMany(mappedBy = "restaurant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<MenuItem> menuItems = new ArrayList<>();
 
+    // Helper method to add a menu item
+    public void addMenuItem(MenuItem menuItem) {
+        menuItems.add(menuItem);
+        menuItem.setRestaurant(this);
+    }
 
+    // Helper method to remove a menu item
+    public void removeMenuItem(MenuItem menuItem) {
+        menuItems.remove(menuItem);
+        menuItem.setRestaurant(null);
+    }
 }
