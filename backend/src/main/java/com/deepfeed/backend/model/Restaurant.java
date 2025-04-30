@@ -11,10 +11,15 @@ import jakarta.persistence.FetchType;
 import java.util.ArrayList;
 import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import lombok.*;
 
 @Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Restaurant {
 
+    // Getters and Setters
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -49,150 +54,11 @@ public class Restaurant {
 
     @Column(nullable = false)
     private Long userId;
-    
+
+    // New getters and setters for menuItems
     @JsonIgnore
     @OneToMany(mappedBy = "restaurant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<MenuItem> menuItems = new ArrayList<>();
 
-    // Getters and Setters
-    public Long getId() {
-        return id;
-    }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getAddress() {
-        return address;
-    }
-
-    public void setAddress(String address) {
-        this.address = address;
-    }
-
-    public String getContactInfo() {
-        return contactInfo;
-    }
-
-    public void setContactInfo(String contactInfo) {
-        this.contactInfo = contactInfo;
-    }
-    
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public String getPhoneNumber() {
-        return phoneNumber;
-    }
-
-    public void setPhoneNumber(String phoneNumber) {
-        this.phoneNumber = phoneNumber;
-    }
-
-    public String getCuisineType() {
-        return cuisineType;
-    }
-
-    public void setCuisineType(String cuisineType) {
-        this.cuisineType = cuisineType;
-    }
-
-    public Integer getDeliveryRange() {
-        return deliveryRange;
-    }
-
-    public void setDeliveryRange(Integer deliveryRange) {
-        this.deliveryRange = deliveryRange;
-    }
-
-    public String getBusinessHours() {
-        return businessHours;
-    }
-
-    public void setBusinessHours(String businessHours) {
-        this.businessHours = businessHours;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public Float getAverageRating() {
-        return averageRating;
-    }
-
-    public void setAverageRating(Float averageRating) {
-        this.averageRating = averageRating;
-    }
-
-    public java.sql.Timestamp getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(java.sql.Timestamp createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Integer getTrustScore() {
-        return trustScore;
-    }
-
-    public void setTrustScore(Integer trustScore) {
-        this.trustScore = trustScore;
-    }
-
-    public Float getTotalEarning() {
-        return totalEarning;
-    }
-
-    public void setTotalEarning(Float totalEarning) {
-        this.totalEarning = totalEarning;
-    }
-
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
-    // New getters and setters for menuItems
-    public List<MenuItem> getMenuItems() {
-        return menuItems;
-    }
-
-    public void setMenuItems(List<MenuItem> menuItems) {
-        this.menuItems = menuItems;
-    }
-    
-    // Helper method to add a menu item
-    public void addMenuItem(MenuItem menuItem) {
-        menuItems.add(menuItem);
-        menuItem.setRestaurant(this);
-    }
-    
-    // Helper method to remove a menu item
-    public void removeMenuItem(MenuItem menuItem) {
-        menuItems.remove(menuItem);
-        menuItem.setRestaurant(null);
-    }
 }
