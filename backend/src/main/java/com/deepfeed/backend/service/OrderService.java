@@ -47,4 +47,9 @@ public interface OrderService {
     List<Order> getOrdersByRestaurantOwner(Long ownerUserId);
 
     List<Order> getOrdersByCourier(Long courierId);
+
+    List<Order> getOrdersByCourierAndOrderStatus(Long courierId, OrderStatus orderStatus);
+
+    List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> statuses);
+
 }

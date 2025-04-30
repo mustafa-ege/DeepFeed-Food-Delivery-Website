@@ -1,5 +1,4 @@
 package com.deepfeed.backend.repository;
-import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.model.Customer;
 import com.deepfeed.backend.model.enums.OrderStatus;
@@ -16,6 +15,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // Find orders by restaurant ID
     List<Order> findByRestaurantId(Long restaurantId);
 
-    List<Order> findByCourier(Courier courier);
+    List<Order> findByCourierId(Long courierId);
+    List<Order> findByCourierIdAndOrderStatus(Long courierId, OrderStatus status);
+    List<Order> findByCourierIdAndOrderStatusIn(Long courierId, List<OrderStatus> statuses);
+
+
 }
 

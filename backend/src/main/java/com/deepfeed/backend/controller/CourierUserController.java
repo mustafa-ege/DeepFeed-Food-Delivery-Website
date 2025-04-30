@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,8 +29,6 @@ public class CourierUserController {
     @Autowired
     private OrderService orderService;
 
-    @Autowired
-    private OrderRepository orderRepository;
 
     @Autowired
     private RestaurantService restaurantService;
@@ -112,19 +111,12 @@ public class CourierUserController {
             return ResponseEntity.notFound().build();
         }
 
-        // Find orders assigned to this courier that are in active states
-        List<Order> currentOrders = orderRepository.findAll().stream()
-            .filter(order -> order.getCourier() != null &&
-                    order.getCourier().getId().equals(courierId) &&
-                    (order.getOrderStatus() == OrderStatus.ASSIGNED_TO_COURIER ||
-                     order.getOrderStatus() == OrderStatus.PICKED_UP))
-            .toList();
-
+        List<OrderStatus> currentStatuses = List.of(OrderStatus.ASSIGNED_TO_COURIER, OrderStatus.PICKED_UP);
+        List<Order> currentOrders = orderService.getOrdersByCourierAndOrderStatuses(courierId, currentStatuses);
 
         return ResponseEntity.ok(currentOrders);
     }
 
-    // Get courier's order history
     @GetMapping("/{courierId}/orders/history")
     public ResponseEntity<List<Order>> getOrderHistory(@PathVariable Long courierId) {
         Optional<Courier> courierOptional = courierService.getCourierById(courierId);
@@ -132,15 +124,12 @@ public class CourierUserController {
             return ResponseEntity.notFound().build();
         }
 
-        // Find completed orders for this courier
-        List<Order> orderHistory = orderRepository.findAll().stream()
-            .filter(order -> order.getCourier() != null &&
-                    order.getCourier().getId().equals(courierId) &&
-                    order.getOrderStatus() == OrderStatus.DELIVERED)
-            .toList();
+        List<OrderStatus> historyStatuses = List.of(OrderStatus.PICKED_UP, OrderStatus.DELIVERED);
+        List<Order> orderHistory = orderService.getOrdersByCourierAndOrderStatuses(courierId, historyStatuses);
 
         return ResponseEntity.ok(orderHistory);
     }
+
 
     @PostMapping("/{courierId}/register-restaurant/{restaurantId}")
     public ResponseEntity<String> registerCourierWithRestaurant(@PathVariable Long courierId,
@@ -159,18 +148,17 @@ public class CourierUserController {
         return ResponseEntity.ok("Courier registered to restaurant successfully.");
     }
 
-//    @GetMapping("{courierId}/registered-restaurants")
-//    public ResponseEntity<List<Restaurant>> getRegisteredRestaurants(@PathVariable Long courierId){
-//        Optional<Courier> courierOptional = courierUserService.getCourierById(courierId);
-//        if (courierOptional.isEmpty()) {
-//            return ResponseEntity.notFound().build();
-//        }
-//        List<Order> registeredRestaurants = .findAll().stream()
-//                .filter(order -> order.getCourier() != null &&
-//                        order.getCourier().getId().equals(courierId) &&
-//                        order.getOrderStatus() == OrderStatus.DELIVERED)
-//                .toList();
-//        return
-//    }
+    @GetMapping("{courierId}/registered-restaurants")
+    public ResponseEntity<List<Restaurant>> getRegisteredRestaurants(@PathVariable Long courierId) {
+        Optional<Courier> courierOptional = courierService.getCourierById(courierId);
+        if (courierOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Courier courier = courierOptional.get();
+        List<Restaurant> registeredRestaurants = new ArrayList<>(courier.getRegisteredRestaurants());
+
+        return ResponseEntity.ok(registeredRestaurants);
+    }
 
 }

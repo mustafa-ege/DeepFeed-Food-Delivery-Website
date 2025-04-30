@@ -25,7 +25,7 @@ public class OrderServiceImpl implements OrderService {
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
     private final RestaurantOwnerService restaurantOwnerService;
-    private final CourierRepository courierRepository;
+//    private final CourierRepository courierRepository;
 
     @Override
     @Transactional
@@ -250,10 +250,21 @@ public class OrderServiceImpl implements OrderService {
     }
     @Override
     public List<Order> getOrdersByCourier(Long courierId) {
-        Courier courier = courierRepository.findById(courierId)
-                .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
 
-        return orderRepository.findByCourier(courier);
+        return orderRepository.findByCourierId(courierId);
     }
+   @Override
+    public List<Order> getOrdersByCourierAndOrderStatus(Long courierId, OrderStatus orderStatus) {
+
+        return orderRepository.findByCourierIdAndOrderStatus(courierId, orderStatus);
+    }
+    @Override
+
+    public List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> statuses) {
+        return orderRepository.findByCourierIdAndOrderStatusIn(courierId, statuses);
+    }
+
+
+
 
 }

@@ -11,4 +11,5 @@ import java.util.List;
 public interface CourierRepository extends JpaRepository<Courier, Long> {
     List<Courier> findByAvailabilityStatus(CourierAvailabilityStatus status);
 
+
 }
