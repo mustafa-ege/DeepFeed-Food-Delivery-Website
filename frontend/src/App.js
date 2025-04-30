@@ -13,6 +13,7 @@ import { AuthContext } from './context/AuthContext';
 // Components
 import Header from './components/Header';
 import CourierDashboard from './components/courier/courier-dashboard';
+import RestaurantRegistrationScreen from './components/courier/RestaurantRegistrationScreen';
 import AdminCourierManagement from './components/admin/admin-courier-management';
 import CartSidebar from './components/cart/CartSidebar';
 import Signup from './components/auth/Signup';
@@ -120,8 +121,17 @@ function AppContent() {
                     />
                   } 
                 />
-                
-                <Route 
+                  <Route
+                      path="/register-restaurant"
+                      element={
+                          <ProtectedRoute
+                              element={<RestaurantRegistrationScreen />}
+                              allowedRoles={['COURIER', 'ADMIN']}
+                          />
+                      }
+                  />
+
+                  <Route
                   path="/admin/courier-management" 
                   element={
                     <ProtectedRoute 
