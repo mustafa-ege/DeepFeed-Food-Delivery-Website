@@ -3,9 +3,11 @@ import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.model.Customer;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+@Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByCustomer(Customer customer);
 
@@ -14,5 +16,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // Find orders by restaurant ID
     List<Order> findByRestaurantId(Long restaurantId);
+
+    List<Order> findByCustomerOrderByPlacedAtDesc(Customer customer);
 }
 

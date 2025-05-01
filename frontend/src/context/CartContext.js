@@ -82,13 +82,28 @@ export function CartProvider({ children }) {
         
         // If user is logged in, try to get customer by user ID
         if (currentUser?.userId) {
-            const id = await fetchCustomerByUserId(currentUser.userId);
-            if (id) return id;
+            try {
+                const id = await fetchCustomerByUserId(currentUser.userId);
+                if (id) {
+                    setCustomerId(id);
+                    return id;
+                }
+            } catch (err) {
+                console.error('Error fetching customer by user ID:', err);
+            }
         }
         
         // If user is logged in with username but no userId, try by username
         if (currentUser?.username) {
-            return await fetchCustomerByUsername(currentUser.username);
+            try {
+                const id = await fetchCustomerByUsername(currentUser.username);
+                if (id) {
+                    setCustomerId(id);
+                    return id;
+                }
+            } catch (err) {
+                console.error('Error fetching customer by username:', err);
+            }
         }
         
         // No fallback to default customer - require login
