@@ -190,19 +190,26 @@ public class DataInitializer {
             RestaurantOwner owner3 = createRestaurantOwner(ownerUser3, "555-246-8135", "789 Restaurant St, Foodville");
             if (owner3 == null) return;
 
+            // Create a low trust score restaurant for owner3
+            Restaurant lowTrustRestaurant = createRestaurant(ownerUser3.getId(), "Budget Bites", "789 Low Trust St, Foodville", "Fast Food,American", 4.8f, 2);
+            if (lowTrustRestaurant == null) return;
+
+            // Add the low trust restaurant to owner3's list
+            addRestaurantToOwner(owner3, lowTrustRestaurant.getId());
+
             // Create restaurants for the first owner
-            Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville");
+            Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville", "American,Burgers", 3.8f, 8);
             if (restaurant == null) return;
 
-            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara","Mediterranean");
+            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara", "Mediterranean", 3.2f, 7);
             if (restaurant3 == null) return;
 
             // Create a new Asian restaurant for the default owner
-            Restaurant asianRestaurant = createRestaurant(ownerUser.getId(), "Asian Fusion Delight", "456 Main Street, Foodville", "Asian,Japanese,Korean,Thai");
+            Restaurant asianRestaurant = createRestaurant(ownerUser.getId(), "Asian Fusion Delight", "456 Main Street, Foodville", "Asian,Japanese,Korean,Thai", 4.2f, 9);
             if (asianRestaurant == null) return;
 
             // Create a second restaurant for owner2
-            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian");
+            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian", 4.9f, 6);
             if (restaurant2 == null) return;
 
             // Add the restaurants to the first owner's list
@@ -512,6 +519,10 @@ public class DataInitializer {
     }
 
     private Restaurant createRestaurant(Long userId, String name, String address, String cuisineType) {
+        return createRestaurant(userId, name, address, cuisineType, null, null);
+    }
+
+    private Restaurant createRestaurant(Long userId, String name, String address, String cuisineType, Float averageRating, Integer trustScore) {
         try {
             Restaurant restaurant = new Restaurant();
             restaurant.setName(name);
@@ -523,6 +534,47 @@ public class DataInitializer {
             restaurant.setCuisineType(cuisineType);
             restaurant.setDeliveryRange(10);
             restaurant.setBusinessHours("Mon-Fri: 10AM-10PM, Sat-Sun: 11AM-11PM");
+            restaurant.setAverageRating(averageRating);
+            restaurant.setTrustScore(trustScore);
+            
+            // Set dietary tags based on cuisine type
+            List<String> tags = new ArrayList<>();
+            
+            // Mediterranean restaurant gets most dietary options
+            if (cuisineType.contains("Mediterranean")) {
+                tags.add("Halal");
+                tags.add("Vegan");
+                tags.add("Vegetarian");
+                tags.add("Gluten-Free");
+                tags.add("Lactose-Free"); // Many Mediterranean dishes are naturally dairy-free
+            }
+            // Asian restaurant gets specific dietary options
+            else if (cuisineType.contains("Asian")) {
+                tags.add("Halal"); // Added Halal tag
+                if (cuisineType.contains("East Asian")) {
+                    tags.add("Keto-Friendly");
+                }
+                tags.add("Gluten-Free"); // Many Asian dishes are naturally gluten-free
+                tags.add("Vegetarian"); // Usually good vegetarian options
+                tags.add("Lactose-Free"); // Many Asian dishes are naturally dairy-free
+            }
+            // American/Burgers restaurant
+            else if (cuisineType.contains("American") || cuisineType.contains("Burgers")) {
+                if (!name.equals("Budget Bites")) {
+                    tags.add("Halal"); // Add Halal tag to all except Budget Bites
+                }
+                if (name.equals("Budget Bites")) {
+                    tags.add("Lactose-Free");
+                    tags.add("Keto-Friendly"); // Adding keto option for fast food place (protein-heavy options)
+                }
+                if (name.equals("DeepFeed Demo Restaurant")) {
+                    tags.add("Vegetarian"); // Adding vegetarian options for the demo restaurant
+                    tags.add("Gluten-Free"); // Adding gluten-free options
+                }
+            }
+            
+            restaurant.setAvailableTags(tags);
+            
             return restaurantRepository.save(restaurant);
         } catch (Exception e) {
             System.err.println("Error creating restaurant: " + e.getMessage());
@@ -567,10 +619,44 @@ public class DataInitializer {
             menuItem.setIsAvailable(available);
             menuItem.setIsPopular(isPopular);
             menuItem.setCategoryId(categoryId);
+            
+            // Set allergen information based on restaurant and menu item
+            List<String> allergens = new ArrayList<>();
+            Restaurant restaurant = restaurantRepository.findById(restaurantId).orElse(null);
+            if (restaurant != null) {
+                if (restaurant.getCuisineType().contains("Mediterranean")) {
+                    allergens.add("vegan");
+                    allergens.add("vegetarian");
+                    allergens.add("gluten-free");
+                    allergens.add("halal");
+                    allergens.add("lactose-free");
+                }
+                else if (restaurant.getCuisineType().contains("Asian")) {
+                    allergens.add("gluten-free");
+                    allergens.add("vegetarian");
+                    allergens.add("lactose-free");
+                    if (restaurant.getCuisineType().contains("East Asian")) {
+                        allergens.add("keto-friendly");
+                    }
+                }
+                else if (restaurant.getCuisineType().contains("American") || restaurant.getCuisineType().contains("Burgers")) {
+                    allergens.add("halal");
+                    if (restaurant.getName().equals("Budget Bites")) {
+                        allergens.add("lactose-free");
+                        allergens.add("keto-friendly");
+                    }
+                    if (restaurant.getName().equals("DeepFeed Demo Restaurant")) {
+                        allergens.add("vegetarian");
+                        allergens.add("gluten-free");
+                    }
+                }
+            }
+            menuItem.setAllergens(String.join(",", allergens));
+            
             if (categoryId != null) {
                 menuItem.setCategory(categoryRepository.findById(categoryId).map(Category::getName).orElse("Unknown"));
             } else {
-                menuItem.setCategory(null); // Explicitly set null for uncategorized items
+                menuItem.setCategory(null);
             }
             menuItem.setRestaurantId(restaurantId);
             menuItem.setUserId(1L);
