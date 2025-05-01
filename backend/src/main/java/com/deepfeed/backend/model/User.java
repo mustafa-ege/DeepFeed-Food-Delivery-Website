@@ -1,6 +1,7 @@
 package com.deepfeed.backend.model;
 
 import com.deepfeed.backend.model.enums.UserRole;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
 import jakarta.validation.constraints.Email;
@@ -17,6 +18,7 @@ import java.sql.Timestamp;
 @Data // setters, getters....
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "users") // for Order class
 public class User {
 
