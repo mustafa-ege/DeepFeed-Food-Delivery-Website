@@ -9,6 +9,8 @@ const RestaurantSelection = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [error, setError] = useState(null);
+    const [suggestions, setSuggestions] = useState([]);
+
 
     useEffect(() => {
         const fetchRestaurants = async () => {
@@ -77,13 +79,42 @@ const RestaurantSelection = () => {
             <h2 className="mb-4">Select a Restaurant</h2>
 
             <Form className="search-form mb-4">
-                <Form.Group>
+                <Form.Group className="position-relative">
                     <Form.Control
                         type="text"
                         placeholder="Search by restaurant name or cuisine type..."
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            setSearchTerm(value);
+
+                            if (value.length >= 2) {
+                                const matched = restaurants.filter(r =>
+                                    r.name.toLowerCase().startsWith(value.toLowerCase())
+                                );
+                                setSuggestions(matched.slice(0, 5));
+                            } else {
+                                setSuggestions([]);
+                            }
+                        }}
                     />
+
+                    {/* Here's the autocomplete dropdown */}
+                    {suggestions.length > 0 && (
+                        <ul className="autocomplete-suggestions">
+                            {suggestions.map((s) => (
+                                <li
+                                    key={s.id}
+                                    onClick={() => {
+                                        setSearchTerm(s.name);
+                                        setSuggestions([]);
+                                    }}
+                                >
+                                    {s.name}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </Form.Group>
             </Form>
 
