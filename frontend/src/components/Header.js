@@ -42,70 +42,71 @@ const Header = () => {
                   Dashboard
                 </Link>
                 
-                {currentUser && currentUser.role === 'RESTAURANT_OWNER' && (
+                {currentUser && (
                   <>
-                    <Link
-                      to="/menu-management"
-                      className={`nav-link ${
-                          location.pathname === '/menu-management' ? 'active' : ''
-                      }`}
-                    >
-                      Menu
-                    </Link>
-                    <Link
-                      to="/order-management"
-                      className={`nav-link ${
-                          location.pathname === '/order-management' ? 'active' : ''
-                      }`}
-                    >
-                      Orders
-                    </Link>
-                  </>
-                )}
-                
-                {currentUser && currentUser.role === 'COURIER' && (
-                  <Link
-                    to="/courier-dashboard"
-                    className={`nav-link ${
-                        location.pathname === '/courier-dashboard' ? 'active' : ''
-                    }`}
-                  >
-                    Courier
-                  </Link>
-                )}
-                
-                {currentUser && currentUser.role === 'ADMIN' && (
-                  <NavDropdown title="Admin" id="admin-nav-dropdown">
-                    <NavDropdown.Item as={Link} to="/admin/courier-management">
-                      Courier Management
-                    </NavDropdown.Item>
-                    <NavDropdown.Item as={Link} to="/admin/user-management">
-                      User Management
-                    </NavDropdown.Item>
-                    <NavDropdown.Item as={Link} to="/admin/discount-management">
-                      Discount Management
-                    </NavDropdown.Item>
-                  </NavDropdown>
-                )}
-                
-                {currentUser && currentUser.role === 'CUSTOMER' && (
-                  <>
-                    <Link
-                      to="/restaurant-selection"
-                      className={`nav-link ${
-                          location.pathname === '/restaurant-selection' ? 'active' : ''
-                      }`}
-                    >
-                      Order Food
-                    </Link>
-                    <Link
-                      to="/order-history"
-                      className={`nav-link ${
-                          location.pathname === '/order-history' ? 'active' : ''
-                      }`}
-                    >
-                      Order History
-                    </Link>
+                    {currentUser.role === 'RESTAURANT_OWNER' && (
+                      <>
+                        <Link
+                          to="/menu-management"
+                          className={`nav-link ${
+                              location.pathname === '/menu-management' ? 'active' : ''
+                          }`}
+                        >
+                          Menu
+                        </Link>
+                        <Link
+                          to="/order-management"
+                          className={`nav-link ${
+                              location.pathname === '/order-management' ? 'active' : ''
+                          }`}
+                        >
+                          Orders
+                        </Link>
+                      </>
+                    )}
+                    
+                    {currentUser.role === 'COURIER' && (
+                      <Link
+                        to="/courier-dashboard"
+                        className={`nav-link ${
+                            location.pathname === '/courier-dashboard' ? 'active' : ''
+                        }`}
+                      >
+                        Courier
+                      </Link>
+                    )}
+                    
+                    {currentUser.role === 'ADMIN' && (
+                      <Link
+                        to="/admin-dashboard"
+                        className={`nav-link ${
+                            location.pathname.startsWith('/admin') ? 'active' : ''
+                        }`}
+                      >
+                        Admin Dashboard
+                      </Link>
+                    )}
+                    
+                    {currentUser.role === 'CUSTOMER' && (
+                      <>
+                        <Link
+                          to="/restaurant-selection"
+                          className={`nav-link ${
+                              location.pathname === '/restaurant-selection' ? 'active' : ''
+                          }`}
+                        >
+                          Order Food
+                        </Link>
+                        <Link
+                          to="/order-history"
+                          className={`nav-link ${
+                              location.pathname === '/order-history' ? 'active' : ''
+                          }`}
+                        >
+                          Order History
+                        </Link>
+                      </>
+                    )}
                   </>
                 )}
               </div>

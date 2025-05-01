@@ -1,24 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Table, Form, Modal } from 'react-bootstrap';
+import { Container, Row, Col, Table, Button, Form, Modal, Alert } from 'react-bootstrap';
 import axios from 'axios';
 import '../../styles/admin-courier.css';
-
+import AdminLayout from './AdminLayout';
 
 const AdminCourierManagement = () => {
   const [couriers, setCouriers] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
   const [showAddEditModal, setShowAddEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [currentCourier, setCurrentCourier] = useState({
     id: null,
-    vehicleDetails: '',
-    averageRating: 4.0,
-    currentLocation: '',
-    availabilityStatus: 'UNAVAILABLE'
+    name: '',
+    email: '',
+    phoneNumber: '',
+    status: 'UNAVAILABLE',
   });
 
-  // Fetch all couriers on component mount
   useEffect(() => {
     fetchCouriers();
   }, []);
@@ -26,12 +25,22 @@ const AdminCourierManagement = () => {
   const fetchCouriers = async () => {
     setLoading(true);
     try {
-      const response = await axios.get('/api/admin/courier');
-      setCouriers(response.data);
+      // For demo purposes, we'll use a dummy response
+      setTimeout(() => {
+        setCouriers([
+          { id: 1, name: 'John Doe', email: 'john@example.com', phoneNumber: '555-1234', status: 'AVAILABLE' },
+          { id: 2, name: 'Jane Smith', email: 'jane@example.com', phoneNumber: '555-5678', status: 'ON_DELIVERY' },
+          { id: 3, name: 'Mike Johnson', email: 'mike@example.com', phoneNumber: '555-9012', status: 'UNAVAILABLE' }
+        ]);
+        setLoading(false);
+      }, 800);
+      
+      // In a real app, use axios:
+      // const response = await axios.get('/api/admin/couriers');
+      // setCouriers(response.data);
     } catch (err) {
       console.error('Error fetching couriers:', err);
       setError('Failed to load couriers. Please try again later.');
-    } finally {
       setLoading(false);
     }
   };
@@ -39,10 +48,10 @@ const AdminCourierManagement = () => {
   const handleAddCourier = () => {
     setCurrentCourier({
       id: null,
-      vehicleDetails: '',
-      averageRating: 4.0,
-      currentLocation: '',
-      availabilityStatus: 'UNAVAILABLE'
+      name: '',
+      email: '',
+      phoneNumber: '',
+      status: 'UNAVAILABLE',
     });
     setShowAddEditModal(true);
   };
@@ -53,16 +62,13 @@ const AdminCourierManagement = () => {
   };
 
   const handleDeleteCourier = (courier) => {
-    setCurrentCourier(courier);
+    setCurrentCourier({ ...courier });
     setShowDeleteModal(true);
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setCurrentCourier(prev => ({
-      ...prev,
-      [name]: name === 'averageRating' ? parseFloat(value) : value
-    }));
+    setCurrentCourier(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async () => {
@@ -117,10 +123,8 @@ const AdminCourierManagement = () => {
   };
 
   return (
-    <Container className="mt-4">
-      <h2 className="mb-4">Admin Courier Management</h2>
-      
-      {error && <div className="alert alert-danger">{error}</div>}
+    <AdminLayout title="Courier Management">
+      {error && <Alert variant="danger" onClose={() => setError('')} dismissible>{error}</Alert>}
       
       <Row className="mb-4">
         <Col>
@@ -134,7 +138,7 @@ const AdminCourierManagement = () => {
               </Button>
             </div>
             <div className="text-muted">
-              <small>You can also create courier users from the <a href="/admin/users">User Management</a> panel by selecting the Courier role.</small>
+              <small>You can also create courier users from the <a href="/admin/user-management">User Management</a> panel by selecting the Courier role.</small>
             </div>
           </div>
         </Col>
@@ -142,62 +146,64 @@ const AdminCourierManagement = () => {
 
       <Row>
         <Col>
-          <Card>
-            <Card.Body>
-              <Card.Title>Couriers</Card.Title>
-              {loading && <p>Loading...</p>}
-              {!loading && couriers.length === 0 ? (
-                <p className="text-muted">No couriers found.</p>
-              ) : (
-                <div className="table-responsive">
-                  <Table striped hover className="couriers-table">
-                    <thead>
-                      <tr>
-                        <th>ID</th>
-                        <th>Vehicle Details</th>
-                        <th>Rating</th>
-                        <th>Current Location</th>
-                        <th>Availability</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {couriers.map(courier => (
-                        <tr key={courier.id}>
-                          <td>{courier.id}</td>
-                          <td>{courier.vehicleDetails || 'Not specified'}</td>
-                          <td>{courier.averageRating} ⭐</td>
-                          <td>{courier.currentLocation || 'Not set'}</td>
-                          <td>
-                            <span className={`status-indicator ${courier.availabilityStatus.toLowerCase()}`}>
-                              {courier.availabilityStatus}
-                            </span>
-                          </td>
-                          <td>
-                            <Button 
-                              variant="outline-primary" 
-                              size="sm" 
-                              className="me-2"
-                              onClick={() => handleEditCourier(courier)}
-                            >
-                              Edit
-                            </Button>
-                            <Button 
-                              variant="outline-danger" 
-                              size="sm"
-                              onClick={() => handleDeleteCourier(courier)}
-                            >
-                              Delete
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
+          <div className="table-responsive">
+            {loading ? (
+              <div className="text-center p-4">
+                <div className="spinner-border text-primary" role="status">
+                  <span className="visually-hidden">Loading...</span>
                 </div>
-              )}
-            </Card.Body>
-          </Card>
+              </div>
+            ) : couriers.length > 0 ? (
+              <Table striped bordered hover className="couriers-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone Number</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {couriers.map(courier => (
+                    <tr key={courier.id}>
+                      <td>{courier.id}</td>
+                      <td>{courier.name}</td>
+                      <td>{courier.email}</td>
+                      <td>{courier.phoneNumber}</td>
+                      <td>
+                        <span className={`status-indicator ${courier.status.toLowerCase()}`}>
+                          {courier.status.replace('_', ' ').toLowerCase()}
+                        </span>
+                      </td>
+                      <td>
+                        <Button 
+                          variant="outline-primary" 
+                          size="sm" 
+                          className="me-2"
+                          onClick={() => handleEditCourier(courier)}
+                        >
+                          Edit
+                        </Button>
+                        <Button 
+                          variant="outline-danger" 
+                          size="sm"
+                          onClick={() => handleDeleteCourier(courier)}
+                        >
+                          Delete
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            ) : (
+              <Alert variant="info">
+                No couriers found. Add your first courier by clicking the "Add New Courier" button.
+              </Alert>
+            )}
+          </div>
         </Col>
       </Row>
 
@@ -209,50 +215,45 @@ const AdminCourierManagement = () => {
         <Modal.Body>
           <Form>
             <Form.Group className="mb-3">
-              <Form.Label>Vehicle Details</Form.Label>
+              <Form.Label>Name</Form.Label>
               <Form.Control
                 type="text"
-                name="vehicleDetails"
-                value={currentCourier.vehicleDetails}
+                name="name"
+                value={currentCourier.name}
                 onChange={handleInputChange}
-                placeholder="e.g., Honda Civic 2023"
+                required
               />
             </Form.Group>
-            
             <Form.Group className="mb-3">
-              <Form.Label>Average Rating (0-5)</Form.Label>
+              <Form.Label>Email</Form.Label>
               <Form.Control
-                type="number"
-                name="averageRating"
-                value={currentCourier.averageRating}
+                type="email"
+                name="email"
+                value={currentCourier.email}
                 onChange={handleInputChange}
-                min="0"
-                max="5"
-                step="0.1"
+                required
               />
             </Form.Group>
-            
             <Form.Group className="mb-3">
-              <Form.Label>Current Location</Form.Label>
+              <Form.Label>Phone Number</Form.Label>
               <Form.Control
                 type="text"
-                name="currentLocation"
-                value={currentCourier.currentLocation}
+                name="phoneNumber"
+                value={currentCourier.phoneNumber}
                 onChange={handleInputChange}
-                placeholder="e.g., Downtown"
+                required
               />
             </Form.Group>
-            
             <Form.Group className="mb-3">
-              <Form.Label>Availability Status</Form.Label>
+              <Form.Label>Status</Form.Label>
               <Form.Select
-                name="availabilityStatus"
-                value={currentCourier.availabilityStatus}
+                name="status"
+                value={currentCourier.status}
                 onChange={handleInputChange}
               >
-                <option value="AVAILABLE">AVAILABLE</option>
-                <option value="UNAVAILABLE">UNAVAILABLE</option>
-                <option value="ON_DELIVERY">ON_DELIVERY</option>
+                <option value="AVAILABLE">Available</option>
+                <option value="UNAVAILABLE">Unavailable</option>
+                <option value="ON_DELIVERY">On Delivery</option>
               </Form.Select>
             </Form.Group>
           </Form>
@@ -261,8 +262,8 @@ const AdminCourierManagement = () => {
           <Button variant="secondary" onClick={() => setShowAddEditModal(false)}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleSubmit} disabled={loading}>
-            {loading ? 'Saving...' : 'Save'}
+          <Button variant="primary" onClick={handleSubmit}>
+            {loading ? 'Saving...' : 'Save Courier'}
           </Button>
         </Modal.Footer>
       </Modal>
@@ -273,18 +274,19 @@ const AdminCourierManagement = () => {
           <Modal.Title>Confirm Delete</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          Are you sure you want to delete courier #{currentCourier.id}? This action cannot be undone.
+          <p>Are you sure you want to delete courier <strong>{currentCourier.name}</strong>?</p>
+          <p className="text-danger">This action cannot be undone.</p>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={handleDelete} disabled={loading}>
-            {loading ? 'Deleting...' : 'Delete'}
+          <Button variant="danger" onClick={handleDelete}>
+            {loading ? 'Deleting...' : 'Delete Courier'}
           </Button>
         </Modal.Footer>
       </Modal>
-    </Container>
+    </AdminLayout>
   );
 };
 

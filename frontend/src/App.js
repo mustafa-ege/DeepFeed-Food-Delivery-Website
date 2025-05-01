@@ -20,6 +20,8 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginRedirect from './components/auth/LoginRedirect';
 import DiscountManagement from './components/admin/DiscountManagement';
 import UserManagement from './components/admin/UserManagement';
+import Dashboard from './components/admin/Dashboard';
+import Settings from './components/admin/Settings';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -68,6 +70,17 @@ function AppContent() {
                   path="/admin-dashboard" 
                   element={
                     <ProtectedRoute 
+                      element={<Dashboard />} 
+                      allowedRoles={['ADMIN']} 
+                    />
+                  } 
+                />
+                
+                {/* Keep the old UseCaseSelection route for testing purposes */}
+                <Route 
+                  path="/use-case-selection" 
+                  element={
+                    <ProtectedRoute 
                       element={<UseCaseSelection />} 
                       allowedRoles={['ADMIN']} 
                     />
@@ -84,7 +97,7 @@ function AppContent() {
                   } 
                 />
 
-                <Route
+                <Route 
                   path="/order-management"
                   element={
                     <ProtectedRoute
@@ -168,6 +181,16 @@ function AppContent() {
                     element={
                         <ProtectedRoute 
                             element={<UserManagement />} 
+                            allowedRoles={['ADMIN']} 
+                        />
+                    } 
+                />
+                
+                <Route
+                    path="/admin/settings" 
+                    element={
+                        <ProtectedRoute 
+                            element={<Settings />} 
                             allowedRoles={['ADMIN']} 
                         />
                     } 
