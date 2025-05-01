@@ -19,6 +19,7 @@ import Signup from './components/auth/Signup';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginRedirect from './components/auth/LoginRedirect';
 import DiscountManagement from './components/admin/DiscountManagement';
+import UserManagement from './components/admin/UserManagement';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -157,6 +158,16 @@ function AppContent() {
                     element={
                         <ProtectedRoute 
                             element={<DiscountManagement />} 
+                            allowedRoles={['ADMIN']} 
+                        />
+                    } 
+                />
+
+                <Route
+                    path="/admin/user-management" 
+                    element={
+                        <ProtectedRoute 
+                            element={<UserManagement />} 
                             allowedRoles={['ADMIN']} 
                         />
                     } 

@@ -59,6 +59,17 @@ const UseCaseSelection = () => {
       frequency: 'Weekly',
       status: 'Implemented',
       path: '/admin/discount-management'
+    },
+    {
+      id: 6,
+      title: 'UC-DF-01',
+      name: 'Manage User Accounts',
+      description: 'Allows administrators to manage all user accounts in the system.',
+      detailedDescription: 'Allows administrators to create, view, update, and delete user accounts across all roles (customers, restaurant owners, couriers, and administrators). Includes functionality to reset passwords and update user information.',
+      priority: 'High',
+      frequency: 'As needed',
+      status: 'Implemented',
+      path: '/admin/user-management'
     }
   ];
 

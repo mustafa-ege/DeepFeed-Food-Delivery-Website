@@ -30,7 +30,19 @@ public class CustomerController {
     // Get customer by user ID
     @GetMapping("/by-user/{userId}")
     public ResponseEntity<Customer> getCustomerByUserId(@PathVariable Long userId) {
-        return ResponseEntity.ok(customerService.getCustomerByUserId(userId));
+        try {
+            Customer customer = customerService.getCustomerByUserId(userId);
+            return ResponseEntity.ok(customer);
+        } catch (Exception e) {
+            // If customer doesn't exist for this user, automatically create one with empty address
+            try {
+                Customer newCustomer = customerService.registerCustomer(userId, "");
+                return ResponseEntity.ok(newCustomer);
+            } catch (Exception ex) {
+                // If that fails too, return not found
+                return ResponseEntity.notFound().build();
+            }
+        }
     }
 
     @GetMapping("/by-username/{username}")
