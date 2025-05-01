@@ -83,14 +83,24 @@ const Header = () => {
                 )}
                 
                 {currentUser && currentUser.role === 'CUSTOMER' && (
-                  <Link
-                    to="/restaurant-selection"
-                    className={`nav-link ${
-                        location.pathname === '/restaurant-selection' ? 'active' : ''
-                    }`}
-                  >
-                    Order Food
-                  </Link>
+                  <>
+                    <Link
+                      to="/restaurant-selection"
+                      className={`nav-link ${
+                          location.pathname === '/restaurant-selection' ? 'active' : ''
+                      }`}
+                    >
+                      Order Food
+                    </Link>
+                    <Link
+                      to="/order-history"
+                      className={`nav-link ${
+                          location.pathname === '/order-history' ? 'active' : ''
+                      }`}
+                    >
+                      Order History
+                    </Link>
+                  </>
                 )}
               </div>
             </Col>
