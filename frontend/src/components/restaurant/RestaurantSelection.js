@@ -565,7 +565,7 @@ const RestaurantSelection = () => {
                             {searchTerm ? ` for "${searchTerm}"` : ''}
                             {isFiltersActive ? ' with the selected filters.' : '.'}
                         </h5>
-                        <p>Try adjusting your filters or maybe try one of these?:</p>
+                        <p>Try adjusting your filters or maybe try one of these!</p>
                         <Row xs={1} md={2} lg={3} className="g-4 mt-4">
                             {restaurants.slice(0, 3).map((restaurant) => (
                                 <Col key={restaurant.id}>
@@ -613,6 +613,14 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
     const { trustScore = 0, averageRating } = restaurant;
     const trustScoreInfo = getTrustScoreBadge(trustScore);
 
+    // Get trust score badge color
+    const getTrustBadgeColor = (score) => {
+        if (score >= 8) return "success";
+        if (score >= 6) return "primary";
+        if (score >= 4) return "warning";
+        return "danger";
+    };
+
     return (
         <Card className="restaurant-card h-100" onClick={() => handleRestaurantSelect(restaurant.id)}>
             {restaurant.imageUrl && (
@@ -630,16 +638,18 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
             )}
             <Card.Body>
                 <div className="d-flex flex-column mb-2">
-                    <div className="d-flex justify-content-between align-items-start">
+                    <div className="d-flex justify-content-between align-items-start mb-2">
                         <Card.Title>{restaurant.name}</Card.Title>
-                        <Badge bg="warning" className="rating-badge">
-                            <FontAwesomeIcon icon={faStar} className="me-1" />
-                            {averageRating.toFixed(1)}/5
-                            <span className="ms-1 small">({restaurant.numberOfReviews})</span>
-                        </Badge>
+                        {averageRating && (
+                            <Badge bg="warning" className="rating-badge">
+                                <FontAwesomeIcon icon={faStar} className="me-1" />
+                                {averageRating.toFixed(1)}/5
+                                <span className="ms-1 small">({restaurant.numberOfReviews})</span>
+                            </Badge>
+                        )}
                     </div>
                     {trustScore > 0 && (
-                        <div className="mt-1 text-end">
+                        <div className="text-end">
                             <OverlayTrigger
                                 placement="top"
                                 overlay={
@@ -650,7 +660,7 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                                     </Tooltip>
                                 }
                             >
-                                <Badge bg={trustScoreInfo.color} className="trust-label">
+                                <Badge bg={getTrustBadgeColor(trustScore)} className="trust-label">
                                     <FontAwesomeIcon icon={faShieldAlt} className="me-1" />
                                     {trustScore}/10
                                 </Badge>
@@ -689,7 +699,7 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                 )}
             </Card.Body>
             <Card.Footer>
-                <Button variant="success" className="w-100">Select Restaurant</Button>
+                <Button variant="outline-secondary" className="w-100">Select Restaurant</Button>
             </Card.Footer>
         </Card>
     );
