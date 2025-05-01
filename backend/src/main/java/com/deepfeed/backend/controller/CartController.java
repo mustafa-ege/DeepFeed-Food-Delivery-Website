@@ -5,8 +5,12 @@ import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.service.CartService;
 import com.deepfeed.backend.service.OrderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/cart")
@@ -56,11 +60,22 @@ public class CartController {
     }
 
     @PostMapping("/checkout")
-    public ResponseEntity<Order> checkoutCart(
+    public ResponseEntity<Map<String, Object>> checkoutCart(
             @RequestParam Long customerId,
             @RequestParam String deliveryAddress
     ) {
-        return ResponseEntity.ok(orderService.placeOrderFromCart(customerId, deliveryAddress));
+
+        Order order = orderService.placeOrderFromCart(customerId, deliveryAddress);
+
+        // Minimal JSON response
+        Map<String, Object> response = new HashMap<>();
+        response.put("orderId", order.getOrderId());
+        response.put("placedAt", order.getPlacedAt());
+        response.put("customerId",order.getCustomer().getId());
+        response.put("status", order.getOrderStatus());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
     }
 
 }

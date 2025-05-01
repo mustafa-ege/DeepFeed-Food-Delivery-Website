@@ -11,7 +11,7 @@ const UseCaseSelection = () => {
     {
       id: 1,
       title: 'UC-DF-05',
-      name: 'Manage Coırier Availability',
+      name: 'Manage Courier Availability',
       description: 'Allows couriers to manage their availability.',
       status: 'Implemented',
       path: '/courier-dashboard'
@@ -48,6 +48,28 @@ const UseCaseSelection = () => {
       frequency: 'Daily',
       status: 'Implemented',
       path: '/order-management'
+    },
+    {
+      id: 5,
+      title: 'UC-DF-22',
+      name: 'Manage Discounts',
+      description: 'Allows administrators to create and manage system-wide discounts.',
+      detailedDescription: 'Allows administrators to create, update, and manage system-wide discount codes with various parameters such as percentage off, minimum order value, and maximum discount amount.',
+      priority: 'Medium',
+      frequency: 'Weekly',
+      status: 'Implemented',
+      path: '/admin/discount-management'
+    },
+    {
+      id: 6,
+      title: 'UC-DF-03',
+      name: 'Manage User Accounts',
+      description: 'Allows administrators to manage all user accounts in the system.',
+      detailedDescription: 'Allows administrators to create, view, update, and delete user accounts across all roles (customers, restaurant owners, couriers, and administrators). Includes functionality to reset passwords and update user information.',
+      priority: 'High',
+      frequency: 'As needed',
+      status: 'Implemented',
+      path: '/admin/user-management'
     }
   ];
 
@@ -121,6 +143,16 @@ const UseCaseSelection = () => {
                     <li>Accept or reject pending orders</li>
                     <li>Track order status through the delivery process</li>
                   </ul>
+              )}
+
+              {selectedUseCaseData.id === 5 && (
+                <ul>
+                  <li>Create new discount codes with custom parameters</li>
+                  <li>Set discount percentage and validity period</li>
+                  <li>Define minimum order value and maximum discount amount</li>
+                  <li>Activate/deactivate discount codes</li>
+                  <li>View and manage all discount codes</li>
+                </ul>
               )}
             </div>
         )}

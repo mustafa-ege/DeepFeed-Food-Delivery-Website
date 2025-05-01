@@ -14,10 +14,12 @@ export function CartProvider({ children }) {
     // Effect to reset cart when user changes
     useEffect(() => {
         if (currentUser) {
+            console.log('Current user changed in CartContext:', currentUser);
             // Clear any stored customerId when user changes
             setCustomerId(null);
             // Attempt to load the correct customer ID for this user
             getCurrentCustomerId().then(id => {
+                console.log('Got customer ID:', id);
                 if (id) {
                     fetchCart(id);
                 }
@@ -32,25 +34,34 @@ export function CartProvider({ children }) {
     // Fetch customer by user ID
     const fetchCustomerByUserId = async (userId) => {
         try {
+            console.log('Fetching customer by user ID:', userId);
             // First check localStorage
             const storedCustomerId = localStorage.getItem(`customerId_${userId}`);
             if (storedCustomerId) {
+                console.log('Using stored customer ID:', storedCustomerId);
                 setCustomerId(parseInt(storedCustomerId));
                 return parseInt(storedCustomerId);
             }
 
             // If not in localStorage, fetch from API
+            console.log('Fetching from API...');
             const res = await fetch(`/api/customers/by-user/${userId}`);
             if (!res.ok) {
                 throw new Error("Could not find customer for this user.");
             }
             const customer = await res.json();
+            console.log('Customer data from API:', customer);
+            
+            if (customer && customer.id) {
             setCustomerId(customer.id);
             localStorage.setItem(`customerId_${userId}`, customer.id);
             return customer.id;
+            } else {
+                throw new Error("Invalid customer data received");
+            }
         } catch (err) {
             console.error("Error loading customer:", err);
-            setError("Customer not found for this user.");
+            setError("Customer not found for this user. Please refresh and try again.");
             return null;
         }
     };
@@ -62,12 +73,19 @@ export function CartProvider({ children }) {
             if (!res.ok) {
                 throw new Error("Could not find customer by username.");
             }
+            
             const customer = await res.json();
+            console.log('Customer data from username lookup:', customer);
+            
+            if (customer && customer.id) {
             setCustomerId(customer.id);
             if (currentUser?.userId) {
                 localStorage.setItem(`customerId_${currentUser.userId}`, customer.id);
             }
             return customer.id;
+            } else {
+                throw new Error("Invalid customer data received");
+            }
         } catch (err) {
             console.error("Error loading customer by username:", err);
             setError("Customer not found.");
@@ -82,13 +100,28 @@ export function CartProvider({ children }) {
         
         // If user is logged in, try to get customer by user ID
         if (currentUser?.userId) {
+            try {
             const id = await fetchCustomerByUserId(currentUser.userId);
-            if (id) return id;
+                if (id) {
+                    setCustomerId(id);
+                    return id;
+                }
+            } catch (err) {
+                console.error('Error fetching customer by user ID:', err);
+            }
         }
         
         // If user is logged in with username but no userId, try by username
         if (currentUser?.username) {
-            return await fetchCustomerByUsername(currentUser.username);
+            try {
+                const id = await fetchCustomerByUsername(currentUser.username);
+                if (id) {
+                    setCustomerId(id);
+                    return id;
+                }
+            } catch (err) {
+                console.error('Error fetching customer by username:', err);
+            }
         }
         
         // No fallback to default customer - require login
@@ -103,17 +136,20 @@ export function CartProvider({ children }) {
             // Use provided ID or get the current customer ID
             let id = custId;
             if (!id) {
+                console.log('No customer ID provided, attempting to get current');
                 id = await getCurrentCustomerId();
                 if (!id) {
                     throw new Error('Customer ID not available');
                 }
             }
 
+            console.log('Fetching cart for customer:', id);
             const response = await fetch(`/api/cart/${id}`);
             if (!response.ok) {
                 throw new Error('Failed to fetch cart data');
             }
             const data = await response.json();
+            console.log('Cart data received:', data);
             setCart(data);
         } catch (err) {
             console.error('Error fetching cart:', err);
