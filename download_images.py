@@ -41,7 +41,29 @@ food_images = {
     'lemonade': 'https://images.unsplash.com/photo-1523677011781-c91d1bbe2f9e?q=80&w=500',
     'water': 'https://images.unsplash.com/photo-1523362628745-0c100150b504?q=80&w=500',
     'weekly_special': 'https://images.unsplash.com/photo-1535473895227-bdecb20fb157?q=80&w=500',
-    'student_meal_deal': 'https://images.unsplash.com/photo-1493770348161-369560ae357d?q=80&w=500'
+    'student_meal_deal': 'https://images.unsplash.com/photo-1493770348161-369560ae357d?q=80&w=500',
+    
+    # Asian food items
+    'sushi_roll': 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?q=80&w=500',
+    'nigiri_sushi': 'https://images.unsplash.com/photo-1617196035154-1e7e6e28b0db?q=80&w=500',
+    'sashimi': 'https://images.unsplash.com/photo-1553621042-f6e147245754?q=80&w=500',
+    'miso_soup': 'https://images.unsplash.com/photo-1584278858647-52a8ec52d58c?q=80&w=500',
+    'tempura': 'https://images.unsplash.com/photo-1628872354761-c387441c0b85?q=80&w=500',
+    'pad_thai': 'https://images.unsplash.com/photo-1626804475297-41608ea09aeb?q=80&w=500',
+    'fried_rice': 'https://images.unsplash.com/photo-1645696301019-33e922491df8?q=80&w=500',
+    'spring_rolls': 'https://images.unsplash.com/photo-1621781968338-6ae2f965b258?q=80&w=500',
+    'dumplings': 'https://images.unsplash.com/photo-1563245372-f21724e3856d?q=80&w=500',
+    'pho': 'https://images.unsplash.com/photo-1623341214825-9f4f963727da?q=80&w=500',
+    'bibimbap': 'https://images.unsplash.com/photo-1590301157890-4810ed352733?q=80&w=500',
+    'kimchi': 'https://images.unsplash.com/photo-1583224874633-5e1f5179569f?q=80&w=500',
+    'bulgogi': 'https://images.unsplash.com/photo-1586850713356-90b7fe0dfb66?q=80&w=500',
+    'ramen': 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?q=80&w=500',
+    'bao_buns': 'https://images.unsplash.com/photo-1563245372-f21724e3856d?q=80&w=500',
+    'chicken_teriyaki': 'https://images.unsplash.com/photo-1546069901-d5aeb4d11a19?q=80&w=500',
+    'matcha_ice_cream': 'https://images.unsplash.com/photo-1549007953-2f2dc0b24019?q=80&w=500',
+    'bubble_tea': 'https://images.unsplash.com/photo-1558857563-c0c3b5f02d77?q=80&w=500',
+    'nasi_goreng': 'https://images.unsplash.com/photo-1631292784640-bfbf52f773d4?q=80&w=500',
+    'curry': 'https://images.unsplash.com/photo-1631292784640-bfbf52f773d4?q=80&w=500',
 }
 
 # Dictionary to map food names to their respective UUIDs
