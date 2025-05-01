@@ -125,12 +125,17 @@ const AdminCourierManagement = () => {
       <Row className="mb-4">
         <Col>
           <div className="d-flex justify-content-between align-items-center">
-            <Button variant="primary" onClick={handleAddCourier}>
-              Add New Courier
-            </Button>
-            <Button variant="outline-secondary" onClick={handleCreateDefaultCourier}>
-              Create Default Courier
-            </Button>
+            <div>
+              <Button variant="primary" onClick={handleAddCourier} className="me-2">
+                Add New Courier
+              </Button>
+              <Button variant="outline-secondary" onClick={handleCreateDefaultCourier}>
+                Create Default Courier
+              </Button>
+            </div>
+            <div className="text-muted">
+              <small>You can also create courier users from the <a href="/admin/users">User Management</a> panel by selecting the Courier role.</small>
+            </div>
           </div>
         </Col>
       </Row>

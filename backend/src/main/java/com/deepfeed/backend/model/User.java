@@ -45,7 +45,10 @@ public class User {
     @Enumerated(EnumType.STRING)
     private UserRole role;  // Enum to define roles (Customer, Admin, RestaurantOwner)
 
-    private Timestamp createdAt;  // Time when the cart was created
-
-
+    private Timestamp createdAt;  // Time when the user was created
+    
+    // Ban related fields
+    private boolean banned = false;
+    private Timestamp bannedUntil; // For temporary bans; null for permanent bans or not banned
+    private String banReason;
 }
