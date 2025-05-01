@@ -89,9 +89,39 @@ const RestaurantSelection = () => {
 
             {filteredRestaurants.length === 0 ? (
                 <div className="no-results text-center my-5">
-                    <p>No restaurants found matching your search.</p>
+                    <h5 className="mb-3 text-muted">
+                        No restaurants found for "<strong>{searchTerm}</strong>"
+                    </h5>
+                    <p className="text-muted">Maybe try one of these?</p>
+                    <Row xs={1} md={2} lg={3} className="g-4 mt-4">
+                        {restaurants.slice(0, 5).map((restaurant) => (
+                            <Col key={restaurant.id}>
+                                <Card className="h-100 shadow-sm">
+                                    <Card.Body>
+                                        <Card.Title>{restaurant.name}</Card.Title>
+                                        <Card.Subtitle className="mb-2 text-muted">
+                                            {restaurant.cuisineType}
+                                        </Card.Subtitle>
+                                        <Card.Text className="text-truncate">
+                                            {restaurant.description}
+                                        </Card.Text>
+                                        <Button
+                                            variant="success"
+                                            className="w-100 mt-3"
+                                            onClick={() => handleRestaurantSelect(restaurant.id)}
+                                        >
+                                            View This Restaurant
+                                        </Button>
+                                    </Card.Body>
+                                </Card>
+                            </Col>
+                        ))}
+                    </Row>
                 </div>
             ) : (
+
+
+
                 <Row xs={1} md={2} lg={3} className="g-4">
                     {filteredRestaurants.map(restaurant => (
                         <Col key={restaurant.id}>

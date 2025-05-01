@@ -3,6 +3,25 @@
     margin: 0 auto;
     padding: 30px 20px;
 }
+.no-results {
+    border: 1px solid #c3e6cb;
+    background-color: #f6fffa;
+    padding: 2rem;
+    border-radius: 1rem;
+}
+
+.no-results h5 {
+    color: #155724;
+}
+
+.no-results .card {
+    transition: transform 0.2s ease-in-out;
+}
+
+.no-results .card:hover {
+    transform: scale(1.02);
+}
+
 
 .restaurant-card {
     transition: var(--transition);
