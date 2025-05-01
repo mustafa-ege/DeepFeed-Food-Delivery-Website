@@ -88,6 +88,29 @@ public class DataInitializer {
         imageMap.put("weekly_special", "uploads/d4991f5e-e424-4dc3-90ee-8d0a29313990.jpg");
         imageMap.put("student_meal_deal", "uploads/4271e779-7fc4-4a2a-ac0a-408bd4fea877.jpg");
         
+        // Asian food items (after running the updated download_images.py script)
+        // Note: These are placeholder UUIDs. After running the script, replace with actual UUIDs.
+        imageMap.put("sushi_roll", "uploads/8132408d-5031-4cb8-a801-1d1319cd78e8.jpg");
+        imageMap.put("nigiri_sushi", "uploads/0f5f76c5-dd43-461d-8514-dd4e8571238f.jpg");
+        imageMap.put("sashimi", "uploads/9c0082eb-007b-4677-af5e-2e0367c9f1b3.jpg");
+        imageMap.put("miso_soup", "uploads/f2bf2e1d-7594-47d9-b29c-fc7dac615e19.jpg");
+        imageMap.put("tempura", "uploads/fc1431a0-8877-4185-a19b-91339da8c33d.jpg");
+        imageMap.put("pad_thai", "uploads/a2d31512-7dc3-437d-b884-41b3125b1e82.jpg");
+        imageMap.put("fried_rice", "uploads/cdec0603-c1fc-4dd4-8ea9-4f021765013b.jpg");
+        imageMap.put("spring_rolls", "uploads/b6ccae04-3e3c-4e01-98b1-fc1daecd50d8.jpg");
+        imageMap.put("dumplings", "uploads/23a8b98f-1189-41af-8c10-0fe37812ed1b.jpg");
+        imageMap.put("pho", "uploads/068f3073-a5bc-43ee-9d73-88ce3724c212.jpg");
+        imageMap.put("bibimbap", "uploads/8b6b96d1-73dc-42f1-9dd5-a06d26152b62.jpg");
+        imageMap.put("kimchi", "uploads/9ef4a3f1-a94b-4772-b754-3d87c1b34394.jpg");
+        imageMap.put("bulgogi", "uploads/9b2d1e4c-8d42-41de-9780-58f2176ae3dc.jpg");
+        imageMap.put("ramen", "uploads/f7c5edda-1748-4c20-8d00-e82783dfece7.jpg");
+        imageMap.put("bao_buns", "uploads/47884b8b-1c21-43cd-ab13-107fc6db2cd8.jpg");
+        imageMap.put("chicken_teriyaki", "uploads/378bb983-db40-4fab-9384-1aee3e8fa724.jpg");
+        imageMap.put("matcha_ice_cream", "uploads/f52ea77a-40ad-42a9-963a-ca456a50908a.jpg");
+        imageMap.put("bubble_tea", "uploads/7958bf8a-2bdb-4adb-b51d-146ab7654d27.jpg");
+        imageMap.put("nasi_goreng", "uploads/c08448c4-0068-4091-b733-b3cdc5d403bc.jpg");
+        imageMap.put("curry", "uploads/ac11a0d6-8027-4970-a9f0-f076d3db706e.jpg");
+        
         return imageMap;
     }
     
@@ -174,6 +197,10 @@ public class DataInitializer {
             Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara","Mediterranean");
             if (restaurant3 == null) return;
 
+            // Create a new Asian restaurant for the default owner
+            Restaurant asianRestaurant = createRestaurant(ownerUser.getId(), "Asian Fusion Delight", "456 Main Street, Foodville", "Asian,Japanese,Korean,Thai");
+            if (asianRestaurant == null) return;
+
             // Create a second restaurant for owner2
             Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian");
             if (restaurant2 == null) return;
@@ -181,6 +208,7 @@ public class DataInitializer {
             // Add the restaurants to the first owner's list
             addRestaurantToOwner(owner, restaurant.getId());
             addRestaurantToOwner(owner, restaurant3.getId());
+            addRestaurantToOwner(owner, asianRestaurant.getId());
 
             // Add the second restaurant to owner2's list
             addRestaurantToOwner(owner2, restaurant2.getId());
@@ -288,6 +316,14 @@ public class DataInitializer {
             Category hotDrinks = createCategory("Hot Drinks", "Coffee and tea", 3, restaurant3.getId());
             Category coldDrinks = createCategory("Cold Drinks", "Refreshing beverages", 4, restaurant3.getId());
 
+            // Create Categories for the Asian restaurant
+            System.out.println("Creating categories for Asian restaurant...");
+            Category sushi = createCategory("Sushi & Sashimi", "Fresh Japanese delicacies", 1, asianRestaurant.getId());
+            Category noodles = createCategory("Noodles & Rice", "Asian staples", 2, asianRestaurant.getId());
+            Category appetizersAsian = createCategory("Asian Appetizers", "Small plates to start", 3, asianRestaurant.getId());
+            Category dessertsAsian = createCategory("Asian Desserts", "Sweet Asian treats", 4, asianRestaurant.getId());
+            Category drinksAsian = createCategory("Asian Beverages", "Unique Asian drinks", 5, asianRestaurant.getId());
+
             // Create menu items for the cafeteria
             if (dailyMenu != null) {
                 System.out.println("Adding daily menu items to cafeteria...");
@@ -336,6 +372,77 @@ public class DataInitializer {
             createMenuItem("Student Meal Deal", "Budget-friendly combination", 6.99f, 750,
                     getImageUrl("student_meal_deal"), true, false, null, restaurant3.getId());
 
+            // Create menu items for the Asian restaurant
+            System.out.println("Adding menu items to Asian restaurant...");
+            
+            // Sushi & Sashimi category
+            if (sushi != null) {
+                System.out.println("Adding Sushi & Sashimi menu items...");
+                createMenuItem("Sushi Roll Combo", "Assortment of fresh rolls", 14.99f, 450,
+                        getImageUrl("sushi_roll"), true, true, sushi.getId(), asianRestaurant.getId());
+                createMenuItem("Nigiri Selection", "Chef's choice of nigiri sushi", 16.99f, 400,
+                        getImageUrl("nigiri_sushi"), true, false, sushi.getId(), asianRestaurant.getId());
+                createMenuItem("Sashimi Platter", "Thinly sliced fresh fish", 18.99f, 350,
+                        getImageUrl("sashimi"), true, true, sushi.getId(), asianRestaurant.getId());
+            }
+            
+            // Noodles & Rice category
+            if (noodles != null) {
+                System.out.println("Adding Noodles & Rice menu items...");
+                createMenuItem("Pad Thai", "Thai stir-fried noodles with peanuts", 12.99f, 650,
+                        getImageUrl("pad_thai"), true, true, noodles.getId(), asianRestaurant.getId());
+                createMenuItem("Ramen", "Japanese noodle soup with pork", 13.99f, 720,
+                        getImageUrl("ramen"), true, true, noodles.getId(), asianRestaurant.getId());
+                createMenuItem("Pho", "Vietnamese beef noodle soup", 13.99f, 600,
+                        getImageUrl("pho"), true, false, noodles.getId(), asianRestaurant.getId());
+                createMenuItem("Bibimbap", "Korean mixed rice bowl", 14.99f, 750,
+                        getImageUrl("bibimbap"), true, false, noodles.getId(), asianRestaurant.getId());
+            }
+            
+            // Appetizers category
+            if (appetizersAsian != null) {
+                System.out.println("Adding Asian Appetizers menu items...");
+                createMenuItem("Dumplings", "Steamed or fried with dipping sauce", 8.99f, 400,
+                        getImageUrl("dumplings"), true, true, appetizersAsian.getId(), asianRestaurant.getId());
+                createMenuItem("Bao Buns", "Steamed buns with savory filling", 8.99f, 450,
+                        getImageUrl("bao_buns"), true, true, appetizersAsian.getId(), asianRestaurant.getId());
+                createMenuItem("Edamame", "Steamed soybean pods with sea salt", 5.99f, 120,
+                        getImageUrl("sashimi"), true, false, appetizersAsian.getId(), asianRestaurant.getId());
+                createMenuItem("Vegetable Gyoza", "Pan-fried vegetable dumplings", 7.99f, 280,
+                        getImageUrl("dumplings"), true, false, appetizersAsian.getId(), asianRestaurant.getId());
+            }
+            
+            // Desserts category
+            if (dessertsAsian != null) {
+                System.out.println("Adding Asian Desserts menu items...");
+                createMenuItem("Matcha Ice Cream", "Green tea flavored ice cream", 5.99f, 250,
+                        getImageUrl("matcha_ice_cream"), true, true, dessertsAsian.getId(), asianRestaurant.getId());
+                createMenuItem("Mochi Selection", "Assorted rice cake desserts", 6.99f, 220,
+                        getImageUrl("nigiri_sushi"), true, false, dessertsAsian.getId(), asianRestaurant.getId());
+                createMenuItem("Sweet Sesame Balls", "Fried glutinous rice balls with sweet filling", 5.99f, 300,
+                        getImageUrl("sushi_roll"), true, false, dessertsAsian.getId(), asianRestaurant.getId());
+            }
+            
+            // Drinks category
+            if (drinksAsian != null) {
+                System.out.println("Adding Asian Beverages menu items...");
+                createMenuItem("Thai Iced Tea", "Sweet milk tea with spices", 3.99f, 200,
+                        getImageUrl("tea"), true, false, drinksAsian.getId(), asianRestaurant.getId());
+                createMenuItem("Japanese Sake", "Traditional rice wine", 7.99f, 150,
+                        getImageUrl("pad_thai"), true, true, drinksAsian.getId(), asianRestaurant.getId());
+                createMenuItem("Jasmine Tea", "Fragrant floral tea", 2.99f, 5,
+                        getImageUrl("tea"), true, true, drinksAsian.getId(), asianRestaurant.getId());
+            }
+            
+            // Uncategorized items
+            System.out.println("Adding uncategorized menu items to Asian restaurant...");
+            createMenuItem("Dragon Roll", "Signature sushi roll with eel and avocado", 16.99f, 480,
+                    getImageUrl("sushi_roll"), true, true, null, asianRestaurant.getId());
+            createMenuItem("Seafood Hot Pot", "Mix of fresh seafood in savory broth", 19.99f, 680,
+                    getImageUrl("ramen"), true, true, null, asianRestaurant.getId());
+            createMenuItem("Vegetable Tempura Bowl", "Assorted vegetables with rice", 11.99f, 520,
+                    getImageUrl("bibimbap"), true, false, null, asianRestaurant.getId());
+
             System.out.println("Sample data has been initialized!");
 
             // Create multiple orders for owner1 and owner2
@@ -352,6 +459,9 @@ public class DataInitializer {
 
             // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
             createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
+            
+            // Create order for the new Asian restaurant
+            createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null);
 
             // Create orders for owner2's restaurant (restaurant 2)
             createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null);
