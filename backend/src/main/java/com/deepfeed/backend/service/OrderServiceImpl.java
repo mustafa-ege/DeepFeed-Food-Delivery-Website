@@ -111,11 +111,12 @@ public class OrderServiceImpl implements OrderService {
 
 
     @Override
+    @Transactional
     public List<Order> getOrdersByCustomer(Long customerId) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
 
-        return orderRepository.findByCustomer(customer);
+        return orderRepository.findByCustomerOrderByPlacedAtDesc(customer);
     }
 
     @Override

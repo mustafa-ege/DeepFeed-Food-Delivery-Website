@@ -18,6 +18,7 @@ import CartSidebar from './components/cart/CartSidebar';
 import Signup from './components/auth/Signup';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginRedirect from './components/auth/LoginRedirect';
+import DiscountManagement from './components/admin/DiscountManagement';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -26,6 +27,7 @@ import RestaurantSelection from './components/restaurant/RestaurantSelection';
 import RestaurantMenu from './components/restaurant/RestaurantMenu';
 import OrderManagement from './components/restaurant/OrderManagement';
 import CheckoutPage from './components/cart/CheckoutPage';
+import OrderHistory from './components/customer/OrderHistory';
 
 // Add others when implemented:
 // import OrderConfirmation from './components/restaurant/OrderConfirmation';
@@ -138,6 +140,26 @@ function AppContent() {
                         allowedRoles={['CUSTOMER', 'ADMIN']}
                     />
                 }
+                />
+
+                <Route
+                    path="/order-history"
+                    element={
+                    <ProtectedRoute
+                        element={<OrderHistory />}
+                        allowedRoles={['CUSTOMER', 'ADMIN']}
+                    />
+                }
+                />
+
+                <Route
+                    path="/admin/discount-management" 
+                    element={
+                        <ProtectedRoute 
+                            element={<DiscountManagement />} 
+                            allowedRoles={['ADMIN']} 
+                        />
+                    } 
                 />
 
               </Routes>
