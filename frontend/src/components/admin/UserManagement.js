@@ -73,7 +73,9 @@ const UserManagement = () => {
     username: '',
     email: '',
     role: 'CUSTOMER',
-    password: ''
+    password: '',
+    phoneNumber: '',
+    address: ''
   });
   
   // Contact info
@@ -113,20 +115,70 @@ const UserManagement = () => {
       username: '',
       email: '',
       role: 'CUSTOMER',
-      password: ''
+      password: '',
+      phoneNumber: '',
+      address: ''
     });
     setIsEditing(false);
     setValidated(false);
     setShowAddEditModal(true);
   };
 
-  const handleEditUser = (user) => {
+  const handleEditUser = async (user) => {
     setCurrentUser({
       ...user,
-      password: '' // Don't include the password hash when editing
+      password: '', // Don't include the password hash when editing
+      phoneNumber: '',
+      address: ''
     });
     setIsEditing(true);
     setValidated(false);
+    
+    // Fetch contact information based on user role
+    try {
+      switch (user.role) {
+        case 'COURIER':
+          try {
+            const courierResponse = await axios.get(`/api/admin/courier/by-user/${user.id}`);
+            setCurrentUser(prevState => ({
+              ...prevState,
+              phoneNumber: courierResponse.data.phoneNumber || ''
+            }));
+          } catch (err) {
+            console.error('Error fetching courier data:', err);
+          }
+          break;
+        case 'CUSTOMER':
+          try {
+            const customerResponse = await axios.get(`/api/customers/by-user/${user.id}`);
+            setCurrentUser(prevState => ({
+              ...prevState,
+              address: customerResponse.data.address || ''
+            }));
+          } catch (err) {
+            console.error('Error fetching customer data:', err);
+          }
+          break;
+        case 'RESTAURANT_OWNER':
+          try {
+            const ownerResponse = await axios.get(`/api/restaurant-owners/by-user/${user.id}`);
+            setCurrentUser(prevState => ({
+              ...prevState,
+              phoneNumber: ownerResponse.data.phoneNumber || '',
+              address: ownerResponse.data.address || ''
+            }));
+          } catch (err) {
+            console.error('Error fetching restaurant owner data:', err);
+          }
+          break;
+        default:
+          // No special handling for ADMIN
+          break;
+      }
+    } catch (err) {
+      console.error('Error fetching contact info:', err);
+    }
+    
     setShowAddEditModal(true);
   };
 
@@ -219,8 +271,10 @@ const UserManagement = () => {
         const updateData = {
           name: currentUser.name,
           email: currentUser.email,
-          username: currentUser.username, // Include username for editing
-          role: currentUser.role
+          username: currentUser.username,
+          phoneNumber: currentUser.phoneNumber || '',
+          address: currentUser.address || '',
+          // Note: role is not included in updates
         };
         
         if (currentUser.password) {
@@ -236,8 +290,10 @@ const UserManagement = () => {
           username: currentUser.username,
           email: currentUser.email,
           role: currentUser.role,
-          passwordHash: currentUser.password, // Make sure backend handles this correctly
-          createdAt: new Date().toISOString() // Add current timestamp
+          phoneNumber: currentUser.phoneNumber || '',
+          address: currentUser.address || '',
+          passwordHash: currentUser.password,
+          createdAt: new Date().toISOString()
         };
         
         await axios.post('/api/users', userData);
@@ -464,7 +520,8 @@ const UserManagement = () => {
         <div style={tableStyles.pageHeader}>
           <h2 style={tableStyles.pageTitle}>User Management</h2>
           <p style={tableStyles.pageDescription}>
-            Manage user accounts including customers, restaurant owners, couriers, and administrators.
+            Manage user accounts including customers, restaurant owners, couriers, and administrators. 
+            Note: User roles cannot be changed after creation to maintain data integrity across the system.
           </p>
         </div>
         
@@ -552,7 +609,7 @@ const UserManagement = () => {
                       <col style={{ width: '15%' }} /> {/* Username */}
                       <col style={{ width: '20%' }} /> {/* Email */}
                       <col style={{ width: '10%' }} /> {/* Role */}
-                      <col style={{ width: '15%' }} /> {/* Status */}
+                      <col style={{ width: '15%' }} /> {/* Ban Status */}
                       <col style={{ width: '10%' }} /> {/* Created */}
                       <col style={{ width: '10%' }} /> {/* Actions */}
                     </colgroup>
@@ -563,7 +620,7 @@ const UserManagement = () => {
                         <th>Username</th>
                         <th>Email</th>
                         <th>Role</th>
-                        <th>Status</th>
+                        <th>Ban Status</th>
                         <th>Created</th>
                         <th>Actions</th>
                       </tr>
@@ -660,6 +717,7 @@ const UserManagement = () => {
             <Modal.Title>{isEditing ? 'Edit User' : 'Add New User'}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
+            {/* First row: Name and Email */}
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -697,6 +755,7 @@ const UserManagement = () => {
               </Col>
             </Row>
             
+            {/* Second row: Username and Password */}
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -717,42 +776,77 @@ const UserManagement = () => {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Role</Form.Label>
-                  <Form.Select
-                    name="role"
-                    value={currentUser.role}
+                  <Form.Label>{isEditing ? 'New Password (leave blank to keep current)' : 'Password'}</Form.Label>
+                  <Form.Control
+                    type="password"
+                    name="password"
+                    value={currentUser.password}
                     onChange={handleInputChange}
-                    required
-                  >
-                    <option value="CUSTOMER">Customer</option>
-                    <option value="RESTAURANT_OWNER">Restaurant Owner</option>
-                    <option value="COURIER">Courier</option>
-                    <option value="ADMIN">Administrator</option>
-                  </Form.Select>
+                    required={!isEditing} // Only required for new users
+                  />
+                  {validated && !isEditing && (
+                    <Form.Control.Feedback type="invalid">
+                      Password is required
+                    </Form.Control.Feedback>
+                  )}
+                  {isEditing && (
+                    <Form.Text className="text-muted">
+                      Only set a new password if the user has explicitly requested.
+                    </Form.Text>
+                  )}
                 </Form.Group>
               </Col>
             </Row>
             
-            <Form.Group className="mb-3">
-              <Form.Label>{isEditing ? 'New Password (leave blank to keep current)' : 'Password'}</Form.Label>
-              <Form.Control
-                type="password"
-                name="password"
-                value={currentUser.password}
-                onChange={handleInputChange}
-                required={!isEditing} // Only required for new users
-              />
-              {validated && !isEditing && (
-                <Form.Control.Feedback type="invalid">
-                  Password is required
-                </Form.Control.Feedback>
-              )}
-              {isEditing && (
-                <Form.Text className="text-muted">
-                  For security reasons, only set a new password if the user has explicitly requested it.
-                </Form.Text>
-              )}
-            </Form.Group>
+            {/* Third row: Phone Number and Address */}
+            <Row>
+              <Col md={6}>
+                <Form.Group className="mb-3">
+                  <Form.Label>Phone Number</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="phoneNumber"
+                    value={currentUser.phoneNumber || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter phone number"
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group className="mb-3">
+                  <Form.Label>Address</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="address"
+                    value={currentUser.address || ''}
+                    onChange={handleInputChange}
+                    placeholder="Enter address"
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+            
+            {/* Only show Role selector if creating a new user */}
+            {!isEditing && (
+              <Row>
+                <Col md={12}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Role</Form.Label>
+                    <Form.Select
+                      name="role"
+                      value={currentUser.role}
+                      onChange={handleInputChange}
+                      required
+                    >
+                      <option value="CUSTOMER">Customer</option>
+                      <option value="RESTAURANT_OWNER">Restaurant Owner</option>
+                      <option value="COURIER">Courier</option>
+                      <option value="ADMIN">Administrator</option>
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+              </Row>
+            )}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={handleCloseModal}>

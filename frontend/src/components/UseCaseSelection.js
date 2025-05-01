@@ -62,7 +62,7 @@ const UseCaseSelection = () => {
     },
     {
       id: 6,
-      title: 'UC-DF-01',
+      title: 'UC-DF-03',
       name: 'Manage User Accounts',
       description: 'Allows administrators to manage all user accounts in the system.',
       detailedDescription: 'Allows administrators to create, view, update, and delete user accounts across all roles (customers, restaurant owners, couriers, and administrators). Includes functionality to reset passwords and update user information.',
