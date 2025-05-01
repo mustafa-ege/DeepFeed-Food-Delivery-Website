@@ -13,16 +13,25 @@ const tableStyles = {
   },
   actionButton: {
     padding: '0.25rem 0.5rem',
-    fontSize: '0.75rem'
+    fontSize: '0.75rem',
+    width: '28px',  // Fixed width for all buttons
+    height: '28px', // Fixed height for all buttons
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   actionButtonsContainer: {
     display: 'flex',
     flexWrap: 'nowrap',
-    gap: '4px'
+    gap: '4px',
+    minHeight: '38px', // Ensure consistent height
+    alignItems: 'center',
+    justifyContent: 'flex-start'
   },
   tooltip: {
     fontSize: '14px',
-    padding: '8px 12px'
+    padding: '8px 12px',
+    pointerEvents: 'none' // Prevent tooltip from interfering with mouse events
   },
   pageHeader: {
     marginBottom: '1.5rem',
@@ -89,10 +98,22 @@ const UserManagement = () => {
   const [banReason, setBanReason] = useState('');
   const [banUntilDate, setBanUntilDate] = useState(new Date(new Date().setDate(new Date().getDate() + 30))); // Default 30 days
   const [isPermanentBan, setIsPermanentBan] = useState(false);
+  
+  // State to track if we need to refresh details after edit
+  const [refreshDetailsAfterEdit, setRefreshDetailsAfterEdit] = useState(false);
 
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  // Effect to handle refreshing details after edit
+  useEffect(() => {
+    if (refreshDetailsAfterEdit && !showAddEditModal && showDetailsModal) {
+      // If we just finished editing and returned to details view
+      handleViewDetails(currentUser);
+      setRefreshDetailsAfterEdit(false);
+    }
+  }, [refreshDetailsAfterEdit, showAddEditModal, showDetailsModal]);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -194,14 +215,28 @@ const UserManagement = () => {
     setShowDetailsModal(true);
     
     try {
+      // Always fetch fresh user data to ensure we have up-to-date information
+      const freshUserResponse = await axios.get(`/api/users/${user.id}`);
+      const freshUser = freshUserResponse.data;
+      
+      // Update the current user with fresh data
+      setCurrentUser(freshUser);
+      
+      // Skip contact info fetch for admins
+      if (freshUser.role === 'ADMIN') {
+        setContactInfo({});
+        setLoadingContactInfo(false);
+        return;
+      }
+      
       // Fetch contact info based on user role
-      switch (user.role) {
+      switch (freshUser.role) {
         case 'COURIER':
           try {
-            const courierResponse = await axios.get(`/api/admin/courier/by-user/${user.id}`);
+            const courierResponse = await axios.get(`/api/admin/courier/by-user/${freshUser.id}`);
             setContactInfo({
               phoneNumber: courierResponse.data.phoneNumber || 'Not provided',
-              address: 'N/A (Courier)'
+              // Couriers don't have addresses
             });
           } catch (err) {
             setContactInfo({
@@ -211,9 +246,9 @@ const UserManagement = () => {
           break;
         case 'CUSTOMER':
           try {
-            const customerResponse = await axios.get(`/api/customers/by-user/${user.id}`);
+            const customerResponse = await axios.get(`/api/customers/by-user/${freshUser.id}`);
             setContactInfo({
-              phoneNumber: 'Not available',
+              phoneNumber: customerResponse.data.phoneNumber || 'Not provided',
               address: customerResponse.data.address || 'No address provided'
             });
           } catch (err) {
@@ -224,7 +259,7 @@ const UserManagement = () => {
           break;
         case 'RESTAURANT_OWNER':
           try {
-            const ownerResponse = await axios.get(`/api/restaurant-owners/by-user/${user.id}`);
+            const ownerResponse = await axios.get(`/api/restaurant-owners/by-user/${freshUser.id}`);
             setContactInfo({
               phoneNumber: ownerResponse.data.phoneNumber || 'Not provided',
               address: ownerResponse.data.address || 'No address provided'
@@ -236,10 +271,8 @@ const UserManagement = () => {
           }
           break;
         default:
-          setContactInfo({
-            phoneNumber: 'N/A',
-            address: 'N/A'
-          });
+          // No contact info for ADMIN
+          setContactInfo({});
       }
     } catch (err) {
       console.error(`Error fetching contact info for ${user.role}:`, err);
@@ -251,7 +284,34 @@ const UserManagement = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setCurrentUser({ ...currentUser, [name]: value });
+    
+    // Handle role changes for new users
+    if (name === 'role' && !isEditing) {
+      const updatedUser = { ...currentUser, [name]: value };
+      
+      // Clear phone number if not applicable for new role
+      if (!isPhoneNumberApplicable(value)) {
+        updatedUser.phoneNumber = '';
+      }
+      
+      // Clear address if not applicable for new role
+      if (!isAddressApplicable(value)) {
+        updatedUser.address = '';
+      }
+      
+      setCurrentUser(updatedUser);
+    } else {
+      setCurrentUser({ ...currentUser, [name]: value });
+    }
+  };
+
+  // Show/hide appropriate fields based on user role when creating a new user
+  const isPhoneNumberApplicable = (role) => {
+    return role === 'CUSTOMER' || role === 'RESTAURANT_OWNER' || role === 'COURIER';
+  };
+
+  const isAddressApplicable = (role) => {
+    return role === 'CUSTOMER' || role === 'RESTAURANT_OWNER';
   };
 
   const handleSubmit = async (e) => {
@@ -266,14 +326,13 @@ const UserManagement = () => {
     
     setLoading(true);
     try {
+      console.log('Starting user update/creation process...');
       if (isEditing) {
         // Update existing user
         const updateData = {
           name: currentUser.name,
           email: currentUser.email,
           username: currentUser.username,
-          phoneNumber: currentUser.phoneNumber || '',
-          address: currentUser.address || '',
           // Note: role is not included in updates
         };
         
@@ -281,7 +340,96 @@ const UserManagement = () => {
           updateData.password = currentUser.password;
         }
         
-        await axios.put(`/api/users/${currentUser.id}`, updateData);
+        console.log('Updating basic user data:', updateData);
+        // Step 1: Update basic user info
+        const userResponse = await axios.put(`/api/users/${currentUser.id}`, updateData);
+        
+        // Step 2: Update role-specific data
+        try {
+          console.log('Updating role-specific data for role:', currentUser.role);
+          switch (currentUser.role) {
+            case 'CUSTOMER':
+              // Get customer ID first
+              console.log('Getting customer data for user ID:', currentUser.id);
+              const customerResponse = await axios.get(`/api/customers/by-user/${currentUser.id}`);
+              console.log('Customer data received:', customerResponse.data);
+              const customerId = customerResponse.data.id;
+              
+              // Update customer address
+              console.log('Updating customer address to:', currentUser.address);
+              const customerUpdateResponse = await axios({
+                method: 'PATCH',
+                url: `/api/customers/${customerId}/address`,
+                params: {
+                  newAddress: currentUser.address || ''
+                }
+              });
+              console.log('Customer address update response:', customerUpdateResponse.data);
+              
+              // Note: The phoneNumber update needs a proper endpoint in the backend
+              // which currently doesn't exist. For now, we'll update the local data
+              // but the actual phone number in the database won't be modified until
+              // a proper endpoint is added to CustomerController
+              console.log('Note: Customer phone number update requires backend endpoint');
+              
+              break;
+              
+            case 'RESTAURANT_OWNER':
+              // Get restaurant owner ID first
+              console.log('Getting restaurant owner data for user ID:', currentUser.id);
+              const ownerResponse = await axios.get(`/api/restaurant-owners/by-user/${currentUser.id}`);
+              console.log('Restaurant owner data received:', ownerResponse.data);
+              const ownerId = ownerResponse.data.ownerId;
+              // Then update owner details
+              console.log('Updating restaurant owner details. Phone:', currentUser.phoneNumber, 'Address:', currentUser.address);
+              const ownerUpdateResponse = await axios({
+                method: 'PUT',
+                url: `/api/restaurant-owners/${ownerId}`,
+                params: {
+                  phoneNumber: currentUser.phoneNumber || '',
+                  address: currentUser.address || ''
+                }
+              });
+              console.log('Restaurant owner update response:', ownerUpdateResponse.data);
+              break;
+              
+            case 'COURIER':
+              // Get courier ID first
+              console.log('Getting courier data for user ID:', currentUser.id);
+              const courierResponse = await axios.get(`/api/admin/courier/by-user/${currentUser.id}`);
+              console.log('Courier data received:', courierResponse.data);
+              const courier = courierResponse.data;
+              // Then update courier
+              courier.phoneNumber = currentUser.phoneNumber || '';
+              console.log('Updating courier with data:', courier);
+              const courierUpdateResponse = await axios.put(`/api/admin/courier/${courier.id}`, courier);
+              console.log('Courier update response:', courierUpdateResponse.data);
+              break;
+              
+            default:
+              // No special handling needed for ADMIN
+              console.log('No role-specific update needed for ADMIN role');
+              break;
+          }
+        } catch (roleErr) {
+          console.error('Error updating role-specific data:', roleErr);
+          if (roleErr.response) {
+            console.error('Response data:', roleErr.response.data);
+            console.error('Response status:', roleErr.response.status);
+          }
+          // Continue execution even if role-specific update fails
+        }
+        
+        // Update the users array in place to avoid a full reload
+        setUsers(prevUsers => 
+          prevUsers.map(u => u.id === currentUser.id ? { 
+            ...u, 
+            name: currentUser.name,
+            email: currentUser.email,
+            username: currentUser.username
+          } : u)
+        );
+        
         setSuccessMessage('User updated successfully!');
       } else {
         // Create new user with correct structure
@@ -290,18 +438,88 @@ const UserManagement = () => {
           username: currentUser.username,
           email: currentUser.email,
           role: currentUser.role,
-          phoneNumber: currentUser.phoneNumber || '',
-          address: currentUser.address || '',
           passwordHash: currentUser.password,
           createdAt: new Date().toISOString()
         };
         
-        await axios.post('/api/users', userData);
+        const response = await axios.post('/api/users', userData);
+        const newUserId = response.data.id;
+        
+        // Create role-specific data for the new user
+        try {
+          switch (currentUser.role) {
+            case 'CUSTOMER':
+              console.log('Registering customer for user ID:', newUserId);
+              // Note: The current backend endpoint doesn't accept phoneNumber
+              console.log('Note: phoneNumber param will be ignored by backend endpoint');
+              const customerRegResponse = await axios({
+                method: 'POST',
+                url: `/api/customers/register`,
+                params: {
+                  userId: newUserId,
+                  address: currentUser.address || ''
+                  // phoneNumber parameter not supported by endpoint
+                }
+              });
+              console.log('Customer registration response:', customerRegResponse.data);
+              break;
+              
+            case 'RESTAURANT_OWNER':
+              console.log('Registering restaurant owner for user ID:', newUserId);
+              const ownerRegResponse = await axios({
+                method: 'POST',
+                url: `/api/restaurant-owners/register`,
+                params: {
+                  userId: newUserId,
+                  phoneNumber: currentUser.phoneNumber || '',
+                  address: currentUser.address || ''
+                }
+              });
+              console.log('Restaurant owner registration response:', ownerRegResponse.data);
+              break;
+              
+            case 'COURIER':
+              // The courier will be created automatically with the user,
+              // but we should update the phone number
+              const courierResponse = await axios.get(`/api/admin/courier/by-user/${newUserId}`);
+              if (courierResponse.data) {
+                const courier = courierResponse.data;
+                courier.phoneNumber = currentUser.phoneNumber || '';
+                await axios.put(`/api/admin/courier/${courier.id}`, courier);
+              }
+              break;
+              
+            default:
+              // No special handling needed for ADMIN
+              break;
+          }
+        } catch (roleErr) {
+          console.error('Error creating role-specific data:', roleErr);
+          // Continue execution even if role-specific creation fails
+        }
+        
         setSuccessMessage('User created successfully!');
       }
       
+      // Refresh only what's needed - we've already updated the users array
+      if (isEditing) {
+        // For edit operations, we've already updated the users array in place
+        // If we're showing details, refresh the details view
+        if (refreshDetailsAfterEdit) {
+          try {
+            const freshUserResponse = await axios.get(`/api/users/${currentUser.id}`);
+            // Use the updated user for the details view
+            setCurrentUser(freshUserResponse.data);
+          } catch (err) {
+            console.error('Error fetching updated user data:', err);
+          }
+        }
+      } else {
+        // For new users, we need to refresh the users list
+        await fetchUsers();
+      }
+      
       setShowAddEditModal(false);
-      fetchUsers();
     } catch (err) {
       console.error('Error saving user:', err);
       setError('Failed to save user. Please try again.');
@@ -375,6 +593,11 @@ const UserManagement = () => {
   const handleCloseModal = () => {
     setShowAddEditModal(false);
     setValidated(false);
+    
+    // If we were editing and details modal was open before editing
+    if (isEditing && showDetailsModal) {
+      setRefreshDetailsAfterEdit(true);
+    }
   };
 
   const handleRoleFilter = (e) => {
@@ -478,13 +701,30 @@ const UserManagement = () => {
       return <Alert variant="warning">{contactInfo.error}</Alert>;
     }
 
+    // Show message for ADMIN users since they have no contact info
+    if (currentUser.role === 'ADMIN') {
+      return <Alert variant="info">No contact information for administrators.</Alert>;
+    }
+
     return (
       <Card>
         <Card.Body>
           <Row>
             <Col>
-              <p><strong>Phone Number:</strong> {contactInfo.phoneNumber}</p>
-              <p><strong>Address:</strong> {contactInfo.address}</p>
+              {/* Show phone number for CUSTOMER, RESTAURANT_OWNER, COURIER */}
+              {(currentUser.role === 'CUSTOMER' || currentUser.role === 'RESTAURANT_OWNER' || currentUser.role === 'COURIER') && (
+                <p><strong>Phone Number:</strong> {contactInfo.phoneNumber}</p>
+              )}
+              
+              {/* Show address for CUSTOMER, RESTAURANT_OWNER */}
+              {(currentUser.role === 'CUSTOMER' || currentUser.role === 'RESTAURANT_OWNER') && (
+                <p><strong>Address:</strong> {contactInfo.address}</p>
+              )}
+              
+              {/* If it's a courier, show a note about no address */}
+              {currentUser.role === 'COURIER' && (
+                <p className="text-muted"><em>Couriers don't have registered addresses</em></p>
+              )}
             </Col>
           </Row>
         </Card.Body>
@@ -501,12 +741,29 @@ const UserManagement = () => {
           <strong>{tooltip}</strong>
         </Tooltip>
       }
+      popperConfig={{
+        modifiers: [
+          {
+            name: 'offset',
+            options: {
+              offset: [0, 8], // This helps prevent movement
+            },
+          },
+          {
+            name: 'preventOverflow',
+            options: {
+              boundary: document.body,
+            },
+          }
+        ],
+      }}
     >
       <Button 
         variant={`outline-${variant}`} 
         size="sm" 
         style={tableStyles.actionButton}
         onClick={onClick}
+        className="action-btn"
       >
         {icon}
       </Button>
@@ -515,14 +772,44 @@ const UserManagement = () => {
 
   return (
     <Container fluid className="p-3">
+      <style>
+        {`
+          .action-btn {
+            position: relative;
+            z-index: 1;
+            width: 28px !important;
+            height: 28px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0 !important;
+          }
+          .action-btn:hover {
+            z-index: 2;
+          }
+          td {
+            vertical-align: middle;
+          }
+          .table-responsive {
+            overflow-x: auto;
+            transform: translateZ(0); /* Create a new stacking context */
+          }
+          .tooltip {
+            pointer-events: none;
+            z-index: 100;
+          }
+          .tooltip-inner {
+            font-size: 14px;
+            padding: 8px 12px;
+          }
+        `}
+      </style>
       <div style={tableStyles.contentContainer}>
         {/* Main heading with consistent styling */}
         <div style={tableStyles.pageHeader}>
           <h2 style={tableStyles.pageTitle}>User Management</h2>
           <p style={tableStyles.pageDescription}>
-            Manage user accounts including customers, restaurant owners, couriers, and administrators. 
-            Note: User roles cannot be changed after creation to maintain data integrity across the system.
-          </p>
+            Manage user accounts including customers, restaurant owners, couriers, and administrators.           </p>
         </div>
         
         {/* Success and error messages */}
@@ -542,9 +829,9 @@ const UserManagement = () => {
         <div className="w-100 mb-4">
           <Card>
             <Card.Body>
-              <Row className="align-items-end">
-                <Col md={3}>
-                  <Form.Group>
+              <Row className="align-items-end g-3">
+                <Col lg={3} md={4}>
+                  <Form.Group className="mb-0">
                     <Form.Label>Filter by Role</Form.Label>
                     <Form.Select value={roleFilter} onChange={handleRoleFilter}>
                       <option value="ALL">All Users</option>
@@ -555,8 +842,8 @@ const UserManagement = () => {
                     </Form.Select>
                   </Form.Group>
                 </Col>
-                <Col md={6}>
-                  <Form.Group>
+                <Col lg={6} md={5}>
+                  <Form.Group className="mb-0">
                     <Form.Label>Search Users</Form.Label>
                     <InputGroup>
                       <Form.Control
@@ -579,8 +866,8 @@ const UserManagement = () => {
                     </InputGroup>
                   </Form.Group>
                 </Col>
-                <Col md={3} className="text-md-end mt-3 mt-md-0">
-                  <Button variant="primary" onClick={handleAddUser}>
+                <Col lg={3} md={3} className="d-flex justify-content-md-end">
+                  <Button variant="primary" onClick={handleAddUser} className="w-100 w-md-auto">
                     <FaUserPlus className="me-2" />
                     Add New User
                   </Button>
@@ -627,7 +914,7 @@ const UserManagement = () => {
                     </thead>
                     <tbody>
                       {filteredAndSearchedUsers.map(user => (
-                        <tr key={user.id} className={user.banned ? "table-warning" : ""}>
+                        <tr key={user.id} className={user.banned ? "table-warning" : ""} style={{ height: '60px' }}>
                           <td>{user.id}</td>
                           <td>
                             <div style={tableStyles.truncate} title={user.name}>
@@ -809,7 +1096,18 @@ const UserManagement = () => {
                     value={currentUser.phoneNumber || ''}
                     onChange={handleInputChange}
                     placeholder="Enter phone number"
+                    disabled={isEditing ? (currentUser.role === 'ADMIN') : !isPhoneNumberApplicable(currentUser.role)}
                   />
+                  {isEditing && currentUser.role === 'ADMIN' && (
+                    <Form.Text className="text-muted">
+                      Admins don't have phone numbers
+                    </Form.Text>
+                  )}
+                  {!isEditing && !isPhoneNumberApplicable(currentUser.role) && (
+                    <Form.Text className="text-muted">
+                      Admins don't have phone numbers
+                    </Form.Text>
+                  )}
                 </Form.Group>
               </Col>
               <Col md={6}>
@@ -821,7 +1119,18 @@ const UserManagement = () => {
                     value={currentUser.address || ''}
                     onChange={handleInputChange}
                     placeholder="Enter address"
+                    disabled={isEditing ? (currentUser.role === 'ADMIN' || currentUser.role === 'COURIER') : !isAddressApplicable(currentUser.role)}
                   />
+                  {isEditing && (currentUser.role === 'ADMIN' || currentUser.role === 'COURIER') && (
+                    <Form.Text className="text-muted">
+                      {currentUser.role === 'ADMIN' ? 'Admins' : 'Couriers'} don't have addresses
+                    </Form.Text>
+                  )}
+                  {!isEditing && !isAddressApplicable(currentUser.role) && (
+                    <Form.Text className="text-muted">
+                      {currentUser.role === 'ADMIN' ? 'Admins' : 'Couriers'} don't have addresses
+                    </Form.Text>
+                  )}
                 </Form.Group>
               </Col>
             </Row>
@@ -969,6 +1278,8 @@ const UserManagement = () => {
             Close
           </Button>
           <Button variant="primary" onClick={() => {
+            // Set flag to refresh details after we come back
+            setRefreshDetailsAfterEdit(true);
             setShowDetailsModal(false);
             handleEditUser(currentUser);
           }}>
