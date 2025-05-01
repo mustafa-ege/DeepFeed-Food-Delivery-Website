@@ -1,6 +1,5 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
-import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
 import com.deepfeed.backend.repository.*;
@@ -14,7 +13,6 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,7 +29,8 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public Order placeOrderFromCart(Long customerId, String deliveryAddress) {
+    public Order placeOrderFromCart(Long customerId, String deliveryAddress)
+    {
         if (deliveryAddress == null || deliveryAddress.trim().isEmpty()) {
             throw new IllegalArgumentException("Delivery address is required");
         }
@@ -106,7 +105,15 @@ public class OrderServiceImpl implements OrderService {
         cart.setCheckedOut(true);
         cartRepository.save(cart);
 
+        // Force-load entities to avoid ByteBuddy proxy issues
+        savedOrder.getCustomer().getUser().getUsername();
+        savedOrder.getRestaurant().getName();
+        for (OrderItem item : savedOrder.getOrderItems()) {
+            item.getMenuItem().getName();
+        }
+
         return savedOrder;
+
     }
 
 
