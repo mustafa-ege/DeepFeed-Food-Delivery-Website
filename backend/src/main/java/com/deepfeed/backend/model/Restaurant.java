@@ -1,21 +1,23 @@
 package com.deepfeed.backend.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Column;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.FetchType;
+import jakarta.persistence.*;
+
 import java.util.ArrayList;
 import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 
-
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 @Entity
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@Table(name = "restaurants")
 public class Restaurant {
 
     @Id
@@ -49,6 +51,15 @@ public class Restaurant {
     private Integer trustScore;
 
     private Float totalEarning;
+
+    @Transient
+    private Integer minCalories;
+
+    @Transient
+    private Integer maxCalories;
+
+    @Transient
+    private List<String> availableTags;
 
     @Column(nullable = false)
     private Long userId;
@@ -89,7 +100,7 @@ public class Restaurant {
     public void setContactInfo(String contactInfo) {
         this.contactInfo = contactInfo;
     }
-    
+
     public String getDescription() {
         return description;
     }
