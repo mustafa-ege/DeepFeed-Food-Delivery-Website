@@ -12,6 +12,7 @@ import {
   Alert
 } from 'react-bootstrap';
 import { FaPlus, FaEdit, FaTrash } from 'react-icons/fa';
+import AdminLayout from './AdminLayout';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
 
@@ -35,7 +36,9 @@ api.interceptors.response.use(
 const DiscountManagement = () => {
   const [discounts, setDiscounts] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedDiscount, setSelectedDiscount] = useState(null);
+  const [discountToDelete, setDiscountToDelete] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -175,28 +178,41 @@ const DiscountManagement = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this discount?')) {
-      setIsLoading(true);
-      try {
-        console.log(`Deleting discount with ID: ${id}`);
-        await api.delete(`/api/discounts/${id}`);
-        console.log('Discount deleted successfully');
-        setSuccess('Discount deleted successfully!');
-        fetchDiscounts();
-      } catch (error) {
-        console.error('Error deleting discount:', error);
-        setError(error.response?.data?.message || 'Failed to delete discount. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
+  const handleDelete = (id) => {
+    setDiscountToDelete(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    setIsLoading(true);
+    try {
+      console.log(`Deleting discount with ID: ${discountToDelete}`);
+      await api.delete(`/api/discounts/${discountToDelete}`);
+      console.log('Discount deleted successfully');
+      setSuccess('Discount deleted successfully!');
+      setShowDeleteModal(false);
+      fetchDiscounts();
+    } catch (error) {
+      console.error('Error deleting discount:', error);
+      setError(error.response?.data?.message || 'Failed to delete discount. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <Container className="py-4">
-      {error && <Alert variant="danger">{error}</Alert>}
-      {success && <Alert variant="success">{success}</Alert>}
+    <AdminLayout title="Discount Management">
+      {error && (
+        <Alert variant="danger" onClose={() => setError('')} dismissible>
+          {error}
+        </Alert>
+      )}
+      
+      {success && (
+        <Alert variant="success" onClose={() => setSuccess('')} dismissible>
+          {success}
+        </Alert>
+      )}
       
       <Card>
         <Card.Header className="d-flex justify-content-between align-items-center">
@@ -271,16 +287,22 @@ const DiscountManagement = () => {
       </Card>
 
       <Modal show={showModal} onHide={handleClose} size="lg">
-        <Form onSubmit={handleSubmit}>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              {selectedDiscount ? 'Edit Discount' : 'Add New Discount'}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {error && <Alert variant="danger">{error}</Alert>}
-            {success && <Alert variant="success">{success}</Alert>}
-            
+        <Modal.Header closeButton>
+          <Modal.Title>{selectedDiscount ? 'Edit Discount' : 'Add New Discount'}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {error && (
+            <Alert variant="danger" className="mb-3">
+              {error}
+            </Alert>
+          )}
+          {success && (
+            <Alert variant="success" className="mb-3">
+              {success}
+            </Alert>
+          )}
+          
+          <Form onSubmit={handleSubmit}>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -309,6 +331,7 @@ const DiscountManagement = () => {
                 </Form.Group>
               </Col>
             </Row>
+            
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -336,6 +359,7 @@ const DiscountManagement = () => {
                 </Form.Group>
               </Col>
             </Row>
+            
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -351,18 +375,19 @@ const DiscountManagement = () => {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Active</Form.Label>
                   <Form.Check
-                    type="switch"
+                    type="checkbox"
+                    id="active-checkbox"
+                    label="Active"
                     name="active"
                     checked={formData.active}
                     onChange={handleInputChange}
-                    label={formData.active ? "Yes" : "No"}
                     disabled={isLoading}
                   />
                 </Form.Group>
               </Col>
             </Row>
+            
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -391,25 +416,51 @@ const DiscountManagement = () => {
                 </Form.Group>
               </Col>
             </Row>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={handleClose} disabled={isLoading}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                  {selectedDiscount ? 'Updating...' : 'Creating...'}
-                </>
-              ) : (
-                selectedDiscount ? 'Update' : 'Create'
-              )}
-            </Button>
-          </Modal.Footer>
-        </Form>
+            
+            <div className="d-flex justify-content-end mt-3">
+              <Button
+                variant="secondary"
+                onClick={handleClose}
+                className="me-2"
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Saving...' : selectedDiscount ? 'Update Discount' : 'Create Discount'}
+              </Button>
+            </div>
+          </Form>
+        </Modal.Body>
       </Modal>
-    </Container>
+
+      {/* Delete Confirmation Modal */}
+      <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Confirm Delete</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p>Are you sure you want to delete this discount code?</p>
+          <p className="text-danger">This action cannot be undone.</p>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowDeleteModal(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={confirmDelete}
+            disabled={isLoading}
+          >
+            {isLoading ? 'Deleting...' : 'Delete'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    </AdminLayout>
   );
 };
 

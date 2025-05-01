@@ -13,6 +13,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -236,23 +237,21 @@ public class OrderServiceImpl implements OrderService {
         try {
             // Get the restaurant owner by user ID
             RestaurantOwner owner = restaurantOwnerService.getOwnerByUserId(ownerUserId);
-            
             // Get the IDs of all restaurants owned by this owner
             List<Long> ownedRestaurantIds = owner.getOwnedRestaurantIds();
-            
             if (ownedRestaurantIds.isEmpty()) {
                 return new ArrayList<>();
             }
-            
             // Fetch orders for each restaurant and combine them
             List<Order> ownerOrders = new ArrayList<>();
-            
             for (Long restaurantId : ownedRestaurantIds) {
                 List<Order> restaurantOrders = orderRepository.findByRestaurantId(restaurantId);
                 ownerOrders.addAll(restaurantOrders);
             }
-            
-            return ownerOrders;
+            // Deduplicate by orderId
+            return ownerOrders.stream()
+                .collect(Collectors.toMap(Order::getOrderId, o -> o, (o1, o2) -> o1))
+                .values().stream().toList();
         } catch (EntityNotFoundException e) {
             // Return empty list if owner not found
             return new ArrayList<>();

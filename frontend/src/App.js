@@ -18,8 +18,11 @@ import CartSidebar from './components/cart/CartSidebar';
 import Signup from './components/auth/Signup';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import LoginRedirect from './components/auth/LoginRedirect';
+import ChatScreen from './components/chat/ChatScreen';
 import DiscountManagement from './components/admin/DiscountManagement';
 import UserManagement from './components/admin/UserManagement';
+import Dashboard from './components/admin/Dashboard';
+import Settings from './components/admin/Settings';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -47,7 +50,6 @@ function AppContent() {
         return <div className="text-center p-5">Loading user...</div>; // ⬅️ simple loading message
     }
 
-
   return (
       <CartProvider>
         <Router>
@@ -68,6 +70,17 @@ function AppContent() {
                   path="/admin-dashboard" 
                   element={
                     <ProtectedRoute 
+                      element={<Dashboard />} 
+                      allowedRoles={['ADMIN']} 
+                    />
+                  } 
+                />
+                
+                {/* Keep the old UseCaseSelection route for testing purposes */}
+                <Route 
+                  path="/use-case-selection" 
+                  element={
+                    <ProtectedRoute 
                       element={<UseCaseSelection />} 
                       allowedRoles={['ADMIN']} 
                     />
@@ -84,7 +97,7 @@ function AppContent() {
                   } 
                 />
 
-                <Route
+                <Route 
                   path="/order-management"
                   element={
                     <ProtectedRoute
@@ -95,21 +108,11 @@ function AppContent() {
                 />
 
                 <Route 
-                  path="/restaurant-selection" 
+                  path="/chat" 
                   element={
                     <ProtectedRoute 
-                      element={<RestaurantSelection />} 
-                      allowedRoles={['CUSTOMER', 'ADMIN']} 
-                    />
-                  } 
-                />
-                
-                <Route 
-                  path="/restaurant/:id" 
-                  element={
-                    <ProtectedRoute 
-                      element={<RestaurantMenu />} 
-                      allowedRoles={['CUSTOMER', 'ADMIN']} 
+                      element={<ChatScreen />} 
+                      allowedRoles={['CUSTOMER', 'RESTAURANT_OWNER', 'COURIER', 'ADMIN']} 
                     />
                   } 
                 />
@@ -119,7 +122,7 @@ function AppContent() {
                   element={
                     <ProtectedRoute 
                       element={<CourierDashboard />} 
-                      allowedRoles={['COURIER', 'ADMIN']} 
+                      allowedRoles={['COURIER']} 
                     />
                   } 
                 />
@@ -133,14 +136,35 @@ function AppContent() {
                     />
                   } 
                 />
-                <Route
-                    path="/checkout"
-                    element={
-                    <ProtectedRoute
-                        element={<CheckoutPage />}
-                        allowedRoles={['CUSTOMER', 'ADMIN']}
+                
+                <Route 
+                  path="/restaurant-selection" 
+                  element={
+                    <ProtectedRoute 
+                      element={<RestaurantSelection />} 
+                      allowedRoles={['CUSTOMER']} 
                     />
-                }
+                  } 
+                />
+                
+                <Route 
+                  path="/restaurant/:id" 
+                  element={
+                    <ProtectedRoute 
+                      element={<RestaurantMenu />} 
+                      allowedRoles={['CUSTOMER']} 
+                    />
+                  } 
+                />
+                
+                <Route 
+                  path="/checkout" 
+                  element={
+                    <ProtectedRoute 
+                      element={<CheckoutPage />} 
+                      allowedRoles={['CUSTOMER']} 
+                    />
+                  } 
                 />
 
                 <Route
@@ -172,7 +196,16 @@ function AppContent() {
                         />
                     } 
                 />
-
+                
+                <Route
+                    path="/admin/settings" 
+                    element={
+                        <ProtectedRoute 
+                            element={<Settings />} 
+                            allowedRoles={['ADMIN']} 
+                        />
+                    } 
+                />
               </Routes>
             </main>
             <CartSidebar />
@@ -183,11 +216,11 @@ function AppContent() {
 }
 
 function App() {
-    return (
-        <AuthProvider>
-            <AppContent />
-        </AuthProvider>
-    );
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
 }
 
 export default App;

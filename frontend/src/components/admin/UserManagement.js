@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Container, Row, Col, Card, Table, Button, Form, Modal, Alert, Badge, Spinner, InputGroup, Tooltip, OverlayTrigger } from 'react-bootstrap';
 import { FaEdit, FaTrash, FaUserPlus, FaBan, FaUnlock, FaInfoCircle, FaMotorcycle, FaUtensils, FaShoppingBag, FaSearch } from 'react-icons/fa';
 import axios from 'axios';
+import AdminLayout from './AdminLayout';
 
 // Add custom styles for the user table
 const tableStyles = {
@@ -682,6 +683,13 @@ const UserManagement = () => {
     return <Badge bg="warning" text="dark">Banned: {daysRemaining} days remaining</Badge>;
   };
 
+  // Format date for display
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleString();
+  };
+
   // Render contact information in the details modal
   const renderContactInfo = () => {
     if (loadingContactInfo) {
@@ -771,7 +779,7 @@ const UserManagement = () => {
   );
 
   return (
-    <Container fluid className="p-3">
+    <AdminLayout title="User Management">
       <style>
         {`
           .action-btn {
@@ -804,6 +812,7 @@ const UserManagement = () => {
           }
         `}
       </style>
+      
       <div style={tableStyles.contentContainer}>
         {/* Main heading with consistent styling */}
         <div style={tableStyles.pageHeader}>
@@ -826,175 +835,152 @@ const UserManagement = () => {
         )}
         
         {/* Filters and search */}
-        <div className="w-100 mb-4">
-          <Card>
-            <Card.Body>
-              <Row className="align-items-end g-3">
-                <Col lg={3} md={4}>
-                  <Form.Group className="mb-0">
-                    <Form.Label>Filter by Role</Form.Label>
-                    <Form.Select value={roleFilter} onChange={handleRoleFilter}>
-                      <option value="ALL">All Users</option>
-                      <option value="CUSTOMER">Customers</option>
-                      <option value="RESTAURANT_OWNER">Restaurant Owners</option>
-                      <option value="COURIER">Couriers</option>
-                      <option value="ADMIN">Administrators</option>
+        <Card className="mb-4">
+          <Card.Body>
+            <Row className="align-items-end g-3">
+              <Col lg={3} md={4}>
+                <Form.Group className="mb-0">
+                  <Form.Label>Filter by Role</Form.Label>
+                  <Form.Select value={roleFilter} onChange={handleRoleFilter}>
+                    <option value="ALL">All Users</option>
+                    <option value="CUSTOMER">Customers</option>
+                    <option value="RESTAURANT_OWNER">Restaurant Owners</option>
+                    <option value="COURIER">Couriers</option>
+                    <option value="ADMIN">Administrators</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col lg={6} md={5}>
+                <Form.Group className="mb-0">
+                  <Form.Label>Search Users</Form.Label>
+                  <InputGroup>
+                    <Form.Control
+                      type="text"
+                      placeholder="Search..."
+                      value={searchTerm}
+                      onChange={handleSearchChange}
+                    />
+                    <Form.Select 
+                      value={searchBy}
+                      onChange={handleSearchByChange}
+                      style={{ maxWidth: '130px' }}
+                    >
+                      <option value="username">Username</option>
+                      <option value="email">Email</option>
                     </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col lg={6} md={5}>
-                  <Form.Group className="mb-0">
-                    <Form.Label>Search Users</Form.Label>
-                    <InputGroup>
-                      <Form.Control
-                        type="text"
-                        placeholder="Search..."
-                        value={searchTerm}
-                        onChange={handleSearchChange}
-                      />
-                      <Form.Select 
-                        value={searchBy}
-                        onChange={handleSearchByChange}
-                        style={{ maxWidth: '130px' }}
-                      >
-                        <option value="username">Username</option>
-                        <option value="email">Email</option>
-                      </Form.Select>
-                      <InputGroup.Text>
-                        <FaSearch />
-                      </InputGroup.Text>
-                    </InputGroup>
-                  </Form.Group>
-                </Col>
-                <Col lg={3} md={3} className="d-flex justify-content-md-end">
-                  <Button variant="primary" onClick={handleAddUser} className="w-100 w-md-auto">
-                    <FaUserPlus className="me-2" />
-                    Add New User
-                  </Button>
-                </Col>
-              </Row>
-            </Card.Body>
-          </Card>
-        </div>
+                    <InputGroup.Text>
+                      <FaSearch />
+                    </InputGroup.Text>
+                  </InputGroup>
+                </Form.Group>
+              </Col>
+              <Col lg={3} md={3} className="text-end">
+                <Button variant="primary" onClick={handleAddUser}>
+                  <FaUserPlus className="me-2" />
+                  Add New User
+                </Button>
+              </Col>
+            </Row>
+          </Card.Body>
+        </Card>
         
         {/* Users table */}
-        <div className="w-100">
-          <Card>
-            <Card.Body>
-              {loading ? (
-                <div className="text-center p-5">
-                  <div className="spinner-border text-primary" role="status">
-                    <span className="visually-hidden">Loading...</span>
-                  </div>
-                </div>
-              ) : filteredAndSearchedUsers.length > 0 ? (
-                <div className="table-responsive">
-                  <Table responsive hover className="user-table">
-                    <colgroup>
-                      <col style={{ width: '5%' }} /> {/* ID */}
-                      <col style={{ width: '15%' }} /> {/* Name */}
-                      <col style={{ width: '15%' }} /> {/* Username */}
-                      <col style={{ width: '20%' }} /> {/* Email */}
-                      <col style={{ width: '10%' }} /> {/* Role */}
-                      <col style={{ width: '15%' }} /> {/* Ban Status */}
-                      <col style={{ width: '10%' }} /> {/* Created */}
-                      <col style={{ width: '10%' }} /> {/* Actions */}
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Ban Status</th>
-                        <th>Created</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredAndSearchedUsers.map(user => (
-                        <tr key={user.id} className={user.banned ? "table-warning" : ""} style={{ height: '60px' }}>
-                          <td>{user.id}</td>
-                          <td>
-                            <div style={tableStyles.truncate} title={user.name}>
-                              {user.name}
-                            </div>
-                          </td>
-                          <td>
-                            <div style={tableStyles.truncate} title={user.username}>
-                              {user.username}
-                            </div>
-                          </td>
-                          <td>
-                            <div style={tableStyles.truncate} title={user.email}>
-                              {user.email}
-                            </div>
-                          </td>
-                          <td>
-                            <Badge bg={getRoleBadgeVariant(user.role)}>
-                              {getRoleIcon(user.role)} {formatRole(user.role)}
-                            </Badge>
-                          </td>
-                          <td>
-                            {formatBanStatus(user)}
-                            {user.banned && (
-                              <div className="small text-muted mt-1" style={tableStyles.truncate} title={user.banReason || "No reason provided"}>
-                                Reason: {user.banReason || "No reason provided"}
-                              </div>
+        <Card>
+          <Card.Body>
+            {loading ? (
+              <div className="text-center p-5">
+                <Spinner animation="border" role="status">
+                  <span className="visually-hidden">Loading...</span>
+                </Spinner>
+              </div>
+            ) : filteredAndSearchedUsers.length > 0 ? (
+              <div className="table-responsive">
+                <Table responsive hover className="user-table">
+                  <colgroup>
+                    <col style={{ width: '5%' }} /> {/* ID */}
+                    <col style={{ width: '15%' }} /> {/* Name */}
+                    <col style={{ width: '15%' }} /> {/* Username */}
+                    <col style={{ width: '20%' }} /> {/* Email */}
+                    <col style={{ width: '10%' }} /> {/* Role */}
+                    <col style={{ width: '15%' }} /> {/* Ban Status */}
+                    <col style={{ width: '10%' }} /> {/* Created */}
+                    <col style={{ width: '10%' }} /> {/* Actions */}
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Name</th>
+                      <th>Username</th>
+                      <th>Email</th>
+                      <th>Role</th>
+                      <th>Ban Status</th>
+                      <th>Created</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredAndSearchedUsers.map(user => (
+                      <tr key={user.id} className={user.banned ? "table-warning" : ""} style={{ height: '60px' }}>
+                        <td style={tableStyles.truncate}>#{user.id}</td>
+                        <td style={tableStyles.truncate}>{user.name}</td>
+                        <td style={tableStyles.truncate}>{user.username}</td>
+                        <td style={tableStyles.truncate}>{user.email}</td>
+                        <td>
+                          <Badge bg={getRoleBadgeVariant(user.role)}>
+                            {getRoleIcon(user.role)} {formatRole(user.role)}
+                          </Badge>
+                        </td>
+                        <td>{formatBanStatus(user)}</td>
+                        <td>{formatDate(user.createdAt)}</td>
+                        <td>
+                          <div style={tableStyles.actionButtonsContainer}>
+                            <ActionButton 
+                              variant="info" 
+                              icon={<FaInfoCircle />} 
+                              tooltip="View User Details" 
+                              onClick={() => handleViewDetails(user)} 
+                            />
+                            <ActionButton 
+                              variant="primary" 
+                              icon={<FaEdit />} 
+                              tooltip="Edit User" 
+                              onClick={() => handleEditUser(user)} 
+                            />
+                            {user.banned ? (
+                              <ActionButton 
+                                variant="success" 
+                                icon={<FaUnlock />} 
+                                tooltip="Unban User" 
+                                onClick={() => handleUnbanUser(user)} 
+                              />
+                            ) : (
+                              <ActionButton 
+                                variant="warning" 
+                                icon={<FaBan />} 
+                                tooltip="Ban User" 
+                                onClick={() => handleBanUser(user)} 
+                              />
                             )}
-                          </td>
-                          <td>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</td>
-                          <td>
-                            <div style={tableStyles.actionButtonsContainer}>
-                              <ActionButton 
-                                variant="info" 
-                                icon={<FaInfoCircle />} 
-                                tooltip="View User Details" 
-                                onClick={() => handleViewDetails(user)} 
-                              />
-                              <ActionButton 
-                                variant="primary" 
-                                icon={<FaEdit />} 
-                                tooltip="Edit User" 
-                                onClick={() => handleEditUser(user)} 
-                              />
-                              {user.banned ? (
-                                <ActionButton 
-                                  variant="success" 
-                                  icon={<FaUnlock />} 
-                                  tooltip="Unban User" 
-                                  onClick={() => handleUnbanUser(user)} 
-                                />
-                              ) : (
-                                <ActionButton 
-                                  variant="warning" 
-                                  icon={<FaBan />} 
-                                  tooltip="Ban User" 
-                                  onClick={() => handleBanUser(user)} 
-                                />
-                              )}
-                              <ActionButton 
-                                variant="danger" 
-                                icon={<FaTrash />} 
-                                tooltip="Delete User" 
-                                onClick={() => handleDeleteUser(user)} 
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              ) : (
-                <div className="text-center p-5">
-                  <p className="text-muted">No users found</p>
-                </div>
-              )}
-            </Card.Body>
-          </Card>
-        </div>
+                            <ActionButton 
+                              variant="danger" 
+                              icon={<FaTrash />} 
+                              tooltip="Delete User" 
+                              onClick={() => handleDeleteUser(user)} 
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            ) : (
+              <div className="text-center p-5">
+                <p className="text-muted">No users found</p>
+              </div>
+            )}
+          </Card.Body>
+        </Card>
       </div>
       
       {/* Add/Edit User Modal */}
@@ -1287,7 +1273,7 @@ const UserManagement = () => {
           </Button>
         </Modal.Footer>
       </Modal>
-    </Container>
+    </AdminLayout>
   );
 };
 
