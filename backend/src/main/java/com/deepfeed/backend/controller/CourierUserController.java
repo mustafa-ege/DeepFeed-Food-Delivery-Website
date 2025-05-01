@@ -132,4 +132,10 @@ public class CourierUserController {
             
         return ResponseEntity.ok(orderHistory);
     }
+
+    @GetMapping("/user/{userId}/orders")
+    public ResponseEntity<List<Order>> getOrdersByUserId(@PathVariable Long userId) {
+        List<Order> orders = courierUserService.getOrdersByUserId(userId);
+        return ResponseEntity.ok(orders);
+    }
 }
