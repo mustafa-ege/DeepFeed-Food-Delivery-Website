@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Form, Button, Badge } from 'react-bootstrap';
+import { Container, Row, Col, Card, Form, Button, Badge, OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import '../../styles/RestaurantSelection.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -12,7 +12,9 @@ import {
     faSearch,
     faFilter,
     faStar,
-    faTimesCircle
+    faTimesCircle,
+    faInfoCircle,
+    faShieldAlt
 } from '@fortawesome/free-solid-svg-icons';
 
 const tagIcons = {
@@ -33,6 +35,9 @@ const tagColors = {
     "Keto-Friendly": "danger"
 };
 
+// Scaling factor used in trust score calculation
+const SCALING_FACTOR = 1; // Adjust as needed
+
 const RestaurantSelection = () => {
     const navigate = useNavigate();
     const [restaurants, setRestaurants] = useState([]);
@@ -45,6 +50,8 @@ const RestaurantSelection = () => {
     const [calorieRange, setCalorieRange] = useState([100, 1500]);
     const [selectedDietaryTags, setSelectedDietaryTags] = useState([]);
     const [filtersVisible, setFiltersVisible] = useState(false);
+    const [trustScoreFilter, setTrustScoreFilter] = useState(0); // New state for trust score filter
+    const [sortByTrustScore, setSortByTrustScore] = useState(true); // New state for sorting option
     const cuisineOptions = [...new Set(restaurants.flatMap(r => r.cuisineType?.split(',').map(c => c.trim())))].filter(Boolean);
 
     useEffect(() => {
@@ -53,7 +60,28 @@ const RestaurantSelection = () => {
                 const response = await fetch('/api/restaurants');
                 if (!response.ok) throw new Error('Failed to fetch restaurants');
                 const data = await response.json();
-                setRestaurants(data);
+
+                // Calculate trust score for each restaurant
+                const restaurantsWithTrustScore = data.map(restaurant => {
+                    const numReviews = restaurant.numberOfReviews || 0;
+                    const avgRating = restaurant.averageRating || 0;
+
+                    // Calculate trust score using the formula
+                    // (Average Rating × log(Number of Reviews)) / Scaling Factor
+                    let trustScore = 0;
+                    if (numReviews > 0) {
+                        trustScore = (avgRating * Math.log(numReviews)) / SCALING_FACTOR;
+                        // Round to 1 decimal place for display
+                        trustScore = Math.round(trustScore * 10) / 10;
+                    }
+
+                    return {
+                        ...restaurant,
+                        trustScore
+                    };
+                });
+
+                setRestaurants(restaurantsWithTrustScore);
                 setLoading(false);
             } catch (err) {
                 console.error('Error fetching restaurants:', err);
@@ -90,12 +118,23 @@ const RestaurantSelection = () => {
         setCalorieRange([calorieRange[0], Math.max(max, calorieRange[0] + 100)]);
     };
 
+    // Handle trust score filter change
+    const handleTrustScoreChange = (e) => {
+        setTrustScoreFilter(parseFloat(e.target.value));
+    };
+
+    // Toggle sort by trust score
+    const handleSortToggle = () => {
+        setSortByTrustScore(!sortByTrustScore);
+    };
+
     const clearFilters = () => {
         setSearchTerm('');
         setSelectedCuisine('');
         setSelectedRating('');
         setCalorieRange([100, 1500]);
         setSelectedDietaryTags([]);
+        setTrustScoreFilter(0);
         setSuggestions([]);
     };
 
@@ -109,15 +148,27 @@ const RestaurantSelection = () => {
             return restaurant.maxCalories >= min && restaurant.minCalories <= max;
         })();
 
+        const matchesTrustScore = trustScoreFilter === 0 || restaurant.trustScore >= trustScoreFilter;
+
         const matchesDietaryTags = selectedDietaryTags.every(tag =>
             (restaurant.availableTags || []).includes(tag)
         );
-        return matchesSearch && matchesCuisine && matchesRating && matchesCalorie && matchesDietaryTags;
+
+        return matchesSearch && matchesCuisine && matchesRating && matchesCalorie && matchesDietaryTags && matchesTrustScore;
+    });
+
+    // Sort restaurants by trust score if selected
+    const sortedRestaurants = [...filteredRestaurants].sort((a, b) => {
+        if (sortByTrustScore) {
+            return b.trustScore - a.trustScore;
+        }
+        // Default sorting or whatever your previous logic was
+        return b.averageRating - a.averageRating;
     });
 
     const isFiltersActive = searchTerm || selectedCuisine || selectedRating ||
         calorieRange[0] > 100 || calorieRange[1] < 1500 ||
-        selectedDietaryTags.length > 0;
+        selectedDietaryTags.length > 0 || trustScoreFilter > 0;
 
     if (loading) {
         return (
@@ -143,6 +194,15 @@ const RestaurantSelection = () => {
             </Container>
         );
     }
+
+    // Function to determine trust score label/badge
+    const getTrustScoreBadge = (score) => {
+        if (score >= 8) return { label: "Highly Trusted", color: "success" };
+        if (score >= 6) return { label: "Trusted", color: "info" };
+        if (score >= 4) return { label: "Moderately Trusted", color: "primary" };
+        if (score > 0) return { label: "Building Trust", color: "warning" };
+        return { label: "Not Enough Ratings", color: "secondary" };
+    };
 
     return (
         <Container fluid className="restaurant-selection-container">
@@ -215,7 +275,17 @@ const RestaurantSelection = () => {
             </div>
 
             {filtersVisible && (
-                <div className="filters-container mb-4">
+                <div className="filters-section mb-4">
+                    {isFiltersActive && (
+                        <Button
+                            variant="outline-secondary"
+                            size="sm"
+                            onClick={clearFilters}
+                            className="clear-filters-button"
+                        >
+                            Clear All Filters
+                        </Button>
+                    )}
                     <Row className="g-3">
                         <Col md={4}>
                             <div className="filter-group">
@@ -237,7 +307,7 @@ const RestaurantSelection = () => {
                             <div className="filter-group">
                                 <h6 className="filter-title">Rating</h6>
                                 <div className="ratings-filter">
-                                    {[5, 4, 3, 0].map((r) => (
+                                    {[5, 4, 3, 2, 1, 0].map((r) => (
                                         <Button
                                             key={r}
                                             variant={selectedRating === r.toString() ? "success" : "outline-secondary"}
@@ -297,6 +367,84 @@ const RestaurantSelection = () => {
                         </Col>
                     </Row>
 
+                    <Row className="mt-3">
+                        <Col md={8}>
+                            <div className="filter-group">
+                                <div className="d-flex align-items-center mb-2">
+                                    <h6 className="filter-title mb-0 me-2 text-success">
+                                        <FontAwesomeIcon icon={faShieldAlt} className="me-2" />
+                                        Trust Score
+                                    </h6>
+                                    <OverlayTrigger
+                                        placement="right"
+                                        overlay={
+                                            <Tooltip id="trust-score-tooltip" className="trust-score-tooltip">
+                                                <div>
+                                                    <strong>Trust Score</strong> helps you assess both the quality and quantity of a restaurant's ratings.
+                                                    <p>Have you ever seen a place rated 5⭐ with just 2 reviews? Trust Score distinguishes those from restaurants with hundreds of reliable reviews.</p>
+                                                    <p>It combines <strong>average rating</strong> and <strong>review count</strong> to reflect customer trustworthiness.</p>
+                                                    <div className="score-guide">
+                                                        <strong>Score Guide:</strong>
+                                                        <ul className="list-unstyled mt-2">
+                                                            <li>
+                                                                <span className="score-range">0-2:</span>
+                                                                <span className="score-description">New or unverified</span>
+                                                            </li>
+                                                            <li>
+                                                                <span className="score-range">3-6:</span>
+                                                                <span className="score-description">Trusted by many</span>
+                                                            </li>
+                                                            <li>
+                                                                <span className="score-range">7+:</span>
+                                                                <span className="score-description">Highly reliable and proven</span>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                    <em>Use it to find dependable, consistent restaurants.</em>
+                                                </div>
+                                            </Tooltip>
+                                        }
+                                    >
+                                        <Button variant="link" className="p-0 text-info">
+                                            <FontAwesomeIcon icon={faInfoCircle} />
+                                        </Button>
+                                    </OverlayTrigger>
+                                </div>
+                                <Form.Range
+                                    min="0"
+                                    max="10"
+                                    step="0.5"
+                                    value={trustScoreFilter}
+                                    onChange={handleTrustScoreChange}
+                                    className="trust-score-slider"
+                                />
+                                <div className="d-flex justify-content-between mt-1 small">
+                                    <span>Any</span>
+                                    <span>Moderate</span>
+                                    <span>High</span>
+                                </div>
+                            </div>
+                        </Col>
+                        <Col md={4}>
+                            <div className="filter-group">
+                                <h6 className="filter-title">Sort By</h6>
+                                <Form.Check
+                                    type="switch"
+                                    id="trust-score-sort"
+                                    label="Sort by Trust Score"
+                                    checked={sortByTrustScore}
+                                    onChange={handleSortToggle}
+                                    className="mt-2"
+                                />
+                                <div className="small text-muted mt-1">
+                                    {sortByTrustScore
+                                        ? "Showing most trusted restaurants first"
+                                        : "Sorting by average rating"}
+                                </div>
+                            </div>
+                        </Col>
+                    </Row>
+
                     <div className="dietary-tags-filter mt-3">
                         <h6 className="filter-title">Dietary Preferences</h6>
                         <div className="tags-container">
@@ -317,19 +465,6 @@ const RestaurantSelection = () => {
                             ))}
                         </div>
                     </div>
-
-                    {isFiltersActive && (
-                        <div className="clear-filters-container mt-3">
-                            <Button
-                                variant="outline-secondary"
-                                size="sm"
-                                onClick={clearFilters}
-                                className="clear-filters-btn"
-                            >
-                                Clear All Filters
-                            </Button>
-                        </div>
-                    )}
                 </div>
             )}
 
@@ -359,6 +494,16 @@ const RestaurantSelection = () => {
                             <Badge bg="light" text="dark" className="filter-badge">
                                 Rating: {selectedRating}+
                                 <Button variant="link" className="remove-filter-btn" onClick={() => setSelectedRating('')}>
+                                    <FontAwesomeIcon icon={faTimesCircle} />
+                                </Button>
+                            </Badge>
+                        )}
+
+                        {trustScoreFilter > 0 && (
+                            <Badge bg="light" text="dark" className="filter-badge">
+                                <FontAwesomeIcon icon={faShieldAlt} className="me-1" />
+                                Trust Score: {trustScoreFilter}+
+                                <Button variant="link" className="remove-filter-btn" onClick={() => setTrustScoreFilter(0)}>
                                     <FontAwesomeIcon icon={faTimesCircle} />
                                 </Button>
                             </Badge>
@@ -396,13 +541,21 @@ const RestaurantSelection = () => {
             <div className="results-container">
                 <div className="results-header mb-3">
                     <h5 className="results-title">
-                        {filteredRestaurants.length === 0
+                        {sortedRestaurants.length === 0
                             ? "No restaurants found"
-                            : `Found ${filteredRestaurants.length} restaurant${filteredRestaurants.length !== 1 ? 's' : ''}`}
+                            : `Found ${sortedRestaurants.length} restaurant${sortedRestaurants.length !== 1 ? 's' : ''}`}
                     </h5>
+                    {sortByTrustScore && sortedRestaurants.length > 0 && (
+                        <div className="sort-info">
+                            <Badge bg="success" className="sort-badge">
+                                <FontAwesomeIcon icon={faShieldAlt} className="me-1" />
+                                Sorted by Trust Score
+                            </Badge>
+                        </div>
+                    )}
                 </div>
 
-                {filteredRestaurants.length === 0 ? (
+                {sortedRestaurants.length === 0 ? (
                     <div className="no-results">
                         <h5 className="mb-3">
                             No restaurants found
@@ -416,6 +569,7 @@ const RestaurantSelection = () => {
                                     <RestaurantCard
                                         restaurant={restaurant}
                                         handleRestaurantSelect={handleRestaurantSelect}
+                                        getTrustScoreBadge={getTrustScoreBadge}
                                     />
                                 </Col>
                             ))}
@@ -423,11 +577,12 @@ const RestaurantSelection = () => {
                     </div>
                 ) : (
                     <Row xs={1} md={2} lg={3} className="g-4">
-                        {filteredRestaurants.map(restaurant => (
+                        {sortedRestaurants.map(restaurant => (
                             <Col key={restaurant.id}>
                                 <RestaurantCard
                                     restaurant={restaurant}
                                     handleRestaurantSelect={handleRestaurantSelect}
+                                    getTrustScoreBadge={getTrustScoreBadge}
                                 />
                             </Col>
                         ))}
@@ -443,6 +598,7 @@ const RestaurantSelection = () => {
         if (searchTerm) count++;
         if (selectedCuisine) count++;
         if (selectedRating) count++;
+        if (trustScoreFilter > 0) count++;
         if (calorieRange[0] > 100 || calorieRange[1] < 1500) count++;
         count += selectedDietaryTags.length;
         return count;
@@ -450,7 +606,10 @@ const RestaurantSelection = () => {
 };
 
 // Extracted Restaurant Card component for cleaner code
-const RestaurantCard = ({ restaurant, handleRestaurantSelect }) => {
+const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge }) => {
+    const { trustScore = 0 } = restaurant;
+    const trustScoreInfo = getTrustScoreBadge(trustScore);
+
     return (
         <Card className="restaurant-card h-100" onClick={() => handleRestaurantSelect(restaurant.id)}>
             {restaurant.imageUrl && (
@@ -464,16 +623,42 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect }) => {
                             e.target.src = '/images/placeholder-restaurant.jpg';
                         }}
                     />
-                    {restaurant.rating && (
-                        <div className="rating-badge">
-                            <FontAwesomeIcon icon={faStar} className="me-1" />
-                            {restaurant.rating}
+                    <div className="rating-badge">
+                        <FontAwesomeIcon icon={faStar} className="me-1" />
+                        {restaurant.averageRating || 'N/A'}
+                    </div>
+
+                    {/* Trust score badge */}
+                    {trustScore > 0 && (
+                        <div className={`trust-score-badge bg-${trustScoreInfo.color}`}>
+                            <FontAwesomeIcon icon={faShieldAlt} className="me-1" />
+                            <span className="trust-score-value">{trustScore.toFixed(1)}</span>
                         </div>
                     )}
                 </div>
             )}
             <Card.Body>
-                <Card.Title>{restaurant.name}</Card.Title>
+                <div className="d-flex justify-content-between align-items-start mb-2">
+                    <Card.Title>{restaurant.name}</Card.Title>
+                    {trustScore > 0 && (
+                        <OverlayTrigger
+                            placement="top"
+                            overlay={
+                                <Tooltip id={`trust-tooltip-${restaurant.id}`}>
+                                    {trustScoreInfo.label}
+                                    <br />
+                                    Based on {restaurant.numberOfReviews || 0} reviews
+                                </Tooltip>
+                            }
+                        >
+                            <Badge bg={trustScoreInfo.color} className="trust-label">
+                                <FontAwesomeIcon icon={faShieldAlt} className="me-1" />
+                                {trustScore >= 8 ? 'Highly Trusted' : (trustScore >= 6 ? 'Trusted' : '')}
+                            </Badge>
+                        </OverlayTrigger>
+                    )}
+                </div>
+
                 {restaurant.cuisineType && (
                     <div className="cuisine-tags mb-2">
                         {restaurant.cuisineType.split(',').map((cuisine, index) => (
