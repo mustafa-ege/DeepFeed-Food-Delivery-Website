@@ -15,6 +15,8 @@ public interface AdminCourierService {
 
     Optional<Courier> getCourierById(Long id);
 
+    Optional<Courier> getCourierByUserId(Long userId);
+
     @Transactional
     Courier updateCourier(Courier courier);
 

@@ -79,6 +79,12 @@ const Header = () => {
                     <NavDropdown.Item as={Link} to="/admin/courier-management">
                       Courier Management
                     </NavDropdown.Item>
+                    <NavDropdown.Item as={Link} to="/admin/user-management">
+                      User Management
+                    </NavDropdown.Item>
+                    <NavDropdown.Item as={Link} to="/admin/discount-management">
+                      Discount Management
+                    </NavDropdown.Item>
                   </NavDropdown>
                 )}
                 
