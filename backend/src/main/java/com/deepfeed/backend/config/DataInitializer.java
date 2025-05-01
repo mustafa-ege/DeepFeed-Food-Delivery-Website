@@ -171,11 +171,11 @@ public class DataInitializer {
             Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville");
             if (restaurant == null) return;
 
-            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara");
+            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara","Mediterranean");
             if (restaurant3 == null) return;
 
             // Create a second restaurant for owner2
-            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville");
+            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian");
             if (restaurant2 == null) return;
 
             // Add the restaurants to the first owner's list
@@ -394,6 +394,11 @@ public class DataInitializer {
     }
 
     private Restaurant createRestaurant(Long userId, String name, String address) {
+        // Call the overloaded method with default value
+        return createRestaurant(userId, name, address, "American,Burgers");
+    }
+
+    private Restaurant createRestaurant(Long userId, String name, String address, String cuisineType) {
         try {
             Restaurant restaurant = new Restaurant();
             restaurant.setName(name);
@@ -402,7 +407,7 @@ public class DataInitializer {
             restaurant.setDescription("A demo restaurant for testing the DeepFeed application");
             restaurant.setUserId(userId);
             restaurant.setStatus("ACTIVE");
-            restaurant.setCuisineType("American, Burgers");
+            restaurant.setCuisineType(cuisineType);
             restaurant.setDeliveryRange(10);
             restaurant.setBusinessHours("Mon-Fri: 10AM-10PM, Sat-Sun: 11AM-11PM");
             return restaurantRepository.save(restaurant);
@@ -411,6 +416,7 @@ public class DataInitializer {
             return null;
         }
     }
+
 
     private void addRestaurantToOwner(RestaurantOwner owner, Long restaurantId) {
         try {
