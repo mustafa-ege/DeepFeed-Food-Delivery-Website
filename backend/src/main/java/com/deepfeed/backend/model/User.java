@@ -1,6 +1,7 @@
 package com.deepfeed.backend.model;
 
 import com.deepfeed.backend.model.enums.UserRole;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
 import jakarta.validation.constraints.Email;
@@ -17,6 +18,7 @@ import java.sql.Timestamp;
 @Data // setters, getters....
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "users") // for Order class
 public class User {
 
@@ -43,7 +45,10 @@ public class User {
     @Enumerated(EnumType.STRING)
     private UserRole role;  // Enum to define roles (Customer, Admin, RestaurantOwner)
 
-    private Timestamp createdAt;  // Time when the cart was created
-
-
+    private Timestamp createdAt;  // Time when the user was created
+    
+    // Ban related fields
+    private boolean banned = false;
+    private Timestamp bannedUntil; // For temporary bans; null for permanent bans or not banned
+    private String banReason;
 }

@@ -53,6 +53,46 @@ public class AuthServiceImpl implements AuthService {
                     .build();
         }
         
+        // Check if user is banned
+        if (user.isBanned()) {
+            String banMessage = "Your account has been banned";
+            
+            // If it's a temporary ban, show when it expires
+            if (user.getBannedUntil() != null) {
+                // Check if ban has expired
+                if (user.getBannedUntil().after(new Timestamp(System.currentTimeMillis()))) {
+                    banMessage += " until " + user.getBannedUntil();
+                } else {
+                    // Ban has expired, unban the user
+                    user.setBanned(false);
+                    user.setBannedUntil(null);
+                    user.setBanReason(null);
+                    userRepository.save(user);
+                    
+                    // Allow login to continue
+                    return AuthResponse.builder()
+                            .userId(user.getId())
+                            .username(user.getUsername())
+                            .name(user.getName())
+                            .email(user.getEmail())
+                            .role(user.getRole())
+                            .success(true)
+                            .message("Login successful")
+                            .build();
+                }
+            }
+            
+            // Add reason if available
+            if (user.getBanReason() != null && !user.getBanReason().isEmpty()) {
+                banMessage += ". Reason: " + user.getBanReason();
+            }
+            
+            return AuthResponse.builder()
+                    .success(false)
+                    .message(banMessage)
+                    .build();
+        }
+        
         return AuthResponse.builder()
                 .userId(user.getId())
                 .username(user.getUsername())
@@ -100,6 +140,46 @@ public class AuthServiceImpl implements AuthService {
         // Find or create the default user
         User user = userRepository.findByUsername(defaultUsername)
                 .orElseGet(() -> createDefaultUser(role));
+        
+        // Check if user is banned
+        if (user.isBanned()) {
+            String banMessage = "This account has been banned";
+            
+            // If it's a temporary ban, show when it expires
+            if (user.getBannedUntil() != null) {
+                // Check if ban has expired
+                if (user.getBannedUntil().after(new Timestamp(System.currentTimeMillis()))) {
+                    banMessage += " until " + user.getBannedUntil();
+                } else {
+                    // Ban has expired, unban the user
+                    user.setBanned(false);
+                    user.setBannedUntil(null);
+                    user.setBanReason(null);
+                    userRepository.save(user);
+                    
+                    // Proceed with login
+                    return AuthResponse.builder()
+                            .userId(user.getId())
+                            .username(user.getUsername())
+                            .name(user.getName())
+                            .email(user.getEmail())
+                            .role(user.getRole())
+                            .success(true)
+                            .message("Login successful")
+                            .build();
+                }
+            }
+            
+            // Add reason if available
+            if (user.getBanReason() != null && !user.getBanReason().isEmpty()) {
+                banMessage += ". Reason: " + user.getBanReason();
+            }
+            
+            return AuthResponse.builder()
+                    .success(false)
+                    .message(banMessage)
+                    .build();
+        }
         
         return AuthResponse.builder()
                 .userId(user.getId())

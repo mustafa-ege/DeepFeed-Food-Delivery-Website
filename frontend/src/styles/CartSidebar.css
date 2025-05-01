@@ -206,3 +206,30 @@
     margin-bottom: 15px;
     font-size: 0.9rem;
 }
+
+.discount-section {
+    padding: 1rem;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+    margin: 1rem 0;
+}
+
+.discount-form {
+    margin-bottom: 1rem;
+}
+
+.applied-discount {
+    background-color: #f8f9fa;
+    padding: 0.75rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+}
+
+.applied-discount .fa-tag {
+    color: #28a745;
+}
+
+.summary-row.discount {
+    color: #28a745;
+    font-weight: 500;
+}

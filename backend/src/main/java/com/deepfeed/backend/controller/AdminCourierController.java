@@ -38,6 +38,18 @@ public class AdminCourierController {
         return courierOptional.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    // Get courier by user ID
+    @GetMapping("/by-user/{userId}")
+    public ResponseEntity<Courier> getCourierByUserId(@PathVariable Long userId) {
+        try {
+            Optional<Courier> courierOptional = adminCourierService.getCourierByUserId(userId);
+            return courierOptional.map(ResponseEntity::ok)
+                    .orElseGet(() -> ResponseEntity.notFound().build());
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
     // Update courier details
     @PutMapping("/{courierId}")
     public ResponseEntity<Courier> updateCourier(@PathVariable Long courierId, @RequestBody Courier courier) {

@@ -4,9 +4,94 @@
     padding: 30px 20px;
 }
 
+/* Spinner and Error State Containers */
+.spinner-container,
+.error-container {
+    padding: 60px;
+    text-align: center;
+}
+
+/* Back link */
+.back-link {
+    margin-bottom: 20px;
+}
+
+.back-link button {
+    padding: 0;
+    color: var(--primary-color, #007bff);
+    font-weight: 500;
+}
+
+/* Search form */
+.search-form {
+    max-width: 600px;
+    margin: 0 auto 30px;
+    padding: 0 15px;
+}
+
+/* Filter summary block */
+.filter-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    font-style: italic;
+    gap: 0.75rem;
+}
+
+/* Autocomplete dropdown */
+.autocomplete-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-top: none;
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+    border-radius: 0 0 0.25rem 0.25rem;
+    max-width: 100%;
+    word-break: break-word;
+}
+
+.autocomplete-suggestions li {
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+.autocomplete-suggestions li:hover {
+    background-color: #e6f4ea;
+}
+
+/* No results block */
+.no-results {
+    border: 1px solid #c3e6cb;
+    background-color: #f6fffa;
+    padding: 2rem;
+    border-radius: 1rem;
+    color: #155724;
+}
+
+.no-results h5 {
+    color: #155724;
+}
+
+.no-results .card {
+    transition: transform 0.2s ease-in-out;
+}
+
+.no-results .card:hover {
+    transform: scale(1.02);
+}
+
+/* Restaurant card */
 .restaurant-card {
-    transition: var(--transition);
-    border: 1px solid var(--border-color);
+    transition: var(--transition, all 0.2s ease);
+    border: 1px solid var(--border-color, #dee2e6);
     border-radius: 8px;
     overflow: hidden;
     cursor: pointer;
@@ -28,28 +113,36 @@
     object-fit: cover;
 }
 
+/* Card content */
 .restaurant-card .card-title {
     font-size: 1.25rem;
     font-weight: 600;
-    color: var(--text-color);
+    color: var(--text-color, #212529);
     margin-bottom: 10px;
 }
 
 .restaurant-card .card-text {
-    color: var(--text-muted);
+    color: var(--text-muted, #6c757d);
     margin-bottom: 15px;
     font-size: 0.9rem;
 }
 
+/* Cuisine type pill */
 .cuisine-type {
     display: inline-block;
-    background-color: var(--secondary-color);
-    color: var(--text-muted);
+    background-color: var(--secondary-color, #e2e3e5);
+    color: var(--text-muted, #6c757d);
     font-size: 0.8rem;
     padding: 4px 10px;
     border-radius: 20px;
 }
 
+.cuisine-type:hover {
+    background-color: #d1ecf1;
+    cursor: default;
+}
+
+/* Ratings */
 .rating {
     display: flex;
     align-items: center;
@@ -63,49 +156,24 @@
 
 .rating-value {
     font-size: 0.9rem;
-    color: var(--text-muted);
+    color: var(--text-muted, #6c757d);
 }
 
-.search-form {
-    max-width: 600px;
-    margin: 0 auto 30px;
-}
-
-.no-results {
-    padding: 40px;
-    background-color: var(--secondary-color);
-    border-radius: 8px;
-    color: var(--text-muted);
-}
-
-.spinner-container, .error-container {
-    padding: 60px;
-    text-align: center;
-}
-
-.back-link {
-    margin-bottom: 20px;
-}
-
-.back-link button {
-    padding: 0;
-    color: var(--primary-color);
-    font-weight: 500;
-}
-
+/* Card footer */
 .restaurant-card .card-footer {
     background-color: transparent;
-    border-top: 1px solid var(--border-color);
+    border-top: 1px solid var(--border-color, #dee2e6);
     padding: 15px;
 }
 
+/* Buttons */
 .restaurant-card .btn-primary {
-    background-color: var(--primary-color);
-    border-color: var(--primary-color);
+    background-color: var(--primary-color, #007bff);
+    border-color: var(--primary-color, #007bff);
 }
 
 .restaurant-card .btn-primary:hover,
 .restaurant-card .btn-primary:focus {
-    background-color: var(--primary-hover);
-    border-color: var(--primary-hover);
+    background-color: var(--primary-hover, #0056b3);
+    border-color: var(--primary-hover, #0056b3);
 }

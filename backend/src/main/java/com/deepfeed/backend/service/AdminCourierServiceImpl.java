@@ -44,6 +44,19 @@ public class AdminCourierServiceImpl implements AdminCourierService {
     }
 
     @Override
+    public Optional<Courier> getCourierByUserId(Long userId) {
+        // Find the user first
+        Optional<User> userOpt = userRepository.findById(userId);
+        
+        if (userOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        
+        // Find courier by user
+        return courierRepository.findByUser(userOpt.get());
+    }
+
+    @Override
     @Transactional
     public Courier updateCourier(Courier courier) {
         if (courierRepository.existsById(courier.getId())) {
