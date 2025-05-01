@@ -1,7 +1,52 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Table, Button, Form, Modal, Alert, Badge } from 'react-bootstrap';
-import { FaEdit, FaTrash, FaUserPlus, FaKey, FaBan, FaUnlock } from 'react-icons/fa';
+import React, { useState, useEffect, useRef } from 'react';
+import { Container, Row, Col, Card, Table, Button, Form, Modal, Alert, Badge, Spinner, InputGroup, Tooltip, OverlayTrigger } from 'react-bootstrap';
+import { FaEdit, FaTrash, FaUserPlus, FaBan, FaUnlock, FaInfoCircle, FaMotorcycle, FaUtensils, FaShoppingBag, FaSearch } from 'react-icons/fa';
 import axios from 'axios';
+
+// Add custom styles for the user table
+const tableStyles = {
+  truncate: {
+    maxWidth: '100%',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis'
+  },
+  actionButton: {
+    padding: '0.25rem 0.5rem',
+    fontSize: '0.75rem'
+  },
+  actionButtonsContainer: {
+    display: 'flex',
+    flexWrap: 'nowrap',
+    gap: '4px'
+  },
+  tooltip: {
+    fontSize: '14px',
+    padding: '8px 12px'
+  },
+  pageHeader: {
+    marginBottom: '1.5rem',
+    padding: '0',
+    width: '100%'
+  },
+  pageTitle: {
+    fontSize: '1.75rem',
+    fontWeight: '600',
+    marginBottom: '0.5rem',
+    width: '100%'
+  },
+  pageDescription: {
+    fontSize: '0.875rem',
+    color: '#6c757d',
+    marginBottom: '1.5rem',
+    width: '100%'
+  },
+  contentContainer: {
+    padding: '0 1.5rem', // Add horizontal spacing
+    maxWidth: '1600px', // Limit maximum width
+    margin: '0 auto' // Center the content
+  }
+};
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
@@ -9,14 +54,16 @@ const UserManagement = () => {
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
   
-  // Filter states
+  // Filter and search states
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchBy, setSearchBy] = useState('username'); // 'username' or 'email'
   
   // Modal states
   const [showAddEditModal, setShowAddEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showBanModal, setShowBanModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   
   // Form states
@@ -29,13 +76,14 @@ const UserManagement = () => {
     password: ''
   });
   
-  // Password reset state
-  const [newPassword, setNewPassword] = useState('');
+  // Contact info
+  const [contactInfo, setContactInfo] = useState(null);
+  const [loadingContactInfo, setLoadingContactInfo] = useState(false);
   
   // Validation state
   const [validated, setValidated] = useState(false);
 
-  // Add new state variables for ban functionality
+  // Ban functionality states
   const [banReason, setBanReason] = useState('');
   const [banUntilDate, setBanUntilDate] = useState(new Date(new Date().setDate(new Date().getDate() + 30))); // Default 30 days
   const [isPermanentBan, setIsPermanentBan] = useState(false);
@@ -87,10 +135,66 @@ const UserManagement = () => {
     setShowDeleteModal(true);
   };
 
-  const handleResetPassword = (user) => {
+  const handleViewDetails = async (user) => {
     setCurrentUser(user);
-    setNewPassword('');
-    setShowPasswordModal(true);
+    setLoadingContactInfo(true);
+    setContactInfo(null);
+    setShowDetailsModal(true);
+    
+    try {
+      // Fetch contact info based on user role
+      switch (user.role) {
+        case 'COURIER':
+          try {
+            const courierResponse = await axios.get(`/api/admin/courier/by-user/${user.id}`);
+            setContactInfo({
+              phoneNumber: courierResponse.data.phoneNumber || 'Not provided',
+              address: 'N/A (Courier)'
+            });
+          } catch (err) {
+            setContactInfo({
+              error: "No contact information available for this courier."
+            });
+          }
+          break;
+        case 'CUSTOMER':
+          try {
+            const customerResponse = await axios.get(`/api/customers/by-user/${user.id}`);
+            setContactInfo({
+              phoneNumber: 'Not available',
+              address: customerResponse.data.address || 'No address provided'
+            });
+          } catch (err) {
+            setContactInfo({
+              error: "No contact information available for this customer."
+            });
+          }
+          break;
+        case 'RESTAURANT_OWNER':
+          try {
+            const ownerResponse = await axios.get(`/api/restaurant-owners/by-user/${user.id}`);
+            setContactInfo({
+              phoneNumber: ownerResponse.data.phoneNumber || 'Not provided',
+              address: ownerResponse.data.address || 'No address provided'
+            });
+          } catch (err) {
+            setContactInfo({
+              error: "No contact information available for this restaurant owner."
+            });
+          }
+          break;
+        default:
+          setContactInfo({
+            phoneNumber: 'N/A',
+            address: 'N/A'
+          });
+      }
+    } catch (err) {
+      console.error(`Error fetching contact info for ${user.role}:`, err);
+      setContactInfo({ error: `Unable to load contact information.` });
+    } finally {
+      setLoadingContactInfo(false);
+    }
   };
 
   const handleInputChange = (e) => {
@@ -115,6 +219,7 @@ const UserManagement = () => {
         const updateData = {
           name: currentUser.name,
           email: currentUser.email,
+          username: currentUser.username, // Include username for editing
           role: currentUser.role
         };
         
@@ -159,20 +264,6 @@ const UserManagement = () => {
     } catch (err) {
       console.error('Error deleting user:', err);
       setError('Failed to delete user. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePasswordResetConfirm = async () => {
-    setLoading(true);
-    try {
-      await axios.patch(`/api/users/${currentUser.id}/reset-password`, newPassword);
-      setSuccessMessage('Password reset successfully!');
-      setShowPasswordModal(false);
-    } catch (err) {
-      console.error('Error resetting password:', err);
-      setError('Failed to reset password. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -225,14 +316,42 @@ const UserManagement = () => {
     }
   };
 
+  const handleCloseModal = () => {
+    setShowAddEditModal(false);
+    setValidated(false);
+  };
+
   const handleRoleFilter = (e) => {
     setRoleFilter(e.target.value);
   };
+  
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
+  };
+  
+  const handleSearchByChange = (e) => {
+    setSearchBy(e.target.value);
+  };
 
-  // Filter users based on selected role
-  const filteredUsers = roleFilter === 'ALL' 
-    ? users 
-    : users.filter(user => user.role === roleFilter);
+  // Filter and search users
+  const filteredAndSearchedUsers = users.filter(user => {
+    // First apply role filter
+    const roleMatches = roleFilter === 'ALL' || user.role === roleFilter;
+    
+    // Then apply search term if provided
+    if (!searchTerm.trim()) {
+      return roleMatches;
+    }
+    
+    const term = searchTerm.toLowerCase();
+    if (searchBy === 'username') {
+      return roleMatches && user.username.toLowerCase().includes(term);
+    } else if (searchBy === 'email') {
+      return roleMatches && user.email.toLowerCase().includes(term);
+    }
+    
+    return roleMatches;
+  });
 
   // Get role badge variant
   const getRoleBadgeVariant = (role) => {
@@ -251,6 +370,17 @@ const UserManagement = () => {
       .split(' ')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
       .join(' ');
+  };
+
+  // Get role icon
+  const getRoleIcon = (role) => {
+    switch (role) {
+      case 'ADMIN': return <FaInfoCircle className="me-1" />;
+      case 'RESTAURANT_OWNER': return <FaUtensils className="me-1" />;
+      case 'COURIER': return <FaMotorcycle className="me-1" />;
+      case 'CUSTOMER': return <FaShoppingBag className="me-1" />;
+      default: return null;
+    }
   };
 
   // Format ban status for display
@@ -273,129 +403,258 @@ const UserManagement = () => {
     return <Badge bg="warning" text="dark">Banned: {daysRemaining} days remaining</Badge>;
   };
 
-  return (
-    <Container className="mt-4">
-      {/* Main heading */}
-      <h2 className="mb-4">User Management</h2>
-      <p className="text-muted mb-4">Manage user accounts including customers, restaurant owners, couriers, and administrators.</p>
-      
-      {/* Success and error messages */}
-      {successMessage && (
-        <Alert variant="success" onClose={() => setSuccessMessage('')} dismissible>
-          {successMessage}
-        </Alert>
-      )}
-      
-      {error && (
-        <Alert variant="danger" onClose={() => setError(null)} dismissible>
-          {error}
-        </Alert>
-      )}
-      
-      {/* Filters and action buttons */}
-      <Card className="mb-4">
+  // Render contact information in the details modal
+  const renderContactInfo = () => {
+    if (loadingContactInfo) {
+      return (
+        <div className="text-center my-4">
+          <Spinner animation="border" variant="primary" />
+          <p className="mt-2">Loading contact information...</p>
+        </div>
+      );
+    }
+
+    if (!contactInfo) {
+      return <Alert variant="info">No contact information available.</Alert>;
+    }
+
+    if (contactInfo.error) {
+      return <Alert variant="warning">{contactInfo.error}</Alert>;
+    }
+
+    return (
+      <Card>
         <Card.Body>
-          <Row className="align-items-center">
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Filter by Role</Form.Label>
-                <Form.Select value={roleFilter} onChange={handleRoleFilter}>
-                  <option value="ALL">All Users</option>
-                  <option value="CUSTOMER">Customers</option>
-                  <option value="RESTAURANT_OWNER">Restaurant Owners</option>
-                  <option value="COURIER">Couriers</option>
-                  <option value="ADMIN">Administrators</option>
-                </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col md={6} className="text-md-end mt-3 mt-md-0">
-              <Button variant="primary" onClick={handleAddUser}>
-                <FaUserPlus className="me-2" />
-                Add New User
-              </Button>
+          <Row>
+            <Col>
+              <p><strong>Phone Number:</strong> {contactInfo.phoneNumber}</p>
+              <p><strong>Address:</strong> {contactInfo.address}</p>
             </Col>
           </Row>
         </Card.Body>
       </Card>
-      
-      {/* Users table */}
-      <Card>
-        <Card.Body>
-          {loading ? (
-            <div className="text-center p-5">
-              <div className="spinner-border text-primary" role="status">
-                <span className="visually-hidden">Loading...</span>
-              </div>
-            </div>
-          ) : filteredUsers.length > 0 ? (
-            <Table responsive hover>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Username</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map(user => (
-                  <tr key={user.id} className={user.banned ? "table-warning" : ""}>
-                    <td>{user.id}</td>
-                    <td>{user.name}</td>
-                    <td>{user.username}</td>
-                    <td>{user.email}</td>
-                    <td>
-                      <Badge bg={getRoleBadgeVariant(user.role)}>
-                        {formatRole(user.role)}
-                      </Badge>
-                    </td>
-                    <td>
-                      {formatBanStatus(user)}
-                      {user.banned && (
-                        <div className="small text-muted mt-1">
-                          Reason: {user.banReason || "No reason provided"}
-                        </div>
-                      )}
-                    </td>
-                    <td>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</td>
-                    <td>
-                      <Button variant="outline-primary" size="sm" className="me-1 mb-1" onClick={() => handleEditUser(user)}>
-                        <FaEdit /> Edit
-                      </Button>
-                      <Button variant="outline-secondary" size="sm" className="me-1 mb-1" onClick={() => handleResetPassword(user)}>
-                        <FaKey /> Reset Password
-                      </Button>
-                      {user.banned ? (
-                        <Button variant="outline-success" size="sm" className="me-1 mb-1" onClick={() => handleUnbanUser(user)}>
-                          <FaUnlock /> Unban
-                        </Button>
-                      ) : (
-                        <Button variant="outline-warning" size="sm" className="me-1 mb-1" onClick={() => handleBanUser(user)}>
-                          <FaBan /> Ban
-                        </Button>
-                      )}
-                      <Button variant="outline-danger" size="sm" className="mb-1" onClick={() => handleDeleteUser(user)}>
-                        <FaTrash /> Delete
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          ) : (
-            <div className="text-center p-5">
-              <p className="text-muted">No users found</p>
-            </div>
-          )}
-        </Card.Body>
-      </Card>
+    );
+  };
+
+  // Helper function to create action buttons with tooltips
+  const ActionButton = ({ variant, icon, tooltip, onClick }) => (
+    <OverlayTrigger
+      placement="top"
+      overlay={
+        <Tooltip id={`tooltip-${tooltip.toLowerCase().replace(/\s/g, '-')}`} style={tableStyles.tooltip}>
+          <strong>{tooltip}</strong>
+        </Tooltip>
+      }
+    >
+      <Button 
+        variant={`outline-${variant}`} 
+        size="sm" 
+        style={tableStyles.actionButton}
+        onClick={onClick}
+      >
+        {icon}
+      </Button>
+    </OverlayTrigger>
+  );
+
+  return (
+    <Container fluid className="p-3">
+      <div style={tableStyles.contentContainer}>
+        {/* Main heading with consistent styling */}
+        <div style={tableStyles.pageHeader}>
+          <h2 style={tableStyles.pageTitle}>User Management</h2>
+          <p style={tableStyles.pageDescription}>
+            Manage user accounts including customers, restaurant owners, couriers, and administrators.
+          </p>
+        </div>
+        
+        {/* Success and error messages */}
+        {successMessage && (
+          <Alert variant="success" onClose={() => setSuccessMessage('')} dismissible>
+            {successMessage}
+          </Alert>
+        )}
+        
+        {error && (
+          <Alert variant="danger" onClose={() => setError(null)} dismissible>
+            {error}
+          </Alert>
+        )}
+        
+        {/* Filters and search */}
+        <div className="w-100 mb-4">
+          <Card>
+            <Card.Body>
+              <Row className="align-items-end">
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label>Filter by Role</Form.Label>
+                    <Form.Select value={roleFilter} onChange={handleRoleFilter}>
+                      <option value="ALL">All Users</option>
+                      <option value="CUSTOMER">Customers</option>
+                      <option value="RESTAURANT_OWNER">Restaurant Owners</option>
+                      <option value="COURIER">Couriers</option>
+                      <option value="ADMIN">Administrators</option>
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group>
+                    <Form.Label>Search Users</Form.Label>
+                    <InputGroup>
+                      <Form.Control
+                        type="text"
+                        placeholder="Search..."
+                        value={searchTerm}
+                        onChange={handleSearchChange}
+                      />
+                      <Form.Select 
+                        value={searchBy}
+                        onChange={handleSearchByChange}
+                        style={{ maxWidth: '130px' }}
+                      >
+                        <option value="username">Username</option>
+                        <option value="email">Email</option>
+                      </Form.Select>
+                      <InputGroup.Text>
+                        <FaSearch />
+                      </InputGroup.Text>
+                    </InputGroup>
+                  </Form.Group>
+                </Col>
+                <Col md={3} className="text-md-end mt-3 mt-md-0">
+                  <Button variant="primary" onClick={handleAddUser}>
+                    <FaUserPlus className="me-2" />
+                    Add New User
+                  </Button>
+                </Col>
+              </Row>
+            </Card.Body>
+          </Card>
+        </div>
+        
+        {/* Users table */}
+        <div className="w-100">
+          <Card>
+            <Card.Body>
+              {loading ? (
+                <div className="text-center p-5">
+                  <div className="spinner-border text-primary" role="status">
+                    <span className="visually-hidden">Loading...</span>
+                  </div>
+                </div>
+              ) : filteredAndSearchedUsers.length > 0 ? (
+                <div className="table-responsive">
+                  <Table responsive hover className="user-table">
+                    <colgroup>
+                      <col style={{ width: '5%' }} /> {/* ID */}
+                      <col style={{ width: '15%' }} /> {/* Name */}
+                      <col style={{ width: '15%' }} /> {/* Username */}
+                      <col style={{ width: '20%' }} /> {/* Email */}
+                      <col style={{ width: '10%' }} /> {/* Role */}
+                      <col style={{ width: '15%' }} /> {/* Status */}
+                      <col style={{ width: '10%' }} /> {/* Created */}
+                      <col style={{ width: '10%' }} /> {/* Actions */}
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredAndSearchedUsers.map(user => (
+                        <tr key={user.id} className={user.banned ? "table-warning" : ""}>
+                          <td>{user.id}</td>
+                          <td>
+                            <div style={tableStyles.truncate} title={user.name}>
+                              {user.name}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={tableStyles.truncate} title={user.username}>
+                              {user.username}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={tableStyles.truncate} title={user.email}>
+                              {user.email}
+                            </div>
+                          </td>
+                          <td>
+                            <Badge bg={getRoleBadgeVariant(user.role)}>
+                              {getRoleIcon(user.role)} {formatRole(user.role)}
+                            </Badge>
+                          </td>
+                          <td>
+                            {formatBanStatus(user)}
+                            {user.banned && (
+                              <div className="small text-muted mt-1" style={tableStyles.truncate} title={user.banReason || "No reason provided"}>
+                                Reason: {user.banReason || "No reason provided"}
+                              </div>
+                            )}
+                          </td>
+                          <td>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</td>
+                          <td>
+                            <div style={tableStyles.actionButtonsContainer}>
+                              <ActionButton 
+                                variant="info" 
+                                icon={<FaInfoCircle />} 
+                                tooltip="View User Details" 
+                                onClick={() => handleViewDetails(user)} 
+                              />
+                              <ActionButton 
+                                variant="primary" 
+                                icon={<FaEdit />} 
+                                tooltip="Edit User" 
+                                onClick={() => handleEditUser(user)} 
+                              />
+                              {user.banned ? (
+                                <ActionButton 
+                                  variant="success" 
+                                  icon={<FaUnlock />} 
+                                  tooltip="Unban User" 
+                                  onClick={() => handleUnbanUser(user)} 
+                                />
+                              ) : (
+                                <ActionButton 
+                                  variant="warning" 
+                                  icon={<FaBan />} 
+                                  tooltip="Ban User" 
+                                  onClick={() => handleBanUser(user)} 
+                                />
+                              )}
+                              <ActionButton 
+                                variant="danger" 
+                                icon={<FaTrash />} 
+                                tooltip="Delete User" 
+                                onClick={() => handleDeleteUser(user)} 
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              ) : (
+                <div className="text-center p-5">
+                  <p className="text-muted">No users found</p>
+                </div>
+              )}
+            </Card.Body>
+          </Card>
+        </div>
+      </div>
       
       {/* Add/Edit User Modal */}
-      <Modal show={showAddEditModal} onHide={() => setShowAddEditModal(false)} backdrop="static" size="lg">
+      <Modal show={showAddEditModal} onHide={handleCloseModal} backdrop="static" size="lg">
         <Form noValidate validated={validated} onSubmit={handleSubmit}>
           <Modal.Header closeButton>
             <Modal.Title>{isEditing ? 'Edit User' : 'Add New User'}</Modal.Title>
@@ -412,9 +671,11 @@ const UserManagement = () => {
                     onChange={handleInputChange}
                     required
                   />
-                  <Form.Control.Feedback type="invalid">
-                    Name is required
-                  </Form.Control.Feedback>
+                  {validated && (
+                    <Form.Control.Feedback type="invalid">
+                      Name is required
+                    </Form.Control.Feedback>
+                  )}
                 </Form.Group>
               </Col>
               <Col md={6}>
@@ -427,9 +688,11 @@ const UserManagement = () => {
                     onChange={handleInputChange}
                     required
                   />
-                  <Form.Control.Feedback type="invalid">
-                    Valid email is required
-                  </Form.Control.Feedback>
+                  {validated && (
+                    <Form.Control.Feedback type="invalid">
+                      Valid email is required
+                    </Form.Control.Feedback>
+                  )}
                 </Form.Group>
               </Col>
             </Row>
@@ -444,11 +707,12 @@ const UserManagement = () => {
                     value={currentUser.username}
                     onChange={handleInputChange}
                     required
-                    disabled={isEditing} // Can't change username when editing
                   />
-                  <Form.Control.Feedback type="invalid">
-                    Username is required
-                  </Form.Control.Feedback>
+                  {validated && (
+                    <Form.Control.Feedback type="invalid">
+                      Username is required
+                    </Form.Control.Feedback>
+                  )}
                 </Form.Group>
               </Col>
               <Col md={6}>
@@ -478,13 +742,20 @@ const UserManagement = () => {
                 onChange={handleInputChange}
                 required={!isEditing} // Only required for new users
               />
-              <Form.Control.Feedback type="invalid">
-                Password is required
-              </Form.Control.Feedback>
+              {validated && !isEditing && (
+                <Form.Control.Feedback type="invalid">
+                  Password is required
+                </Form.Control.Feedback>
+              )}
+              {isEditing && (
+                <Form.Text className="text-muted">
+                  For security reasons, only set a new password if the user has explicitly requested it.
+                </Form.Text>
+              )}
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowAddEditModal(false)}>
+            <Button variant="secondary" onClick={handleCloseModal}>
               Cancel
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
@@ -509,37 +780,6 @@ const UserManagement = () => {
           </Button>
           <Button variant="danger" onClick={handleDeleteConfirm} disabled={loading}>
             {loading ? 'Deleting...' : 'Delete User'}
-          </Button>
-        </Modal.Footer>
-      </Modal>
-      
-      {/* Password Reset Modal */}
-      <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)} backdrop="static">
-        <Modal.Header closeButton>
-          <Modal.Title>Reset Password</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>Enter a new password for <strong>{currentUser.name}</strong>:</p>
-          <Form.Group>
-            <Form.Label>New Password</Form.Label>
-            <Form.Control
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowPasswordModal(false)}>
-            Cancel
-          </Button>
-          <Button 
-            variant="primary" 
-            onClick={handlePasswordResetConfirm} 
-            disabled={loading || !newPassword}
-          >
-            {loading ? 'Resetting...' : 'Reset Password'}
           </Button>
         </Modal.Footer>
       </Modal>
@@ -597,6 +837,48 @@ const UserManagement = () => {
             disabled={loading || !banReason}
           >
             {loading ? 'Processing...' : 'Ban User'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+      
+      {/* View Details Modal */}
+      <Modal show={showDetailsModal} onHide={() => setShowDetailsModal(false)} size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>
+            {getRoleIcon(currentUser.role)} {currentUser.name} - User Details
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Row className="mb-4">
+            <Col md={6}>
+              <p><strong>User ID:</strong> {currentUser.id}</p>
+              <p><strong>Username:</strong> {currentUser.username}</p>
+              <p><strong>Email:</strong> {currentUser.email}</p>
+            </Col>
+            <Col md={6}>
+              <p><strong>Role:</strong> <Badge bg={getRoleBadgeVariant(currentUser.role)}>{formatRole(currentUser.role)}</Badge></p>
+              <p><strong>Created:</strong> {currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleString() : 'N/A'}</p>
+              <p><strong>Status:</strong> {currentUser.banned ? 
+                <Badge bg="danger">Banned</Badge> : 
+                <Badge bg="success">Active</Badge>
+              }</p>
+            </Col>
+          </Row>
+          
+          <hr />
+          
+          <h5 className="mb-3">Contact Information</h5>
+          {renderContactInfo()}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
+            Close
+          </Button>
+          <Button variant="primary" onClick={() => {
+            setShowDetailsModal(false);
+            handleEditUser(currentUser);
+          }}>
+            Edit User
           </Button>
         </Modal.Footer>
       </Modal>

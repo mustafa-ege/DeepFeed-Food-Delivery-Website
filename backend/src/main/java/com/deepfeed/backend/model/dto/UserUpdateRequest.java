@@ -12,6 +12,7 @@ import java.sql.Timestamp;
 @AllArgsConstructor
 public class UserUpdateRequest {
     private String name;
+    private String username;
     private String email;
     private UserRole role;
     private String password; // Optional, only if changing password

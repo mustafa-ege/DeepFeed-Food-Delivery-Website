@@ -30,7 +30,7 @@ public class RestaurantOwnerController {
         }
     }
 
-    @GetMapping("/user/{userId}")
+    @GetMapping("/by-user/{userId}")
     public ResponseEntity<RestaurantOwner> getOwnerByUserId(@PathVariable Long userId) {
         try {
             RestaurantOwner owner = ownerService.getOwnerByUserId(userId);

@@ -53,9 +53,9 @@ export function CartProvider({ children }) {
             console.log('Customer data from API:', customer);
             
             if (customer && customer.id) {
-                setCustomerId(customer.id);
-                localStorage.setItem(`customerId_${userId}`, customer.id);
-                return customer.id;
+            setCustomerId(customer.id);
+            localStorage.setItem(`customerId_${userId}`, customer.id);
+            return customer.id;
             } else {
                 throw new Error("Invalid customer data received");
             }
@@ -78,11 +78,11 @@ export function CartProvider({ children }) {
             console.log('Customer data from username lookup:', customer);
             
             if (customer && customer.id) {
-                setCustomerId(customer.id);
-                if (currentUser?.userId) {
-                    localStorage.setItem(`customerId_${currentUser.userId}`, customer.id);
-                }
-                return customer.id;
+            setCustomerId(customer.id);
+            if (currentUser?.userId) {
+                localStorage.setItem(`customerId_${currentUser.userId}`, customer.id);
+            }
+            return customer.id;
             } else {
                 throw new Error("Invalid customer data received");
             }
@@ -101,7 +101,7 @@ export function CartProvider({ children }) {
         // If user is logged in, try to get customer by user ID
         if (currentUser?.userId) {
             try {
-                const id = await fetchCustomerByUserId(currentUser.userId);
+            const id = await fetchCustomerByUserId(currentUser.userId);
                 if (id) {
                     setCustomerId(id);
                     return id;

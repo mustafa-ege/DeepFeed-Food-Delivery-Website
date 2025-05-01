@@ -1,8 +1,11 @@
 package com.deepfeed.backend.controller;
 
+import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.User;
 import com.deepfeed.backend.model.dto.UserUpdateRequest;
+import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.UserRole;
+import com.deepfeed.backend.repository.CourierRepository;
 import com.deepfeed.backend.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/users")
@@ -18,6 +22,7 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
+    private final CourierRepository courierRepository;
 
     @PostMapping
     public ResponseEntity<User> createUser(@RequestBody User user) {
@@ -84,6 +89,40 @@ public class UserController {
     @PostMapping("/{id}/unban")
     public ResponseEntity<User> unbanUser(@PathVariable Long id) {
         return ResponseEntity.ok(userService.unbanUser(id));
+    }
+
+    @GetMapping("/{id}/create-courier-profile")
+    public ResponseEntity<Void> createCourierProfile(@PathVariable Long id) {
+        try {
+            Optional<User> userOpt = userService.getUserById(id);
+            
+            if (userOpt.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            
+            User user = userOpt.get();
+            
+            // Only create a courier profile if the user has the COURIER role
+            if (user.getRole() != UserRole.COURIER) {
+                return ResponseEntity.badRequest().build();
+            }
+            
+            // Create a courier entity for this user
+            Courier courier = new Courier();
+            courier.setUser(user);
+            courier.setVehicleDetails("Not specified");
+            courier.setAverageRating(4.0);
+            courier.setCurrentLocation("Not set");
+            courier.setIsAvailable(false);
+            courier.setAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
+            courier.setPhoneNumber("Not provided");
+            
+            courierRepository.save(courier);
+            
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
     @DeleteMapping("/{id}")
