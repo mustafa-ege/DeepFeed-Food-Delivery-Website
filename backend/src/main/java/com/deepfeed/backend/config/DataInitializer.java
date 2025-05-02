@@ -63,11 +63,11 @@ public class DataInitializer {
         imageMap.put("milkshake", "uploads/3439d9d2-5acd-4145-b897-23f83622ae0a.jpg");
         imageMap.put("ice_cream", "uploads/43e5f1da-3a9e-4a95-ab2b-314046c4e894.jpg");
         imageMap.put("chocolate_cake", "uploads/912ae3bb-2f4c-4b75-876f-d3c0d6d03f65.jpg");
-        imageMap.put("bruschetta", "uploads/83a154b6-f296-4abd-a67b-ad06bac527fd.jpg");
+        imageMap.put("bruschetta", "uploads/89cd095c-2e2d-44f3-8e0c-2f87303f420a.jpg");
         imageMap.put("mozzarella_sticks", "uploads/b667b0ba-2aa7-4e34-9ba4-7b9308532632.jpg");
         imageMap.put("grilled_salmon", "uploads/16f04e26-c7fe-47d6-914b-31c22b4f1898.jpg");
         imageMap.put("pasta_primavera", "uploads/98f5a0b4-598d-43d5-830d-11e667cbdbc6.jpg");
-        imageMap.put("wine", "uploads/d8d25dcd-31f0-4135-bccd-209c4a6e5a89.jpg");
+        imageMap.put("wine", "uploads/f354777d-1cd8-4e30-9865-9abfd861e587.jpg");
         imageMap.put("craft_beer", "uploads/b04bdabf-62c5-4e4e-a92c-7a2698225f77.jpg");
         imageMap.put("tiramisu", "uploads/752b6d9f-6a9d-4047-83fa-6b7c3b9157fc.jpg");
         imageMap.put("cheesecake", "uploads/c02ddf34-8b99-4890-8f3e-5027fd171d97.jpg");
