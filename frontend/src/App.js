@@ -32,10 +32,7 @@ import RestaurantMenu from './components/restaurant/RestaurantMenu';
 import OrderManagement from './components/restaurant/OrderManagement';
 import CheckoutPage from './components/cart/CheckoutPage';
 import OrderHistory from './components/customer/OrderHistory';
-
-// Add others when implemented:
-// import OrderConfirmation from './components/restaurant/OrderConfirmation';
-// import OrderHistory from './components/restaurant/OrderHistory';
+import OrderConfirmation from './components/cart/OrderConfirmation';
 
 function AppContent() {
     const { loading } = useContext(AuthContext);
@@ -69,16 +66,16 @@ function AppContent() {
                 <Route 
                   path="/admin-dashboard" 
                   element={
-                    <ProtectedRoute 
-                      element={<Dashboard />} 
-                      allowedRoles={['ADMIN']} 
+                    <ProtectedRoute
+                      element={<Dashboard />}
+                      allowedRoles={['ADMIN']}
                     />
-                  } 
+                  }
                 />
-                
+
                 {/* Keep the old UseCaseSelection route for testing purposes */}
-                <Route 
-                  path="/use-case-selection" 
+                <Route
+                  path="/use-case-selection"
                   element={
                     <ProtectedRoute 
                       element={<UseCaseSelection />} 
@@ -97,7 +94,7 @@ function AppContent() {
                   } 
                 />
 
-                <Route 
+                <Route
                   path="/order-management"
                   element={
                     <ProtectedRoute
@@ -107,42 +104,42 @@ function AppContent() {
                   }
                 />
 
-                <Route 
-                  path="/chat" 
+                <Route
+                  path="/chat"
                   element={
-                    <ProtectedRoute 
-                      element={<ChatScreen />} 
-                      allowedRoles={['CUSTOMER', 'RESTAURANT_OWNER', 'COURIER', 'ADMIN']} 
+                    <ProtectedRoute
+                      element={<ChatScreen />}
+                      allowedRoles={['CUSTOMER', 'RESTAURANT_OWNER', 'COURIER', 'ADMIN']}
                     />
-                  } 
+                  }
                 />
-                
-                <Route 
-                  path="/courier-dashboard" 
+
+                <Route
+                  path="/courier-dashboard"
                   element={
-                    <ProtectedRoute 
-                      element={<CourierDashboard />} 
-                      allowedRoles={['COURIER']} 
+                    <ProtectedRoute
+                      element={<CourierDashboard />}
+                      allowedRoles={['COURIER']}
                     />
-                  } 
+                  }
                 />
-                
-                <Route 
-                  path="/admin/courier-management" 
+
+                <Route
+                  path="/admin/courier-management"
                   element={
-                    <ProtectedRoute 
-                      element={<AdminCourierManagement />} 
-                      allowedRoles={['ADMIN']} 
+                    <ProtectedRoute
+                      element={<AdminCourierManagement />}
+                      allowedRoles={['ADMIN']}
                     />
-                  } 
+                  }
                 />
-                
+
                 <Route 
                   path="/restaurant-selection" 
                   element={
                     <ProtectedRoute 
                       element={<RestaurantSelection />} 
-                      allowedRoles={['CUSTOMER']} 
+                      allowedRoles={['CUSTOMER']}
                     />
                   } 
                 />
@@ -152,19 +149,19 @@ function AppContent() {
                   element={
                     <ProtectedRoute 
                       element={<RestaurantMenu />} 
-                      allowedRoles={['CUSTOMER']} 
+                      allowedRoles={['CUSTOMER']}
                     />
-                  } 
+                  }
                 />
-                
-                <Route 
-                  path="/checkout" 
+
+                <Route
+                  path="/checkout"
                   element={
-                    <ProtectedRoute 
-                      element={<CheckoutPage />} 
-                      allowedRoles={['CUSTOMER']} 
+                    <ProtectedRoute
+                      element={<CheckoutPage />}
+                      allowedRoles={['CUSTOMER']}
                     />
-                  } 
+                  }
                 />
 
                 <Route
@@ -178,34 +175,44 @@ function AppContent() {
                 />
 
                 <Route
-                    path="/admin/discount-management" 
+                    path="/admin/discount-management"
                     element={
-                        <ProtectedRoute 
-                            element={<DiscountManagement />} 
-                            allowedRoles={['ADMIN']} 
+                        <ProtectedRoute
+                            element={<DiscountManagement />}
+                            allowedRoles={['ADMIN']}
                         />
-                    } 
+                    }
                 />
 
                 <Route
-                    path="/admin/user-management" 
+                    path="/admin/user-management"
                     element={
-                        <ProtectedRoute 
-                            element={<UserManagement />} 
-                            allowedRoles={['ADMIN']} 
+                        <ProtectedRoute
+                            element={<UserManagement />}
+                            allowedRoles={['ADMIN']}
                         />
-                    } 
+                    }
                 />
                 
                 <Route
-                    path="/admin/settings" 
+                    path="/admin/settings"
                     element={
-                        <ProtectedRoute 
-                            element={<Settings />} 
-                            allowedRoles={['ADMIN']} 
+                        <ProtectedRoute
+                            element={<Settings />}
+                            allowedRoles={['ADMIN']}
                         />
-                    } 
+                    }
                 />
+                <Route
+                      path="/order-confirmation/:id"
+                      element={
+                          <ProtectedRoute
+                              element={<OrderConfirmation />}
+                              allowedRoles={['CUSTOMER']}
+                          />
+                      }
+                />
+
               </Routes>
             </main>
             <CartSidebar />

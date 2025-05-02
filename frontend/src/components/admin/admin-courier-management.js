@@ -25,7 +25,7 @@ const AdminCourierManagement = () => {
     averageRating: 0,
     isAvailable: false
   });
-  
+
   const availabilityStatusOptions = [
     { value: 'AVAILABLE', label: 'Available' },
     { value: 'UNAVAILABLE', label: 'Unavailable' }
@@ -237,38 +237,38 @@ const AdminCourierManagement = () => {
                         <span className="text-warning">{courier.averageRating ? courier.averageRating.toFixed(1) : 'N/A'} ★</span>
                       </td>
                       <td>
-                        {courier.vehicleDetails ? 
-                          (courier.vehicleDetails.length > 20 ? 
-                            `${courier.vehicleDetails.substring(0, 20)}...` : 
-                            courier.vehicleDetails) : 
+                        {courier.vehicleDetails ?
+                          (courier.vehicleDetails.length > 20 ?
+                            `${courier.vehicleDetails.substring(0, 20)}...` :
+                            courier.vehicleDetails) :
                           'N/A'}
                       </td>
                       <td>
-                        {courier.currentLocation ? 
-                          (courier.currentLocation.length > 20 ? 
-                            `${courier.currentLocation.substring(0, 20)}...` : 
-                            courier.currentLocation) : 
+                        {courier.currentLocation ?
+                          (courier.currentLocation.length > 20 ?
+                            `${courier.currentLocation.substring(0, 20)}...` :
+                            courier.currentLocation) :
                           'N/A'}
                       </td>
                       <td>
-                        <Button 
-                          variant="outline-info" 
-                          size="sm" 
+                        <Button
+                          variant="outline-info"
+                          size="sm"
                           className="me-2"
                           onClick={() => handleViewCourier(courier)}
                         >
                           View
                         </Button>
-                        <Button 
-                          variant="outline-primary" 
-                          size="sm" 
+                        <Button
+                          variant="outline-primary"
+                          size="sm"
                           className="me-2"
                           onClick={() => handleEditCourier(courier)}
                         >
                           Edit
                         </Button>
-                        <Button 
-                          variant="outline-danger" 
+                        <Button
+                          variant="outline-danger"
                           size="sm"
                           onClick={() => handleDeleteCourier(courier)}
                         >
@@ -317,7 +317,7 @@ const AdminCourierManagement = () => {
                         <Card.Body>
                           <h5 className="card-title">{currentCourier.user?.name}</h5>
                           <h6 className="card-subtitle mb-2 text-muted">ID: {currentCourier.id}</h6>
-                          
+
                           <Row className="mt-4">
                             <Col sm={6}>
                               <p><strong>Email:</strong> {currentCourier.user?.email}</p>
@@ -361,8 +361,8 @@ const AdminCourierManagement = () => {
           <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
             Close
           </Button>
-          <Button 
-            variant="primary" 
+          <Button
+            variant="primary"
             onClick={() => {
               setShowDetailsModal(false);
               handleEditCourier(currentCourier);
@@ -411,7 +411,7 @@ const AdminCourierManagement = () => {
                 required
               />
             </Form.Group>
-            
+
             <h5 className="mt-4">Courier Information</h5>
             <Form.Group className="mb-3">
               <Form.Label>Phone Number</Form.Label>

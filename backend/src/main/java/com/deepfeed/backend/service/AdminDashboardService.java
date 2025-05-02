@@ -130,19 +130,19 @@ public class AdminDashboardService {
         LocalDate weekStart = today.minusDays(today.getDayOfWeek().getValue() - 1);
         LocalDate monthStart = today.withDayOfMonth(1);
         
-        BigDecimal dailyGrossRevenue = calculateGrossRevenueForPeriod(orders, 
+        BigDecimal dailyGrossRevenue = calculateGrossRevenueForPeriod(orders,
             today.atStartOfDay(), today.plusDays(1).atStartOfDay());
         
-        BigDecimal weeklyGrossRevenue = calculateGrossRevenueForPeriod(orders, 
+        BigDecimal weeklyGrossRevenue = calculateGrossRevenueForPeriod(orders,
             weekStart.atStartOfDay(), weekStart.plusDays(7).atStartOfDay());
         
-        BigDecimal monthlyGrossRevenue = calculateGrossRevenueForPeriod(orders, 
+        BigDecimal monthlyGrossRevenue = calculateGrossRevenueForPeriod(orders,
             monthStart.atStartOfDay(), monthStart.plusMonths(1).atStartOfDay());
         
         revenue.put("daily", dailyGrossRevenue);
         revenue.put("weekly", weeklyGrossRevenue);
         revenue.put("monthly", monthlyGrossRevenue);
-        
+
         return revenue;
     }
 
@@ -151,8 +151,8 @@ public class AdminDashboardService {
         Timestamp endTs = Timestamp.valueOf(end);
         
         return orders.stream()
-            .filter(o -> o.getPlacedAt() != null && 
-                   o.getPlacedAt().after(startTs) && 
+            .filter(o -> o.getPlacedAt() != null &&
+                   o.getPlacedAt().after(startTs) &&
                    o.getPlacedAt().before(endTs))
             .map(Order::getTotalAmount)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
