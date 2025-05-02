@@ -46,13 +46,13 @@ public class DataInitializer {
 
     // Define a constant for the placeholder image (used as fallback)
     private static final String PLACEHOLDER_IMAGE_URL = "uploads/cc83fdd3-2597-44d8-98ca-d2b62a5fa16c.jpg";
-    
+
     // Map of food items to their image URLs
     private static final Map<String, String> FOOD_IMAGES = createFoodImageMap();
-    
+
     private static Map<String, String> createFoodImageMap() {
         Map<String, String> imageMap = new HashMap<>();
-        
+
         // Image URLs generated from the Python script
         imageMap.put("classic_burger", "uploads/adf3096a-3cfb-4c87-a6bf-8e03712614fb.jpg");
         imageMap.put("cheeseburger", "uploads/483348f2-2329-4563-896c-02fb7b399abf.jpg");
@@ -89,7 +89,7 @@ public class DataInitializer {
         imageMap.put("water", "uploads/ae336526-0bf3-4e56-a756-a2557b40355a.jpg");
         imageMap.put("weekly_special", "uploads/d4991f5e-e424-4dc3-90ee-8d0a29313990.jpg");
         imageMap.put("student_meal_deal", "uploads/4271e779-7fc4-4a2a-ac0a-408bd4fea877.jpg");
-        
+
         // Asian food items (after running the updated download_images.py script)
         // Note: These are placeholder UUIDs. After running the script, replace with actual UUIDs.
         imageMap.put("sushi_roll", "uploads/8132408d-5031-4cb8-a801-1d1319cd78e8.jpg");
@@ -112,10 +112,10 @@ public class DataInitializer {
         imageMap.put("bubble_tea", "uploads/7958bf8a-2bdb-4adb-b51d-146ab7654d27.jpg");
         imageMap.put("nasi_goreng", "uploads/c08448c4-0068-4091-b733-b3cdc5d403bc.jpg");
         imageMap.put("curry", "uploads/ac11a0d6-8027-4970-a9f0-f076d3db706e.jpg");
-        
+
         return imageMap;
     }
-    
+
     // Helper method to get image URL for a specific food item
     private String getImageUrl(String foodKey) {
         return FOOD_IMAGES.getOrDefault(foodKey, PLACEHOLDER_IMAGE_URL);
@@ -194,19 +194,26 @@ public class DataInitializer {
             RestaurantOwner owner3 = createRestaurantOwner(ownerUser3, "555-246-8135", "789 Restaurant St, Foodville");
             if (owner3 == null) return;
 
+            // Create a low trust score restaurant for owner3
+            Restaurant lowTrustRestaurant = createRestaurant(ownerUser3.getId(), "Budget Bites", "789 Low Trust St, Foodville", "Fast Food,American", 4.8f, 2);
+            if (lowTrustRestaurant == null) return;
+
+            // Add the low trust restaurant to owner3's list
+            addRestaurantToOwner(owner3, lowTrustRestaurant.getId());
+
             // Create restaurants for the first owner
-            Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville");
+            Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville", "American,Burgers", 3.8f, 8);
             if (restaurant == null) return;
 
-            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara","Mediterranean");
+            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara", "Mediterranean", 3.2f, 7);
             if (restaurant3 == null) return;
 
             // Create a new Asian restaurant for the default owner
-            Restaurant asianRestaurant = createRestaurant(ownerUser.getId(), "Asian Fusion Delight", "456 Main Street, Foodville", "Asian,Japanese,Korean,Thai");
+            Restaurant asianRestaurant = createRestaurant(ownerUser.getId(), "Asian Fusion Delight", "456 Main Street, Foodville", "Asian,Japanese,Korean,Thai", 4.2f, 9);
             if (asianRestaurant == null) return;
 
             // Create a second restaurant for owner2
-            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian");
+            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian", 4.9f, 6);
             if (restaurant2 == null) return;
 
             // Add the restaurants to the first owner's list
@@ -378,7 +385,7 @@ public class DataInitializer {
 
             // Create menu items for the Asian restaurant
             System.out.println("Adding menu items to Asian restaurant...");
-            
+
             // Sushi & Sashimi category
             if (sushi != null) {
                 System.out.println("Adding Sushi & Sashimi menu items...");
@@ -389,7 +396,7 @@ public class DataInitializer {
                 createMenuItem("Sashimi Platter", "Thinly sliced fresh fish", 18.99f, 350,
                         getImageUrl("sashimi"), true, true, sushi.getId(), asianRestaurant.getId());
             }
-            
+
             // Noodles & Rice category
             if (noodles != null) {
                 System.out.println("Adding Noodles & Rice menu items...");
@@ -402,7 +409,7 @@ public class DataInitializer {
                 createMenuItem("Bibimbap", "Korean mixed rice bowl", 14.99f, 750,
                         getImageUrl("bibimbap"), true, false, noodles.getId(), asianRestaurant.getId());
             }
-            
+
             // Appetizers category
             if (appetizersAsian != null) {
                 System.out.println("Adding Asian Appetizers menu items...");
@@ -415,7 +422,7 @@ public class DataInitializer {
                 createMenuItem("Vegetable Gyoza", "Pan-fried vegetable dumplings", 7.99f, 280,
                         getImageUrl("dumplings"), true, false, appetizersAsian.getId(), asianRestaurant.getId());
             }
-            
+
             // Desserts category
             if (dessertsAsian != null) {
                 System.out.println("Adding Asian Desserts menu items...");
@@ -426,7 +433,7 @@ public class DataInitializer {
                 createMenuItem("Sweet Sesame Balls", "Fried glutinous rice balls with sweet filling", 5.99f, 300,
                         getImageUrl("sushi_roll"), true, false, dessertsAsian.getId(), asianRestaurant.getId());
             }
-            
+
             // Drinks category
             if (drinksAsian != null) {
                 System.out.println("Adding Asian Beverages menu items...");
@@ -437,7 +444,7 @@ public class DataInitializer {
                 createMenuItem("Jasmine Tea", "Fragrant floral tea", 2.99f, 5,
                         getImageUrl("tea"), true, true, drinksAsian.getId(), asianRestaurant.getId());
             }
-            
+
             // Uncategorized items
             System.out.println("Adding uncategorized menu items to Asian restaurant...");
             createMenuItem("Dragon Roll", "Signature sushi roll with eel and avocado", 16.99f, 480,
@@ -463,7 +470,33 @@ public class DataInitializer {
 
             // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
             createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
-            
+
+            // Create order for the new Asian restaurant
+            createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null);
+
+            // Create orders for owner2's restaurant (restaurant 2)
+            createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null);
+            createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo);
+            createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo);
+            createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)));
+
+            // Create orders for chat testing with courier assigned
+            createMockOrderWithCourier(customer, restaurant, courier, "Chat test with courier assigned", OrderStatus.READY_FOR_PICKUP, null);
+            // Create multiple orders for owner1 and owner2
+            System.out.println("Creating sample orders for restaurant owners...");
+
+            // Create orders for owner1's first restaurant (restaurant 1)
+            createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null);
+
+            /*Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
+            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);*/
+
+            /*Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
+            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);*/
+
+            // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
+            createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
+
             // Create order for the new Asian restaurant
             createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null);
 
@@ -478,7 +511,7 @@ public class DataInitializer {
 
             // Initialize discounts
             initializeDiscounts();
-            
+
             System.out.println("Sample data initialization complete!");
         };
     }
@@ -521,6 +554,10 @@ public class DataInitializer {
     }
 
     private Restaurant createRestaurant(Long userId, String name, String address, String cuisineType) {
+        return createRestaurant(userId, name, address, cuisineType, null, null);
+    }
+
+    private Restaurant createRestaurant(Long userId, String name, String address, String cuisineType, Float averageRating, Integer trustScore) {
         try {
             Restaurant restaurant = new Restaurant();
             restaurant.setName(name);
@@ -532,6 +569,47 @@ public class DataInitializer {
             restaurant.setCuisineType(cuisineType);
             restaurant.setDeliveryRange(10);
             restaurant.setBusinessHours("Mon-Fri: 10AM-10PM, Sat-Sun: 11AM-11PM");
+            restaurant.setAverageRating(averageRating);
+            restaurant.setTrustScore(trustScore);
+
+            // Set dietary tags based on cuisine type
+            List<String> tags = new ArrayList<>();
+
+            // Mediterranean restaurant gets most dietary options
+            if (cuisineType.contains("Mediterranean")) {
+                tags.add("Halal");
+                tags.add("Vegan");
+                tags.add("Vegetarian");
+                tags.add("Gluten-Free");
+                tags.add("Lactose-Free"); // Many Mediterranean dishes are naturally dairy-free
+            }
+            // Asian restaurant gets specific dietary options
+            else if (cuisineType.contains("Asian")) {
+                tags.add("Halal"); // Added Halal tag
+                if (cuisineType.contains("East Asian")) {
+                    tags.add("Keto-Friendly");
+                }
+                tags.add("Gluten-Free"); // Many Asian dishes are naturally gluten-free
+                tags.add("Vegetarian"); // Usually good vegetarian options
+                tags.add("Lactose-Free"); // Many Asian dishes are naturally dairy-free
+            }
+            // American/Burgers restaurant
+            else if (cuisineType.contains("American") || cuisineType.contains("Burgers")) {
+                if (!name.equals("Budget Bites")) {
+                    tags.add("Halal"); // Add Halal tag to all except Budget Bites
+                }
+                if (name.equals("Budget Bites")) {
+                    tags.add("Lactose-Free");
+                    tags.add("Keto-Friendly"); // Adding keto option for fast food place (protein-heavy options)
+                }
+                if (name.equals("DeepFeed Demo Restaurant")) {
+                    tags.add("Vegetarian"); // Adding vegetarian options for the demo restaurant
+                    tags.add("Gluten-Free"); // Adding gluten-free options
+                }
+            }
+
+            restaurant.setAvailableTags(tags);
+
             return restaurantRepository.save(restaurant);
         } catch (Exception e) {
             System.err.println("Error creating restaurant: " + e.getMessage());
@@ -576,10 +654,44 @@ public class DataInitializer {
             menuItem.setIsAvailable(available);
             menuItem.setIsPopular(isPopular);
             menuItem.setCategoryId(categoryId);
+
+            // Set allergen information based on restaurant and menu item
+            List<String> allergens = new ArrayList<>();
+            Restaurant restaurant = restaurantRepository.findById(restaurantId).orElse(null);
+            if (restaurant != null) {
+                if (restaurant.getCuisineType().contains("Mediterranean")) {
+                    allergens.add("vegan");
+                    allergens.add("vegetarian");
+                    allergens.add("gluten-free");
+                    allergens.add("halal");
+                    allergens.add("lactose-free");
+                }
+                else if (restaurant.getCuisineType().contains("Asian")) {
+                    allergens.add("gluten-free");
+                    allergens.add("vegetarian");
+                    allergens.add("lactose-free");
+                    if (restaurant.getCuisineType().contains("East Asian")) {
+                        allergens.add("keto-friendly");
+                    }
+                }
+                else if (restaurant.getCuisineType().contains("American") || restaurant.getCuisineType().contains("Burgers")) {
+                    allergens.add("halal");
+                    if (restaurant.getName().equals("Budget Bites")) {
+                        allergens.add("lactose-free");
+                        allergens.add("keto-friendly");
+                    }
+                    if (restaurant.getName().equals("DeepFeed Demo Restaurant")) {
+                        allergens.add("vegetarian");
+                        allergens.add("gluten-free");
+                    }
+                }
+            }
+            menuItem.setAllergens(String.join(",", allergens));
+
             if (categoryId != null) {
                 menuItem.setCategory(categoryRepository.findById(categoryId).map(Category::getName).orElse("Unknown"));
             } else {
-                menuItem.setCategory(null); // Explicitly set null for uncategorized items
+                menuItem.setCategory(null);
             }
             menuItem.setRestaurantId(restaurantId);
             menuItem.setUserId(1L);
@@ -786,7 +898,7 @@ public class DataInitializer {
 
     private void initializeDiscounts() {
         System.out.println("Creating sample discounts...");
-        
+
         // Welcome discount
         Discount welcomeDiscount = new Discount();
         welcomeDiscount.setName("Welcome Discount");
@@ -798,7 +910,7 @@ public class DataInitializer {
         welcomeDiscount.setEndDate(java.time.LocalDateTime.now().plusDays(60));
         welcomeDiscount.setActive(true);
         discountRepository.save(welcomeDiscount);
-        
+
         // Summer special
         Discount summerDiscount = new Discount();
         summerDiscount.setName("Summer Special");
@@ -810,7 +922,7 @@ public class DataInitializer {
         summerDiscount.setEndDate(java.time.LocalDateTime.now().plusDays(90));
         summerDiscount.setActive(true);
         discountRepository.save(summerDiscount);
-        
+
         // Weekend discount
         Discount weekendDiscount = new Discount();
         weekendDiscount.setName("Weekend Deal");
@@ -822,7 +934,7 @@ public class DataInitializer {
         weekendDiscount.setEndDate(java.time.LocalDateTime.now().plusMonths(3));
         weekendDiscount.setActive(true);
         discountRepository.save(weekendDiscount);
-        
+
         // Expired discount
         Discount expiredDiscount = new Discount();
         expiredDiscount.setName("Spring Sale");
@@ -834,7 +946,7 @@ public class DataInitializer {
         expiredDiscount.setEndDate(java.time.LocalDateTime.now().minusDays(10));
         expiredDiscount.setActive(false);
         discountRepository.save(expiredDiscount);
-        
+
         System.out.println("Created 4 sample discounts");
     }
 

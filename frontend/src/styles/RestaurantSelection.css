@@ -4,6 +4,34 @@
     margin: 0 auto;
     padding: 2rem 1rem;
 
+    /* Custom dietary tag colors */
+    .bg-pink, .btn-pink, [class*="bg-pink"] {
+        background-color: #ff69b4 !important;
+        color: white !important;
+        border-color: #ff69b4 !important;
+    }
+
+    .btn-outline-pink {
+        color: #ff69b4 !important;
+        border-color: #ff69b4 !important;
+    }
+
+    .btn-outline-pink:hover {
+        background-color: #ff69b4 !important;
+        color: white !important;
+    }
+
+    .dietary-tag.bg-info {
+        background-color: #17a2b8 !important;
+        color: white;
+    }
+
+    .dietary-tag.bg-primary {
+        background-color: #0d6efd !important;
+        opacity: 0.85;
+        color: white;
+    }
+
     .restaurant-description {
         color: #6c757d;
         font-size: 0.9rem;
@@ -138,6 +166,35 @@
 
         .restaurant-card .card-footer {
             border-color: #343a40;
+        }
+    }
+
+    /* Restaurant card styles */
+    .restaurant-card {
+        transition: transform 0.2s ease-in-out;
+        cursor: pointer;
+
+        .card-title {
+            color: #2c3e50; /* Dark slate gray color for restaurant names */
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Rest of existing styles */
+        .dietary-tag.bg-pink {
+            background-color: #ff69b4 !important;
+            color: white;
+        }
+
+        .dietary-tag.bg-info {
+            background-color: #17a2b8 !important;
+            color: white;
+        }
+
+        .dietary-tag.bg-primary {
+            background-color: #0d6efd !important;
+            opacity: 0.85;
+            color: white;
         }
     }
 }

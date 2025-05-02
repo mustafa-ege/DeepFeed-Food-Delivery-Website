@@ -201,13 +201,13 @@
     width: 100%;
     margin-left: var(--admin-sidebar-collapsed-width);
   }
-  
+
   .admin-header {
     position: sticky;
     top: 0;
     z-index: 100;
   }
-  
+
   .admin-main {
     padding-top: 30px;
   }
@@ -232,8 +232,8 @@
   .sidebar-collapsed .admin-content {
     margin-left: var(--admin-sidebar-collapsed-width);
   }
-  
+
   .admin-main {
     padding-top: 25px;
   }
-} 
+}
