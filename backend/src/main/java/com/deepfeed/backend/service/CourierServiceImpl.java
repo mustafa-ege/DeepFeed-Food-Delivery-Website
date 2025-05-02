@@ -203,18 +203,18 @@ public class CourierServiceImpl implements CourierService {
     @Override
     public List<Order> getAvailableOrdersWithETA(Long courierId) {
         List<Order> availableOrders = getAvailableOrders(courierId);
-
+        
         // Calculate ETA for each order
         for (Order order : availableOrders) {
-            if (order.getRestaurant() != null &&
-                order.getDeliveryLatitude() != null &&
+            if (order.getRestaurant() != null && 
+                order.getDeliveryLatitude() != null && 
                 order.getDeliveryLongitude() != null) {
-
+                
                 // Set a fixed ETA for testing
                 order.setEta(15); // 15 minutes ETA for all orders
             }
         }
-
+        
         return availableOrders;
     }
 
