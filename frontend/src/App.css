@@ -183,6 +183,16 @@ body {
   border-radius: 20px;
 }
 
+.badge.bg-primary {
+  background-color: var(--primary-color) !important;
+}
+
+.alert-info {
+  background-color: rgba(138, 155, 104, 0.1);
+  border-color: rgba(138, 155, 104, 0.2);
+  color: #4a6f35;
+}
+
 /* Table Styles */
 .table th {
   background-color: var(--secondary-color);
@@ -203,4 +213,10 @@ body {
   .nav-link {
     margin: 5px 0;
   }
+}
+
+/* Update the existing .text-center .fa-utensils style */
+.text-center .fa-utensils {
+  color: var(--primary-color);
+  opacity: 0.8;
 }

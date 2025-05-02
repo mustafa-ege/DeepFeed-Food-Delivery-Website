@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert, ListGroup } from 'react-bootstrap';
 import axios from 'axios';
+import { AuthContext } from '../../context/AuthContext';
 
 const RestaurantRegistrationScreen = () => {
     const [restaurants, setRestaurants] = useState([]);
@@ -9,12 +10,29 @@ const RestaurantRegistrationScreen = () => {
     const [registrationSuccess, setRegistrationSuccess] = useState(null);
     const [registrationError, setRegistrationError] = useState(null);
     const [loading, setLoading] = useState(false);
-    const courierId = 1; // Static courier ID for now (should be dynamic)
+    const { currentUser } = useContext(AuthContext);
+    const [courierId, setCourierId] = useState(null);
 
     useEffect(() => {
-        fetchRestaurants();
-        fetchRegisteredRestaurants();
-    }, []);
+        if (currentUser?.userId) {
+            const fetchCourierId = async () => {
+                try {
+                    const response = await axios.get(`/api/courier/by-user/${currentUser.userId}`);
+                    setCourierId(response.data.id);
+                } catch (err) {
+                    console.error('Failed to fetch courier ID:', err);
+                }
+            };
+            fetchCourierId();
+        }
+    }, [currentUser?.userId]);
+
+    useEffect(() => {
+        if (courierId) {
+            fetchRestaurants();
+            fetchRegisteredRestaurants();
+        }
+    }, [courierId]);
 
     const fetchRestaurants = async () => {
         setLoading(true);

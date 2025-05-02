@@ -23,11 +23,6 @@ public class DeepfeedApplication implements CommandLineRunner {
 	@Autowired
 	private MenuItemService menuItemService;  // Injecting the MenuItemService
 
-	@Autowired
-	private CourierService courierService;  // Injecting the CourierUserService
-
-	@Autowired
-	private CourierService CourierService;  // Injecting the courierService
 	public static void main(String[] args) {
 		SpringApplication.run(DeepfeedApplication.class, args);  // Start the Spring Boot application
 	}
@@ -43,7 +38,6 @@ public class DeepfeedApplication implements CommandLineRunner {
 
 		customerService.addDefaultCustomer(user.getId(),"Hacettepe University");
 
-		CourierService.addDefaultCourier();
 
 		// We no longer add a default menu item
 	}

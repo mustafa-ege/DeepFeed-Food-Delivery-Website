@@ -1,30 +1,57 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Table, Badge } from 'react-bootstrap';
+import React, {useState, useEffect, useContext} from 'react';
+import { Container, Row, Col, Card, Button, Table, Badge, ProgressBar, Alert, Modal, Form, Spinner } from 'react-bootstrap';
 import axios from 'axios';
 import { Link } from 'react-router-dom'; // Import the Link component
 import '../../styles/courier-dashboard.css';
+import {AuthContext} from "../../context/AuthContext";
+import { FaMotorcycle, FaMapMarkerAlt, FaStar, FaClock, FaCheckCircle, FaTimesCircle, FaUtensils, FaPlus } from 'react-icons/fa';
+import NewCourierScreen from './NewCourierScreen';
 
 const CourierDashboard = () => {
   const [courier, setCourier] = useState({
-    id: 1, // Default courier ID for testing
+    id: null, // Default courier ID for testing
     availabilityStatus: 'UNAVAILABLE',
     vehicleDetails: '',
     averageRating: 0,
-    currentLocation: ''
+    currentLocation: '',
+    totalDeliveries: 0
   });
 
+  const { currentUser } = useContext(AuthContext);
   const [availableOrders, setAvailableOrders] = useState([]);
   const [currentOrders, setCurrentOrders] = useState([]);
   const [orderHistory, setOrderHistory] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [checkingRestaurants, setCheckingRestaurants] = useState(true);
   const [error, setError] = useState(null);
+  const [restaurants, setRestaurants] = useState([]);
+  const [registeredRestaurants, setRegisteredRestaurants] = useState([]);
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState('');
+  const [registrationSuccess, setRegistrationSuccess] = useState(null);
+  const [registrationError, setRegistrationError] = useState(null);
+  const [showRegistrationModal, setShowRegistrationModal] = useState(false);
+  const [newRestaurantId, setNewRestaurantId] = useState('');
+
+  useEffect(() => {
+    if (!currentUser?.userId) return; // Skip if no userId yet
+    const fetchCourierId = async () => {
+      try {
+        const response = await axios.get(`/api/courier/by-user/${currentUser.userId}`);
+        setCourier(response.data);
+      } catch (err) {
+        console.error('Failed to fetch customer ID:', err);
+      }
+    };
+    fetchCourierId();
+  }, [currentUser?.userId]);  // This is the dependency, when this changes i.e the userId is loaded the function will run again
 
   // Fetch courier data on component mount
   useEffect(() => {
+    if (!courier.id) return;
     fetchCourierData();
     fetchCurrentOrders();
     fetchOrderHistory();
-  }, []);
+  }, [courier.id]);
 
   // Fetch available orders when courier becomes available
   useEffect(() => {
@@ -34,6 +61,27 @@ const CourierDashboard = () => {
       setAvailableOrders([]);
     }
   }, [courier.availabilityStatus]);
+
+  // Add this useEffect to fetch restaurants
+  useEffect(() => {
+    const fetchRestaurants = async () => {
+      setLoading(true);
+      try {
+        const response = await axios.get('/api/restaurants');
+        setRestaurants(response.data);
+      } catch (err) {
+        console.error('Error fetching restaurants:', err);
+        setError('Failed to load restaurants.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (courier.id) {
+      fetchRestaurants();
+      fetchRegisteredRestaurants();
+    }
+  }, [courier.id]);
 
   const fetchCourierData = async () => {
     setLoading(true);
@@ -106,13 +154,25 @@ const CourierDashboard = () => {
     setLoading(true);
     try {
       await axios.put(`/api/courier/${courier.id}/orders/${orderId}/accept`);
-      // Remove the accepted order from available orders (optional, as current orders will update)
-      setAvailableOrders(prevOrders => prevOrders.filter(order => order.orderId !== orderId));
-      // Refetch current orders to ensure consistency
+      setAvailableOrders(prev => prev.filter(order => order.orderId !== orderId));
       fetchCurrentOrders();
     } catch (err) {
       console.error('Error accepting order:', err);
-      setError('Failed to accept order. Please try again later.');
+      setError('Failed to accept order.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const rejectOrder = async (orderId) => {
+    setLoading(true);
+    try {
+      await axios.patch(`/api/courier/${courier.id}/orders/${orderId}/reject`);
+      setAvailableOrders(prev => prev.filter(order => order.orderId !== orderId));
+      fetchCurrentOrders();
+    } catch (err) {
+      console.error('Error rejecting order:', err);
+      setError('Failed to reject order.');
     } finally {
       setLoading(false);
     }
@@ -121,20 +181,16 @@ const CourierDashboard = () => {
   const updateOrderStatus = async (orderId, status) => {
     setLoading(true);
     try {
-      await axios.put(`/api/courier/${courier.id}/orders/${orderId}/status`, {
-        orderStatus: status
+      const response = await axios.put(`/api/courier/${courier.id}/orders/${orderId}/status`, {
+        orderStatus: status,
+        pickedUpAt: status === 'PICKED_UP' ? new Date().toISOString() : undefined,
+        deliveredAt: status === 'DELIVERED' ? new Date().toISOString() : undefined
       });
-
-      // Refetch current orders to ensure consistency
       fetchCurrentOrders();
-
-      // If order is delivered, refetch order history
-      if (status === 'DELIVERED') {
-        fetchOrderHistory();
-      }
+      if (status === 'DELIVERED') fetchOrderHistory();
     } catch (err) {
       console.error('Error updating order status:', err);
-      setError('Failed to update order status. Please try again later.');
+      setError('Failed to update order status.');
     } finally {
       setLoading(false);
     }
@@ -155,94 +211,175 @@ const CourierDashboard = () => {
     }
   };
 
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case 'READY_FOR_PICKUP':
+        return <FaClock className="me-1" />;
+      case 'ASSIGNED_TO_COURIER':
+        return <FaMotorcycle className="me-1" />;
+      case 'PICKED_UP':
+        return <FaMapMarkerAlt className="me-1" />;
+      case 'DELIVERED':
+        return <FaCheckCircle className="me-1" />;
+      default:
+        return null;
+    }
+  };
+
+  const fetchRegisteredRestaurants = async () => {
+    setCheckingRestaurants(true);
+    try {
+      const response = await axios.get(`/api/courier/${courier.id}/registered-restaurants`);
+      setRegisteredRestaurants(response.data);
+    } catch (err) {
+      console.error('Error fetching registered restaurants:', err);
+      setError('Failed to load registered restaurants.');
+    } finally {
+      setCheckingRestaurants(false);
+    }
+  };
+
+  const handleRestaurantChange = (event) => {
+    setSelectedRestaurantId(event.target.value);
+  };
+
+  const handleRegister = async () => {
+    if (!selectedRestaurantId) {
+      setRegistrationError('Please select a restaurant.');
+      return;
+    }
+
+    setLoading(true);
+    setRegistrationSuccess(null);
+    setRegistrationError(null);
+
+    try {
+      const response = await axios.post(`/api/courier/${courier.id}/register-restaurant/${selectedRestaurantId}`);
+      setRegistrationSuccess(response.data);
+      fetchRegisteredRestaurants();
+      setSelectedRestaurantId('');
+    } catch (err) {
+      console.error('Error registering with restaurant:', err);
+      if (err.response && err.response.data) {
+        setRegistrationError(err.response.data);
+      } else {
+        setRegistrationError('Failed to register with the restaurant.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isRestaurantRegistered = (restaurantId) => {
+    return registeredRestaurants.some((restaurant) => restaurant.id === restaurantId);
+  };
+
+  const canRegisterMore = registeredRestaurants.length < 5;
+
+  const handleRegisterNewRestaurant = async () => {
+    if (!newRestaurantId) {
+      setRegistrationError('Please select a restaurant.');
+      return;
+    }
+
+    setLoading(true);
+    setRegistrationSuccess(null);
+    setRegistrationError(null);
+
+    try {
+      const response = await axios.post(`/api/courier/${courier.id}/register-restaurant/${newRestaurantId}`);
+      setRegistrationSuccess(response.data);
+      fetchRegisteredRestaurants();
+      setShowRegistrationModal(false);
+      setNewRestaurantId('');
+    } catch (err) {
+      console.error('Error registering with restaurant:', err);
+      if (err.response && err.response.data) {
+        setRegistrationError(err.response.data);
+      } else {
+        setRegistrationError('Failed to register with the restaurant.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (checkingRestaurants) {
+    return (
+      <Container className="mt-4 d-flex justify-content-center align-items-center" style={{ minHeight: '80vh' }}>
+        <div className="text-center">
+          <Spinner animation="border" variant="primary" />
+          <h4 className="mt-3">Loading your dashboard...</h4>
+        </div>
+      </Container>
+    );
+  }
+
+  if (registeredRestaurants.length === 0) {
+    return <NewCourierScreen courierId={courier.id} onRegistrationComplete={() => fetchRegisteredRestaurants()} />;
+  }
+
   return (
       <Container className="mt-4">
         <h2 className="mb-4">Courier Dashboard</h2>
 
-        {error && <div className="alert alert-danger">{error}</div>}
+        {error && <Alert variant="danger">{error}</Alert>}
 
-        <Row className="mb-4">
+        <Row>
           <Col md={8}>
-            <Card className="courier-profile-card">
-              <Card.Body>
-                <Card.Title>Courier Profile</Card.Title>
-                <div className="courier-info">
-                  <p><strong>ID:</strong> {courier.id}</p>
-                  <p><strong>Rating:</strong> {courier.averageRating} ⭐</p>
-                  <p><strong>Vehicle:</strong> {courier.vehicleDetails || 'Not specified'}</p>
-                  <p>
-                    <strong>Availability Status:</strong>{' '}
-                    <Badge
-                        bg={courier.availabilityStatus === 'AVAILABLE' ? 'success' : 'danger'}
-                        className="status-badge"
-                    >
-                      {courier.availabilityStatus}
-                    </Badge>
-                  </p>
-                </div>
-                <div className="availability-controls mt-3">
-                  <Button
-                      variant={courier.availabilityStatus === 'AVAILABLE' ? 'outline-success' : 'success'}
-                      className="me-2"
-                      onClick={() => updateAvailability('AVAILABLE')}
-                      disabled={courier.availabilityStatus === 'AVAILABLE' || loading}
-                  >
-                    Set Available
-                  </Button>
-                  <Button
-                      variant={courier.availabilityStatus === 'UNAVAILABLE' ? 'outline-danger' : 'danger'}
-                      onClick={() => updateAvailability('UNAVAILABLE')}
-                      disabled={courier.availabilityStatus === 'UNAVAILABLE' || loading}
-                  >
-                    Set Unavailable
-                  </Button>
-                </div>
-              </Card.Body>
-            </Card>
-          </Col>
-          <Col md={4} className="d-flex align-items-center justify-content-end">
-            <Link to="/register-restaurant"> {/* Use Link to navigate */}
-              <Button variant="outline-primary">Register with Restaurant</Button>
-            </Link>
-          </Col>
-        </Row>
-
-        {courier.availabilityStatus === 'AVAILABLE' && (
-            <Row className="mb-4">
-              <Col>
-                <Card>
+            {courier.availabilityStatus === 'AVAILABLE' && (
+                <Card className="shadow-sm mb-4">
                   <Card.Body>
-                    <Card.Title>Available Orders for Pickup</Card.Title>
+                    <Card.Title className="d-flex justify-content-between align-items-center">
+                      <span>Available Orders for Pickup</span>
+                      <Badge bg="primary" pill>{availableOrders.length}</Badge>
+                    </Card.Title>
                     {availableOrders.length === 0 ? (
-                        <p className="text-muted">No orders available for pickup.</p>
+                        <Alert variant="info" className="mb-0">
+                          No orders available for pickup at the moment.
+                        </Alert>
                     ) : (
                         <div className="table-responsive">
-                          <Table striped hover className="orders-table">
-                            <thead>
+                          <Table hover className="orders-table">
+                            <thead className="table-light">
                             <tr>
                               <th>Order ID</th>
                               <th>Restaurant</th>
                               <th>Delivery Address</th>
-                              <th>Total Amount</th>
+                              <th>Distance to Restaurant (km)</th>
+                              <th>Distance to Delivery (km)</th>
+                              <th>ETA (min)</th>
                               <th>Actions</th>
                             </tr>
                             </thead>
                             <tbody>
                             {availableOrders.map(order => (
                                 <tr key={order.orderId}>
-                                  <td>{order.orderId}</td>
+                                  <td>#{order.orderId}</td>
                                   <td>{order.restaurant?.name || 'Restaurant'}</td>
                                   <td>{order.deliveryAddress}</td>
-                                  <td>${order.totalAmount}</td>
+                                  <td>{order.distanceToRestaurant || '2.5'}</td>
+                                  <td>{order.distanceToDelivery || '3.0'}</td>
+                                  <td>{order.eta || 'Calculating...'}</td>
                                   <td>
-                                    <Button
-                                        variant="primary"
-                                        size="sm"
-                                        onClick={() => acceptOrder(order.orderId)}
-                                        disabled={loading}
-                                    >
-                                      Accept Order
-                                    </Button>
+                                    <div className="d-flex gap-2">
+                                      <Button
+                                          variant="success"
+                                          size="sm"
+                                          onClick={() => acceptOrder(order.orderId)}
+                                          disabled={loading}
+                                      >
+                                        Accept
+                                      </Button>
+                                      <Button
+                                          variant="danger"
+                                          size="sm"
+                                          onClick={() => rejectOrder(order.orderId)}
+                                          disabled={loading}
+                                      >
+                                        Reject
+                                      </Button>
+                                    </div>
                                   </td>
                                 </tr>
                             ))}
@@ -252,22 +389,22 @@ const CourierDashboard = () => {
                     )}
                   </Card.Body>
                 </Card>
-              </Col>
-            </Row>
-        )}
+            )}
 
-        {/* Mevcut Siparişler Bölümü (Her Zaman Gösterilir) */}
-        <Row className="mb-4">
-          <Col>
-            <Card>
+            <Card className="shadow-sm mb-4">
               <Card.Body>
-                <Card.Title>Current Orders</Card.Title>
+                <Card.Title className="d-flex justify-content-between align-items-center">
+                  <span>Current Orders</span>
+                  <Badge bg="warning" pill>{currentOrders.length}</Badge>
+                </Card.Title>
                 {currentOrders.length === 0 ? (
-                    <p className="text-muted">No current orders.</p>
+                    <Alert variant="info" className="mb-0">
+                      No current orders to display.
+                    </Alert>
                 ) : (
                     <div className="table-responsive">
-                      <Table striped hover className="orders-table">
-                        <thead>
+                      <Table hover className="orders-table">
+                        <thead className="table-light">
                         <tr>
                           <th>Order ID</th>
                           <th>Status</th>
@@ -279,9 +416,10 @@ const CourierDashboard = () => {
                         <tbody>
                         {currentOrders.map(order => (
                             <tr key={order.orderId}>
-                              <td>{order.orderId}</td>
+                              <td>#{order.orderId}</td>
                               <td>
-                                <Badge bg={getStatusBadgeVariant(order.orderStatus)}>
+                                <Badge bg={getStatusBadgeVariant(order.orderStatus)} className="d-flex align-items-center">
+                                  {getStatusIcon(order.orderStatus)}
                                   {order.orderStatus}
                                 </Badge>
                               </td>
@@ -290,7 +428,7 @@ const CourierDashboard = () => {
                               <td>
                                 {order.orderStatus === 'ASSIGNED_TO_COURIER' && (
                                     <Button
-                                        variant="info"
+                                        variant="primary"
                                         size="sm"
                                         onClick={() => updateOrderStatus(order.orderId, 'PICKED_UP')}
                                         disabled={loading}
@@ -317,43 +455,48 @@ const CourierDashboard = () => {
                 )}
               </Card.Body>
             </Card>
-          </Col>
-        </Row>
 
-        {/* Sipariş Geçmişi Bölümü */}
-        <Row className="mb-4">
-          <Col>
-            <Card>
+            <Card className="shadow-sm">
               <Card.Body>
-                <Card.Title>Order History</Card.Title>
+                <Card.Title className="d-flex justify-content-between align-items-center">
+                  <span>Order History</span>
+                  <Badge bg="secondary" pill>{orderHistory.length}</Badge>
+                </Card.Title>
                 {orderHistory.length === 0 ? (
-                    <p className="text-muted">No order history available.</p>
+                    <Alert variant="info" className="mb-0">
+                      No order history available.
+                    </Alert>
                 ) : (
                     <div className="table-responsive">
-                      <Table striped hover className="orders-table">
-                        <thead>
+                      <Table hover className="orders-table">
+                        <thead className="table-light">
                         <tr>
                           <th>Order ID</th>
                           <th>Restaurant</th>
                           <th>Delivery Address</th>
-                          <th>Total Amount</th>
+                          <th>Delivery Time</th>
                           <th>Status</th>
                         </tr>
                         </thead>
                         <tbody>
-                        {orderHistory.map(order => (
-                            <tr key={order.orderId}>
-                              <td>{order.orderId}</td>
-                              <td>{order.restaurant?.name || 'Restaurant'}</td>
-                              <td>{order.deliveryAddress}</td>
-                              <td>${order.totalAmount}</td>
-                              <td>
-                                <Badge bg={getStatusBadgeVariant(order.orderStatus)}>
-                                  {order.orderStatus}
-                                </Badge>
-                              </td>
-                            </tr>
-                        ))}
+                        {orderHistory.map(order => {
+                            const deliveryTime = order.pickedUpAt && order.deliveredAt
+                                ? Math.round((new Date(order.deliveredAt) - new Date(order.pickedUpAt)) / (1000))
+                                : 'N/A';
+                            return (
+                                <tr key={order.orderId}>
+                                  <td>#{order.orderId}</td>
+                                  <td>{order.restaurant?.name || 'Restaurant'}</td>
+                                  <td>{order.deliveryAddress}</td>
+                                  <td>{deliveryTime} min</td>
+                                  <td>
+                                    <Badge bg={getStatusBadgeVariant(order.orderStatus)}>
+                                      {order.orderStatus}
+                                    </Badge>
+                                  </td>
+                                </tr>
+                            );
+                        })}
                         </tbody>
                       </Table>
                     </div>
@@ -361,7 +504,145 @@ const CourierDashboard = () => {
               </Card.Body>
             </Card>
           </Col>
+
+          <Col md={4}>
+            <Card className="courier-profile-card shadow-sm mb-4">
+              <Card.Body>
+                <div className="d-flex align-items-center mb-3">
+                  <div className="courier-avatar me-3">
+                    <FaMotorcycle size={40} />
+                  </div>
+                  <div>
+                    <h4 className="mb-0">{courier.user.name || `Courier ${courier.id}`}</h4>
+                    <div className="d-flex align-items-center">
+                      <FaStar className="text-warning me-1" />
+                      <span className="fw-bold">{courier.averageRating.toFixed(1)}</span>
+                      <span className="text-muted ms-2">({orderHistory.length} deliveries)</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="courier-stats mb-3">
+                  <Row>
+                    <Col>
+                      <div className="stat-item">
+                        <h6 className="text-muted mb-1">Vehicle</h6>
+                        <p className="mb-0">{courier.vehicleDetails || 'Not specified'}</p>
+                      </div>
+                    </Col>
+                    <Col>
+                      <div className="stat-item">
+                        <h6 className="text-muted mb-1">Location</h6>
+                        <p className="mb-0">{courier.currentLocation || 'Not specified'}</p>
+                      </div>
+                    </Col>
+                  </Row>
+                </div>
+                <div className="availability-status">
+                  <h6 className="text-muted mb-2">Availability Status</h6>
+                  <Badge
+                      bg={courier.availabilityStatus === 'AVAILABLE' ? 'success' : 'danger'}
+                      className="status-badge p-2"
+                  >
+                    {courier.availabilityStatus}
+                  </Badge>
+                </div>
+                <div className="availability-controls mt-3">
+                  <Button
+                      variant={courier.availabilityStatus === 'AVAILABLE' ? 'outline-success' : 'success'}
+                      className="w-100 mb-2"
+                      onClick={() => updateAvailability('AVAILABLE')}
+                      disabled={courier.availabilityStatus === 'AVAILABLE' || loading}
+                  >
+                    <FaCheckCircle className="me-2" />
+                    Set Available
+                  </Button>
+                  <Button
+                      variant={courier.availabilityStatus === 'UNAVAILABLE' ? 'outline-danger' : 'danger'}
+                      className="w-100"
+                      onClick={() => updateAvailability('UNAVAILABLE')}
+                      disabled={courier.availabilityStatus === 'UNAVAILABLE' || loading}
+                  >
+                    <FaTimesCircle className="me-2" />
+                    Set Unavailable
+                  </Button>
+                </div>
+              </Card.Body>
+            </Card>
+
+            <Card className="shadow-sm">
+              <Card.Body>
+                <Card.Title className="d-flex justify-content-between align-items-center">
+                  <span>Registered Restaurants</span>
+                  <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setShowRegistrationModal(true)}
+                      disabled={!canRegisterMore}
+                  >
+                    <FaPlus className="me-1" />
+                    Register New
+                  </Button>
+                </Card.Title>
+                {registeredRestaurants.length === 0 ? (
+                    <Alert variant="info" className="mb-0">
+                      No restaurants registered yet.
+                    </Alert>
+                ) : (
+                    <div className="list-group">
+                      {registeredRestaurants.map((restaurant) => (
+                          <div key={restaurant.id} className="list-group-item">
+                            {restaurant.name}
+                          </div>
+                      ))}
+                    </div>
+                )}
+                {!canRegisterMore && (
+                    <Alert variant="warning" className="mt-3 mb-0">
+                      You have reached the maximum limit of 5 registered restaurants.
+                    </Alert>
+                )}
+              </Card.Body>
+            </Card>
+          </Col>
         </Row>
+
+        <Modal show={showRegistrationModal} onHide={() => setShowRegistrationModal(false)}>
+          <Modal.Header closeButton>
+            <Modal.Title>Register with New Restaurant</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {registrationError && <Alert variant="danger">{registrationError}</Alert>}
+            <Form.Group>
+              <Form.Label>Select Restaurant</Form.Label>
+              <Form.Select
+                  value={newRestaurantId}
+                  onChange={(e) => setNewRestaurantId(e.target.value)}
+                  disabled={loading}
+              >
+                <option value="">Please select a restaurant</option>
+                {restaurants
+                    .filter(restaurant => !isRestaurantRegistered(restaurant.id))
+                    .map((restaurant) => (
+                        <option key={restaurant.id} value={restaurant.id}>
+                          {restaurant.name}
+                        </option>
+                    ))}
+              </Form.Select>
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={() => setShowRegistrationModal(false)}>
+              Cancel
+            </Button>
+            <Button
+                variant="primary"
+                onClick={handleRegisterNewRestaurant}
+                disabled={loading || !newRestaurantId}
+            >
+              {loading ? 'Registering...' : 'Register'}
+            </Button>
+          </Modal.Footer>
+        </Modal>
       </Container>
   );
 };
