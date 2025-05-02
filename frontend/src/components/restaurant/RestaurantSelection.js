@@ -249,10 +249,14 @@ const RestaurantSelection = () => {
                             <Button
                                 variant="link"
                                 className="clear-search-btn"
-                                onClick={() => setSearchTerm('')}
+                                onClick={() => {
+                                    setSearchTerm('');
+                                    setSuggestions([]);
+                                }}
                             >
                                 <FontAwesomeIcon icon={faTimesCircle} />
                             </Button>
+
                         )}
                     </div>
 
