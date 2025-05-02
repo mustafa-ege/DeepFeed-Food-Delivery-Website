@@ -41,6 +41,8 @@ public class DataInitializer {
     private CourierRepository courierRepository;
     @Autowired
     private OrderRepository orderRepository;
+    @Autowired
+    private DiscountRepository discountRepository;
 
     // Define a constant for the placeholder image (used as fallback)
     private static final String PLACEHOLDER_IMAGE_URL = "uploads/cc83fdd3-2597-44d8-98ca-d2b62a5fa16c.jpg";
@@ -128,15 +130,16 @@ public class DataInitializer {
             boolean hasUsers = userRepository.count() > 0;
             boolean hasMenuItems = menuItemRepository.count() > 0;
             boolean hasOrders = orderRepository.count() > 0;
+            boolean hasDiscounts = discountRepository.count() > 0;
 
             // Only skip initialization if we have all the necessary data
-            if (hasCategories && hasUsers && hasMenuItems && hasOrders) {
+            if (hasCategories && hasUsers && hasMenuItems && hasOrders && hasDiscounts) {
                 System.out.println("Database already contains complete data, skipping initialization");
                 return;
             }
 
             // If we're missing any data, perform a clean initialization
-            if (!hasCategories || !hasUsers || !hasMenuItems || !hasOrders) {
+            if (!hasCategories || !hasUsers || !hasMenuItems || !hasOrders || !hasDiscounts) {
                 System.out.println("Database is missing some required data, performing initialization");
 
                 // Clear existing data for a clean initialization
@@ -146,6 +149,7 @@ public class DataInitializer {
                 restaurantOwnerRepository.deleteAll();
                 customerRepository.deleteAll();
                 courierRepository.deleteAll();
+                discountRepository.deleteAll();
                 userRepository.deleteAll();
             }
 
@@ -471,6 +475,11 @@ public class DataInitializer {
 
             // Create orders for chat testing with courier assigned
             createMockOrderWithCourier(customer, restaurant, courier, "Chat test with courier assigned", OrderStatus.READY_FOR_PICKUP, null);
+
+            // Initialize discounts
+            initializeDiscounts();
+            
+            System.out.println("Sample data initialization complete!");
         };
     }
 
@@ -773,6 +782,60 @@ public class DataInitializer {
             System.err.println("Failed to create mock order with courier: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    private void initializeDiscounts() {
+        System.out.println("Creating sample discounts...");
+        
+        // Welcome discount
+        Discount welcomeDiscount = new Discount();
+        welcomeDiscount.setName("Welcome Discount");
+        welcomeDiscount.setCode("WELCOME25");
+        welcomeDiscount.setPercentage(new BigDecimal("25.0"));
+        welcomeDiscount.setMinimumOrderValue(new BigDecimal("20.0"));
+        welcomeDiscount.setMaximumDiscountAmount(new BigDecimal("10.0"));
+        welcomeDiscount.setStartDate(java.time.LocalDateTime.now().minusDays(30));
+        welcomeDiscount.setEndDate(java.time.LocalDateTime.now().plusDays(60));
+        welcomeDiscount.setActive(true);
+        discountRepository.save(welcomeDiscount);
+        
+        // Summer special
+        Discount summerDiscount = new Discount();
+        summerDiscount.setName("Summer Special");
+        summerDiscount.setCode("SUMMER15");
+        summerDiscount.setPercentage(new BigDecimal("15.0"));
+        summerDiscount.setMinimumOrderValue(new BigDecimal("30.0"));
+        summerDiscount.setMaximumDiscountAmount(new BigDecimal("20.0"));
+        summerDiscount.setStartDate(java.time.LocalDateTime.now());
+        summerDiscount.setEndDate(java.time.LocalDateTime.now().plusDays(90));
+        summerDiscount.setActive(true);
+        discountRepository.save(summerDiscount);
+        
+        // Weekend discount
+        Discount weekendDiscount = new Discount();
+        weekendDiscount.setName("Weekend Deal");
+        weekendDiscount.setCode("WEEKEND10");
+        weekendDiscount.setPercentage(new BigDecimal("10.0"));
+        weekendDiscount.setMinimumOrderValue(new BigDecimal("15.0"));
+        weekendDiscount.setMaximumDiscountAmount(new BigDecimal("5.0"));
+        weekendDiscount.setStartDate(java.time.LocalDateTime.now());
+        weekendDiscount.setEndDate(java.time.LocalDateTime.now().plusMonths(3));
+        weekendDiscount.setActive(true);
+        discountRepository.save(weekendDiscount);
+        
+        // Expired discount
+        Discount expiredDiscount = new Discount();
+        expiredDiscount.setName("Spring Sale");
+        expiredDiscount.setCode("SPRING20");
+        expiredDiscount.setPercentage(new BigDecimal("20.0"));
+        expiredDiscount.setMinimumOrderValue(new BigDecimal("25.0"));
+        expiredDiscount.setMaximumDiscountAmount(new BigDecimal("15.0"));
+        expiredDiscount.setStartDate(java.time.LocalDateTime.now().minusMonths(3));
+        expiredDiscount.setEndDate(java.time.LocalDateTime.now().minusDays(10));
+        expiredDiscount.setActive(false);
+        discountRepository.save(expiredDiscount);
+        
+        System.out.println("Created 4 sample discounts");
     }
 
 }
