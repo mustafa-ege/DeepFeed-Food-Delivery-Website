@@ -1,13 +1,13 @@
 package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Courier;
+import com.deepfeed.backend.model.Customer;
 import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.dto.CourierAvailabilityStatusDTO;
 import com.deepfeed.backend.model.dto.OrderStatusUpdateDTO;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
-import com.deepfeed.backend.repository.OrderRepository;
 import com.deepfeed.backend.service.CourierService;
 import com.deepfeed.backend.service.OrderService;
 import com.deepfeed.backend.service.RestaurantService;
@@ -39,6 +39,18 @@ public class CourierUserController {
         Optional<Courier> courierOptional = courierService.getCourierById(courierId);
         return courierOptional.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
+    // Get customer by user ID
+    @GetMapping("/by-user/{userId}")
+    public ResponseEntity<Courier> getCourierByUserId(@PathVariable Long userId) {
+        try {
+            Optional<Courier> courier = courierService.getCourierByUserId(userId);
+            return courier.map(ResponseEntity::ok)
+                    .orElseGet(() -> ResponseEntity.notFound().build());
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
 
     // Update courier availability (mark as Available/Unavailable)
     @PutMapping("/{courierId}/availability")
@@ -63,22 +75,6 @@ public class CourierUserController {
 //        return ResponseEntity.ok(updatedCourier);
 //    }
 
-    // Get available orders for courier
-    @GetMapping("/{courierId}/orders/available")
-    public ResponseEntity<List<Order>> getAvailableOrders(@PathVariable Long courierId) {
-        Optional<Courier> courierOptional = courierService.getCourierById(courierId);
-        if (courierOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        Courier courier = courierOptional.get();
-        if (courier.getAvailabilityStatus() != CourierAvailabilityStatus.AVAILABLE) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        List<Order> availableOrders = courierService.getAvailableOrders(courierId);
-        return ResponseEntity.ok(availableOrders);
-    }
 
     // Accept an order
     @PutMapping("/{courierId}/orders/{orderId}/accept")
@@ -88,6 +84,24 @@ public class CourierUserController {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(acceptedOrder);
+    }
+
+    @PatchMapping("/{courierId}/orders/{orderId}/reject")
+    public ResponseEntity<Order> rejectOrder(@PathVariable Long courierId,
+                                             @PathVariable Long orderId) {
+//        try {
+//            Order rejectedOrder = courierService.rejectOrder(courierId, orderId);
+//            return ResponseEntity.ok(rejectedOrder);
+//        } catch (EntityNotFoundException e) {
+//            return ResponseEntity.notFound().build();
+//        } catch (IllegalStateException e) {
+//            return ResponseEntity.badRequest().body(null);  // Or return a custom error message
+//        }
+        Order rejectedOrder = courierService.rejectOrder(courierId, orderId);
+        if (rejectedOrder == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(rejectedOrder);
     }
 
     // Update order status (PICKED_UP, DELIVERED, etc.)
@@ -102,6 +116,23 @@ public class CourierUserController {
         }
         return ResponseEntity.ok(updatedOrder);
     }
+    // Get available orders for courier
+    @GetMapping("/{courierId}/orders/available")
+    public ResponseEntity<List<Order>> getAvailableOrders(@PathVariable Long courierId) {
+        Optional<Courier> courierOptional = courierService.getCourierById(courierId);
+        if (courierOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Courier courier = courierOptional.get();
+        if (courier.getAvailabilityStatus() != CourierAvailabilityStatus.AVAILABLE) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        List<Order> availableOrders = courierService.getAvailableOrdersWithETA(courierId);
+        return ResponseEntity.ok(availableOrders);
+    }
+
 
     // Get courier's current orders
     @GetMapping("/{courierId}/orders/current")
@@ -124,7 +155,7 @@ public class CourierUserController {
             return ResponseEntity.notFound().build();
         }
 
-        List<OrderStatus> historyStatuses = List.of(OrderStatus.PICKED_UP, OrderStatus.DELIVERED);
+        List<OrderStatus> historyStatuses = List.of(OrderStatus.DELIVERED);
         List<Order> orderHistory = orderService.getOrdersByCourierAndOrderStatuses(courierId, historyStatuses);
 
         return ResponseEntity.ok(orderHistory);

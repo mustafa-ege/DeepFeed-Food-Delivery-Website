@@ -9,9 +9,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface CourierService {
     Optional<Courier> getCourierById(Long id);
+
+    Optional<Courier> getCourierByUserId(Long userId);
 
     @Transactional
     Courier addCourier(Courier courier);
@@ -23,9 +26,9 @@ public interface CourierService {
 
     void deleteCourier(Long id);
 
-    List<Courier> getCouriersByAvailabilityStatus(CourierAvailabilityStatus status);
+    Set<Courier> getCouriersByAvailabilityStatus(CourierAvailabilityStatus status);
 
-    Courier addDefaultCourier();
+//    Courier addDefaultCourier();
 
     Courier updateAvailability(Long id, CourierAvailabilityStatus availabilityStatus);
 
@@ -35,6 +38,9 @@ public interface CourierService {
 
     @Transactional
     Order acceptOrder(Long courierId, Long orderId);
+
+    @Transactional
+    Order rejectOrder(Long orderId, Long courierId);
 
     @Transactional
     Order updateOrderStatus(Long courierId, Long orderId, OrderStatus status);
@@ -49,4 +55,6 @@ public interface CourierService {
 
     @Transactional
     boolean registerToRestaurant(Long courierId, Restaurant restaurant);
+
+    List<Order> getAvailableOrdersWithETA(Long courierId);
 }
