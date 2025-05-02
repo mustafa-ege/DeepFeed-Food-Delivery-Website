@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/admin/courier")
@@ -42,7 +43,7 @@ public class AdminCourierController {
     @GetMapping("/by-user/{userId}")
     public ResponseEntity<Courier> getCourierByUserId(@PathVariable Long userId) {
         try {
-            Optional<Courier> courierOptional = adminCourierService.getCourierByUserId(userId);
+            Optional<Courier> courierOptional = courierService.getCourierByUserId(userId);
             return courierOptional.map(ResponseEntity::ok)
                     .orElseGet(() -> ResponseEntity.notFound().build());
         } catch (Exception e) {
@@ -70,15 +71,15 @@ public class AdminCourierController {
     // Get couriers by availability status
     @GetMapping("/availability/{availabilityStatus}")
     public ResponseEntity<List<Courier>> getCouriersByAvailabilityStatus(@PathVariable CourierAvailabilityStatus availabilityStatus) {
-        List<Courier> couriers = courierService.getCouriersByAvailabilityStatus(availabilityStatus);
-        return ResponseEntity.ok(couriers);
+        Set<Courier> couriers = courierService.getCouriersByAvailabilityStatus(availabilityStatus);
+        return ResponseEntity.ok((List<Courier>) couriers);
     }
 
     // Create default courier for testing
-    @PostMapping("/default")
-    public ResponseEntity<Courier> createDefaultCourier() {
-        Courier savedCourier = courierService.addDefaultCourier();
-        return ResponseEntity.ok(savedCourier);
-    }
+//    @PostMapping("/default")
+//    public ResponseEntity<Courier> createDefaultCourier() {
+//        Courier savedCourier = courierService.addDefaultCourier();
+//        return ResponseEntity.ok(savedCourier);
+//    }
 
 }
