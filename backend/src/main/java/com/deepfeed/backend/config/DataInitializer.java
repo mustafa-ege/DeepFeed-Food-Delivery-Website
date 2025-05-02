@@ -488,11 +488,11 @@ public class DataInitializer {
             // Create orders for owner1's first restaurant (restaurant 1)
             createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null);
 
-            Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
-            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);
+            /*Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
+            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);*/
 
-            Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
-            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);
+            /*Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
+            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);*/
 
             // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
             createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
