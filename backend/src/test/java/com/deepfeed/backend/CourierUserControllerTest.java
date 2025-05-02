@@ -43,7 +43,6 @@ public class CourierUserControllerTest {
         courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE); // Set to AVAILABLE by default
         courier.setVehicleDetails("Car");
         courier.setAverageRating(4.5);
-        courier.setCurrentLocation("Location A");
 
         mockMvc = MockMvcBuilders.standaloneSetup(courierUserController).build();
     }
@@ -89,7 +88,6 @@ public class CourierUserControllerTest {
         updatedCourier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
         updatedCourier.setVehicleDetails("Car");
         updatedCourier.setAverageRating(4.5);
-        updatedCourier.setCurrentLocation("Location A");
 
         // Mock the service to return the UPDATED courier (with AVAILABLE status)
         when(courierService.updateAvailability(1L, CourierAvailabilityStatus.AVAILABLE))

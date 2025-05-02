@@ -35,7 +35,8 @@ public class Courier {
 
     private LocalDateTime createdAt;
 
-    private String currentLocation;
+    private Double latitude;
+    private Double longitude;
 
     @ManyToMany
     @JoinTable(
@@ -48,8 +49,11 @@ public class Courier {
     @PrePersist
     public void onCreate() {
         this.createdAt = LocalDateTime.now();
-        this.availabilityStatus = CourierAvailabilityStatus.UNAVAILABLE;
+        if (this.availabilityStatus == null) {
+            this.availabilityStatus = CourierAvailabilityStatus.UNAVAILABLE;
+        }
     }
+
 
     // Helper method to add a restaurant with limit check
     public boolean addRestaurant(Restaurant restaurant) {

@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -38,7 +39,6 @@ public class CourierServiceTest {
         courier.setVehicleDetails("Car");
         courier.setAverageRating(4.5);
         courier.setCreatedAt(LocalDateTime.now());
-        courier.setCurrentLocation("Location A");
     }
 
     @Test
@@ -78,10 +78,10 @@ public class CourierServiceTest {
 
     @Test
     public void testGetCouriersByAvailabilityStatus() {
-        List<Courier> couriers = Collections.singletonList(courier);
+        Set<Courier> couriers = (Set<Courier>) courier;
         when(courierRepository.findByAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE)).thenReturn(couriers);
 
-        List<Courier> result = courierService.getCouriersByAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
+        Set<Courier> result = courierService.getCouriersByAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
 
         assertNotNull(result);
         assertEquals(1, result.size());

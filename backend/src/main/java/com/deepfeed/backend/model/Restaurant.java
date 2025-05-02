@@ -55,6 +55,9 @@ public class Restaurant {
 
     private Float totalEarning;
 
+    private Double latitude;
+    private Double longitude;
+
     @Column(nullable = false)
     private Long userId;
 
