@@ -1,7 +1,9 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
+import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
+import com.deepfeed.backend.model.helper.DistanceUtil;
 import com.deepfeed.backend.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +15,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -26,7 +28,8 @@ public class OrderServiceImpl implements OrderService {
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
     private final RestaurantOwnerService restaurantOwnerService;
-    //private final CourierRepository courierRepository;
+    private final CourierRepository courierRepository;
+    private CourierService courierService;
 
     @Override
     @Transactional
@@ -60,6 +63,7 @@ public class OrderServiceImpl implements OrderService {
         order.setSpecialInstructions(null); // Optional, can pass from frontend
         order.setDeliveryAddress(deliveryAddress);
         order.setPlacedAt(Timestamp.from(Instant.now()));
+
 
         BigDecimal totalAmount = BigDecimal.ZERO;
         int totalCalories = 0;
@@ -159,6 +163,12 @@ public class OrderServiceImpl implements OrderService {
                 break;
             case IN_PREPARATION:
             case READY_FOR_PICKUP:
+                Courier nearestCourier = findNearestCourier(order);
+                if (nearestCourier == null) {
+                    throw new IllegalStateException("No available courier found for this restaurant.");
+                }
+                assignCourier(orderId, nearestCourier.getId());
+                break;
             case DELAYED:
                 order.setStatusNotes(notes); // Additional notes for status
                 break;
@@ -179,12 +189,42 @@ public class OrderServiceImpl implements OrderService {
 
         return orderRepository.save(order);
     }
+    @Override
+    public Courier findNearestCourier(Order order) {
+        Restaurant restaurant = order.getRestaurant();
+        Set<Courier> availableCouriers = courierRepository
+                .findByRegisteredRestaurants_IdAndAvailabilityStatus(
+                        restaurant.getId(), CourierAvailabilityStatus.AVAILABLE);
+
+        availableCouriers.removeAll(order.getRejectedCouriers());
+
+        if (availableCouriers.isEmpty()) {
+            return null;
+        }
+
+        Courier nearestCourier = null;
+        double nearestDistance = Double.MAX_VALUE;
+
+        for (Courier courier : availableCouriers) {
+            double distance = DistanceUtil.calculateDistance(
+                    restaurant.getLatitude(), restaurant.getLongitude(),
+                    courier.getLatitude(), courier.getLongitude());
+
+            if (distance < nearestDistance) {
+                nearestCourier = courier;
+                nearestDistance = distance;
+            }
+        }
+
+        return nearestCourier;
+    }
+
 
     @Override
     @Transactional
     public Order assignCourier(Long orderId, Long courierId) {
 
-        /*Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Order not found"));
 
         Courier courier = courierRepository.findById(courierId)
@@ -192,18 +232,34 @@ public class OrderServiceImpl implements OrderService {
 
         order.setCourier(courier);
 
-        // Update courier status to ON_DELIVERY if they're assigned
-        courier.setAvailabilityStatus(CourierAvailabilityStatus.ON_DELIVERY);
+        return orderRepository.save(order);
 
-        return orderRepository.save(order);*/
-
-        // TODO
-        return null;
     }
+    @Override
+    @Transactional
+    public Order handleCourierRejection(Long orderId, Long courierId) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+
+        Courier rejectedCourier = courierRepository.findById(courierId)
+                .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
+        order.addRejectedCourier(rejectedCourier);
+
+        Courier nearestCourier = findNearestCourier(order);
+        if (nearestCourier == null) {
+            throw new IllegalStateException("No available courier found for this restaurant.");
+        }
+
+        return assignCourier(orderId, nearestCourier.getId());
+    }
+
 
     @Override
     @Transactional
     public Order updateOrderStatusAndAssignCourier(Long orderId, OrderStatus newStatus, Long courierId) {
+        // TODO no need anymore, can delete if it is okay
+
         /*Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Order not found"));
 
@@ -237,24 +293,45 @@ public class OrderServiceImpl implements OrderService {
         try {
             // Get the restaurant owner by user ID
             RestaurantOwner owner = restaurantOwnerService.getOwnerByUserId(ownerUserId);
+            
             // Get the IDs of all restaurants owned by this owner
             List<Long> ownedRestaurantIds = owner.getOwnedRestaurantIds();
+            
             if (ownedRestaurantIds.isEmpty()) {
                 return new ArrayList<>();
             }
+            
             // Fetch orders for each restaurant and combine them
             List<Order> ownerOrders = new ArrayList<>();
+            
             for (Long restaurantId : ownedRestaurantIds) {
                 List<Order> restaurantOrders = orderRepository.findByRestaurantId(restaurantId);
                 ownerOrders.addAll(restaurantOrders);
             }
-            // Deduplicate by orderId
-            return ownerOrders.stream()
-                .collect(Collectors.toMap(Order::getOrderId, o -> o, (o1, o2) -> o1))
-                .values().stream().toList();
+            
+            return ownerOrders;
         } catch (EntityNotFoundException e) {
             // Return empty list if owner not found
             return new ArrayList<>();
         }
     }
+    @Override
+    public List<Order> getOrdersByCourier(Long courierId) {
+
+        return orderRepository.findByCourierId(courierId);
+    }
+   @Override
+    public List<Order> getOrdersByCourierAndOrderStatus(Long courierId, OrderStatus orderStatus) {
+
+        return orderRepository.findByCourierIdAndOrderStatus(courierId, orderStatus);
+    }
+    @Override
+
+    public List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> statuses) {
+        return orderRepository.findByCourierIdAndOrderStatusIn(courierId, statuses);
+    }
+
+
+
+
 }

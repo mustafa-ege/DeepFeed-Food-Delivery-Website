@@ -1,22 +1,17 @@
 package com.deepfeed.backend.service;
 
-import com.deepfeed.backend.model.MenuItem;
 import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.RestaurantOwner;
-import com.deepfeed.backend.repository.MenuItemRepository;
 import com.deepfeed.backend.repository.RestaurantRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class RestaurantService {
-
-    @Autowired
-    private MenuItemRepository menuItemRepository;
 
     @Autowired
     private RestaurantRepository restaurantRepository;
@@ -38,46 +33,9 @@ public class RestaurantService {
         return restaurantRepository.save(restaurant);
     }
 
+    // Get all restaurants
     public List<Restaurant> getAllRestaurants() {
-        List<Restaurant> restaurants = restaurantRepository.findAll();
-        List<MenuItem> menuItems = menuItemRepository.findAll();
-
-        Map<Long, List<MenuItem>> menuByRestaurant = menuItems.stream()
-                .collect(Collectors.groupingBy(MenuItem::getRestaurantId));
-
-        for (Restaurant r : restaurants) {
-            List<MenuItem> items = menuByRestaurant.getOrDefault(r.getId(), Collections.emptyList());
-
-            // Set calories
-            r.setMinCalories(items.stream()
-                    .map(MenuItem::getCalories)
-                    .filter(Objects::nonNull)
-                    .min(Integer::compareTo)
-                    .orElse(null));
-
-            r.setMaxCalories(items.stream()
-                    .map(MenuItem::getCalories)
-                    .filter(Objects::nonNull)
-                    .max(Integer::compareTo)
-                    .orElse(null));
-
-            // Set dietary tags from allergens
-            Set<String> tags = items.stream()
-                    .map(MenuItem::getAllergens)
-                    .filter(Objects::nonNull)
-                    .flatMap(a -> Arrays.stream(a.split(",")))
-                    .map(String::trim)
-                    .map(String::toLowerCase)
-                    .collect(Collectors.toSet());
-
-            List<String> availableTags = new ArrayList<>();
-            if (tags.contains("vegan")) availableTags.add("Vegan");
-            if (tags.contains("gluten-free")) availableTags.add("Gluten-Free");
-
-            r.setAvailableTags(availableTags);
-        }
-
-        return restaurants;
+        return restaurantRepository.findAll();
     }
 
     // Get a restaurant by ID
@@ -151,4 +109,5 @@ public class RestaurantService {
             return java.util.Collections.emptyList();
         }
     }
+
 }
