@@ -130,39 +130,37 @@ public class AdminDashboardService {
         LocalDate weekStart = today.minusDays(today.getDayOfWeek().getValue() - 1);
         LocalDate monthStart = today.withDayOfMonth(1);
         
-        BigDecimal dailyRevenue = calculateRevenueForPeriod(orders, 
+        BigDecimal dailyGrossRevenue = calculateGrossRevenueForPeriod(orders, 
             today.atStartOfDay(), today.plusDays(1).atStartOfDay());
         
-        BigDecimal weeklyRevenue = calculateRevenueForPeriod(orders, 
+        BigDecimal weeklyGrossRevenue = calculateGrossRevenueForPeriod(orders, 
             weekStart.atStartOfDay(), weekStart.plusDays(7).atStartOfDay());
         
-        BigDecimal monthlyRevenue = calculateRevenueForPeriod(orders, 
+        BigDecimal monthlyGrossRevenue = calculateGrossRevenueForPeriod(orders, 
             monthStart.atStartOfDay(), monthStart.plusMonths(1).atStartOfDay());
         
-        revenue.put("daily", dailyRevenue);
-        revenue.put("weekly", weeklyRevenue);
-        revenue.put("monthly", monthlyRevenue);
+        revenue.put("daily", dailyGrossRevenue);
+        revenue.put("weekly", weeklyGrossRevenue);
+        revenue.put("monthly", monthlyGrossRevenue);
         
         return revenue;
     }
 
-    private BigDecimal calculateRevenueForPeriod(List<Order> orders, LocalDateTime start, LocalDateTime end) {
+    private BigDecimal calculateGrossRevenueForPeriod(List<Order> orders, LocalDateTime start, LocalDateTime end) {
         Timestamp startTs = Timestamp.valueOf(start);
         Timestamp endTs = Timestamp.valueOf(end);
         
         return orders.stream()
-            .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED)
-            .filter(o -> o.getDeliveredAt() != null && 
-                   o.getDeliveredAt().after(startTs) && 
-                   o.getDeliveredAt().before(endTs))
+            .filter(o -> o.getPlacedAt() != null && 
+                   o.getPlacedAt().after(startTs) && 
+                   o.getPlacedAt().before(endTs))
             .map(Order::getTotalAmount)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private List<Map<String, Object>> getPopularRestaurants(List<Restaurant> restaurants, List<Order> allOrders) {
-        // Group orders by restaurant and count
+        // Group orders by restaurant and count all orders, not just delivered ones
         Map<Long, Long> orderCountByRestaurant = allOrders.stream()
-            .filter(o -> o.getOrderStatus() == OrderStatus.DELIVERED)
             .collect(Collectors.groupingBy(
                 o -> o.getRestaurant().getId(),
                 Collectors.counting()

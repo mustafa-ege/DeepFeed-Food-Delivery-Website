@@ -160,7 +160,7 @@ const Dashboard = () => {
           <Row className="gy-4 mb-4">
             <Col lg={4} sm={4}>
               <div className="admin-dashboard-card">
-                <div className="admin-card-title">Daily Revenue</div>
+                <div className="admin-card-title">Daily Gross Order Revenue</div>
                 <div className="admin-card-value text-success">
                   ${stats.revenue?.daily.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                 </div>
@@ -168,7 +168,7 @@ const Dashboard = () => {
             </Col>
             <Col lg={4} sm={4}>
               <div className="admin-dashboard-card">
-                <div className="admin-card-title">Weekly Revenue</div>
+                <div className="admin-card-title">Weekly Gross Order Revenue</div>
                 <div className="admin-card-value text-success">
                   ${stats.revenue?.weekly.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                 </div>
@@ -176,7 +176,7 @@ const Dashboard = () => {
             </Col>
             <Col lg={4} sm={4}>
               <div className="admin-dashboard-card">
-                <div className="admin-card-title">Monthly Revenue</div>
+                <div className="admin-card-title">Monthly Gross Order Revenue</div>
                 <div className="admin-card-value text-success">
                   ${stats.revenue?.monthly.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                 </div>
