@@ -52,6 +52,5 @@ public interface OrderService {
 
     List<Order> getOrdersByCourierAndOrderStatus(Long courierId, OrderStatus orderStatus);
 
-    List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> statuses);
-
+    List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> currentStatuses);
 }

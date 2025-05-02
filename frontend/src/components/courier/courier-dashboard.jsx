@@ -480,7 +480,7 @@ const CourierDashboard = () => {
                         </thead>
                         <tbody>
                         {orderHistory.map(order => {
-                            const deliveryTime = order.pickedUpAt && order.deliveredAt
+                            const deliveryTime = order.pickedUpAt && order.deliveredAt 
                                 ? Math.round((new Date(order.deliveredAt) - new Date(order.pickedUpAt)) / (1000))
                                 : 'N/A';
                             return (
