@@ -1,39 +1,239 @@
 .courier-profile-card {
-  border-radius: 8px;
-  box-shadow: var(--shadow);
-  margin-bottom: 20px;
+  background: white;
+  border: none;
+  border-radius: 15px;
+  color: #2C3E50;
 }
 
-.courier-info {
-  margin-bottom: 15px;
+.courier-profile-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.courier-profile-card h4,
+.courier-profile-card h6,
+.courier-profile-card p {
+  color: #2C3E50;
+}
+
+.courier-profile-card .text-muted {
+  color: #34495E !important;
+}
+
+.courier-avatar {
+  width: 70px;
+  height: 70px;
+  background: rgba(44, 62, 80, 0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2C3E50;
+}
+
+.courier-stats .stat-item {
+  background: rgba(44, 62, 80, 0.1);
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.courier-stats .stat-item:hover {
+  transform: translateY(-2px);
+}
+
+.courier-stats .stat-item h6 {
+  color: #34495E;
+}
+
+.courier-stats .stat-item p {
+  color: #2C3E50;
+  font-weight: 500;
 }
 
 .status-badge {
-  font-size: 0.85rem;
-  padding: 5px 10px;
+  font-size: 0.9rem;
+  padding: 8px 15px;
+  font-weight: 500;
+  background-color: rgba(44, 62, 80, 0.1) !important;
+  color: #2C3E50 !important;
+}
+
+.status-badge.bg-success {
+  background-color: #27AE60 !important;
+  color: white !important;
+}
+
+.status-badge.bg-danger {
+  background-color: #E74C3C !important;
+  color: white !important;
 }
 
 .availability-controls button {
   min-width: 120px;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.availability-controls button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .orders-table {
-  font-size: 0.9rem;
+  margin-bottom: 0;
 }
 
-.orders-table th {
+.orders-table thead th {
   background-color: var(--secondary-color);
+  border-bottom: 2px solid var(--border-color);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.orders-table tbody tr:hover {
+  background-color: rgba(74, 111, 53, 0.05);
 }
 
 .orders-table td {
   vertical-align: middle;
 }
 
-.table-responsive {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+.badge {
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 20px;
 }
 
 .alert {
+  border-radius: 10px;
+  border: none;
+}
+
+.btn {
+  font-weight: 500;
+  padding: 8px 16px;
   border-radius: 8px;
+  transition: var(--transition);
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn-outline-primary {
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.card {
+  border: none;
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+  transition: var(--transition);
+}
+
+.card:hover {
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.card-title {
+  color: #212529;
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.table-responsive {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Custom scrollbar for tables */
+.table-responsive::-webkit-scrollbar {
+  height: 8px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+  background: var(--secondary-color);
+  border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+  background: var(--primary-color);
+  border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-hover);
+}
+
+/* Restaurant Registration Styles */
+.registered-restaurants .list-group-item {
+  border: none;
+  padding: 12px 15px;
+  background-color: var(--secondary-color);
+  margin-bottom: 5px;
+  border-radius: 8px;
+}
+
+.registered-restaurants .list-group-item:hover {
+  background-color: rgba(74, 111, 53, 0.05);
+}
+
+.form-select {
+  border-radius: 8px;
+  padding: 10px 16px;
+  border: 1px solid #dee2e6;
+  transition: all 0.2s ease;
+}
+
+.form-select:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 0.2rem rgba(74, 111, 53, 0.25);
+}
+
+/* Empty State Styles */
+.text-center .fa-utensils {
+  color: #0068ff;
+  opacity: 0.8;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .courier-profile-card {
+    margin-bottom: 20px;
+  }
+  
+  .courier-avatar {
+    width: 60px;
+    height: 60px;
+  }
+  
+  .status-badge {
+    font-size: 0.8rem;
+    padding: 6px 12px;
+  }
+  
+  .courier-stats .stat-item {
+    margin-bottom: 15px;
+  }
+  
+  .availability-controls button {
+    width: 100%;
+    margin-bottom: 10px;
+  }
 }

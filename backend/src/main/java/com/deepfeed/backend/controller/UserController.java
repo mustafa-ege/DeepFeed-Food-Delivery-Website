@@ -7,7 +7,6 @@ import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.repository.CourierRepository;
 import com.deepfeed.backend.service.UserService;
-import com.deepfeed.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +22,6 @@ import java.util.Optional;
 public class UserController {
 
     private final UserService userService;
-    private final UserRepository userRepository;
     private final CourierRepository courierRepository;
 
     @PostMapping
@@ -114,8 +112,6 @@ public class UserController {
             courier.setUser(user);
             courier.setVehicleDetails("Not specified");
             courier.setAverageRating(4.0);
-            courier.setCurrentLocation("Not set");
-            courier.setIsAvailable(false);
             courier.setAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
             courier.setPhoneNumber("Not provided");
             
@@ -131,12 +127,6 @@ public class UserController {
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/search")
-    public ResponseEntity<List<User>> searchUsers(@RequestParam("query") String query) {
-        List<User> users = userRepository.findByNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query, query);
-        return ResponseEntity.ok(users);
     }
 }
 
