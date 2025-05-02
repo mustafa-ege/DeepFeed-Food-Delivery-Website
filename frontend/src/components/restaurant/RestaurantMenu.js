@@ -146,6 +146,8 @@ const RestaurantMenu = () => {
                                                     variant="top"
                                                     src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:8080/${item.imageUrl}`}
                                                     alt={item.name}
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' , maxHeight: '250px'}}
+
                                                     onError={(e) => {
                                                         e.target.onerror = null;
                                                         e.target.src = '/assets/default-food.png';

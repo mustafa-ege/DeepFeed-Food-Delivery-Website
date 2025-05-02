@@ -69,25 +69,14 @@ public class RestaurantOwnerServiceImpl implements RestaurantOwnerService {
         restaurantRepository.findById(restaurantId)
                 .orElseThrow(() -> new EntityNotFoundException("Restaurant not found"));
 
-        // Always retrieve a fresh instance from the database to avoid stale data
-        RestaurantOwner owner = ownerRepository.findById(ownerId)
-                .orElseThrow(() -> new EntityNotFoundException("Restaurant owner not found"));
+        RestaurantOwner owner = getOwnerById(ownerId);
         
-        // Get the current list - potentially could have been modified elsewhere
-        List<Long> currentRestaurants = owner.getOwnedRestaurantIds();
-        
-        // Avoid duplicates with explicit check
-        if (!currentRestaurants.contains(restaurantId)) {
-            System.out.println("Adding restaurant " + restaurantId + " to owner " + ownerId);
-            currentRestaurants.add(restaurantId);
-            owner = ownerRepository.save(owner);
-            // Flush to ensure changes are persisted
-            ownerRepository.flush();
-        } else {
-            System.out.println("Restaurant " + restaurantId + " is already associated with owner " + ownerId + ", skipping...");
+        // Avoid duplicates
+        if (!owner.getOwnedRestaurantIds().contains(restaurantId)) {
+            owner.getOwnedRestaurantIds().add(restaurantId);
         }
         
-        return owner;
+        return ownerRepository.save(owner);
     }
 
     @Override

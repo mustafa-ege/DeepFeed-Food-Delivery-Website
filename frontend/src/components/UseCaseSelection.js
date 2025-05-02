@@ -11,7 +11,7 @@ const UseCaseSelection = () => {
     {
       id: 1,
       title: 'UC-DF-05',
-      name: 'Manage Coırier Availability',
+      name: 'Manage Courier Availability',
       description: 'Allows couriers to manage their availability.',
       status: 'Implemented',
       path: '/courier-dashboard'
@@ -40,14 +40,36 @@ const UseCaseSelection = () => {
     },
     {
       id: 4,
-      title: 'UC-DF-06',
+      title: 'UC-DF-07',
       name: 'Manage Orders',
-      description: 'Allows restaurant managers to review orders and update their status.',
-      detailedDescription: 'Restaurant managers can review incoming orders, accept or reject them, and update order status as it progresses through preparation and delivery.',
+      description: 'Allows restaurant owners to view and manage incoming orders.',
+      detailedDescription: 'Allows restaurant owners to view, accept, or cancel orders placed by customers for their restaurants. Provides visibility of order status and history.',
       priority: 'High',
-      frequency: 'Multiple times a day',
+      frequency: 'Daily',
       status: 'Implemented',
       path: '/order-management'
+    },
+    {
+      id: 5,
+      title: 'UC-DF-22',
+      name: 'Manage Discounts',
+      description: 'Allows administrators to create and manage system-wide discounts.',
+      detailedDescription: 'Allows administrators to create, update, and manage system-wide discount codes with various parameters such as percentage off, minimum order value, and maximum discount amount.',
+      priority: 'Medium',
+      frequency: 'Weekly',
+      status: 'Implemented',
+      path: '/admin/discount-management'
+    },
+    {
+      id: 6,
+      title: 'UC-DF-03',
+      name: 'Manage User Accounts',
+      description: 'Allows administrators to manage all user accounts in the system.',
+      detailedDescription: 'Allows administrators to create, view, update, and delete user accounts across all roles (customers, restaurant owners, couriers, and administrators). Includes functionality to reset passwords and update user information.',
+      priority: 'High',
+      frequency: 'As needed',
+      status: 'Implemented',
+      path: '/admin/user-management'
     }
   ];
 
@@ -118,10 +140,19 @@ const UseCaseSelection = () => {
                   <ul>
                     <li>View all orders for owned restaurants</li>
                     <li>Filter orders by status</li>
-                    <li>Accept or reject new orders</li>
-                    <li>Update order status as it progresses</li>
-                    <li>Provide reason for order rejection</li>
+                    <li>Accept or reject pending orders</li>
+                    <li>Track order status through the delivery process</li>
                   </ul>
+              )}
+
+              {selectedUseCaseData.id === 5 && (
+                <ul>
+                  <li>Create new discount codes with custom parameters</li>
+                  <li>Set discount percentage and validity period</li>
+                  <li>Define minimum order value and maximum discount amount</li>
+                  <li>Activate/deactivate discount codes</li>
+                  <li>View and manage all discount codes</li>
+                </ul>
               )}
             </div>
         )}

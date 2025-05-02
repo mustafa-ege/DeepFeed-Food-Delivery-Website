@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
-import { Button, Spinner } from 'react-bootstrap';
-import { FaFireAlt } from 'react-icons/fa';
+import { AuthContext } from '../../context/AuthContext';
+import axios from 'axios';
+import { Button, Spinner, Form } from 'react-bootstrap';
+import { FaFireAlt, FaTag } from 'react-icons/fa';
 import '../../styles/CartSidebar.css';
+
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
 
 const CartSidebar = () => {
     const {
@@ -15,44 +19,107 @@ const CartSidebar = () => {
         updateQuantity,
         removeItem,
         clearCart,
-        customerId
     } = useCart();
 
-    const navigate = useNavigate();
+    const { currentUser } = useContext(AuthContext);
     const [checkoutLoading, setCheckoutLoading] = useState(false);
+    const [customerId, setCustomerId] = useState(null);
+    const [discountCode, setDiscountCode] = useState('');
+    const [appliedDiscount, setAppliedDiscount] = useState(null);
+    const [discountError, setDiscountError] = useState('');
+    const [applyingDiscount, setApplyingDiscount] = useState(false);
 
-    // 🔧 Patched version: no backend call
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (!currentUser?.userId) return; // Skip if no userId yet
+
+        const fetchCustomerId = async () => {
+            try {
+                const response = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
+                setCustomerId(response.data.id);
+            } catch (err) {
+                console.error('Failed to fetch customer ID:', err);
+            }
+        };
+
+        fetchCustomerId();
+    }, [currentUser?.userId]);  // This is the dependency, when this changes i.e the userId is loaded the function will run again
+
+
     const handleCheckout = async () => {
-        if (!cart || cart.cartItems.length === 0) return;
+        console.log(cart);
+        if (!cart || cart.cartItems.length === 0 || !cart.customer?.id) return;
 
-        setCheckoutLoading(true);
+        closeCart(); // no need for async wait here
+        navigate('/checkout');
+    };
 
-        try {
-            await clearCart(customerId); // Optional: clear the cart visually
-            closeCart();
-            navigate('/order-confirmation/fake-id'); // Simulate checkout success
-        } catch (err) {
-            console.error('Error during patched checkout:', err);
-        } finally {
-            setCheckoutLoading(false);
+
+    const handleUpdateQuantity = (menuItemId, newQuantity) => {
+        const realCustomerId = cart?.customer?.id;
+
+
+        console.log('Trying update:', { menuItemId, newQuantity, realCustomerId });
+
+        if (!realCustomerId) return;
+
+        if (newQuantity < 1) {
+            removeItem(realCustomerId, menuItemId);
+        } else {
+            updateQuantity(realCustomerId, menuItemId, newQuantity);
         }
     };
 
-    const handleUpdateQuantity = (menuItemId, newQuantity) => {
-        if (newQuantity < 1) {
-            removeItem(cart.customer_id, menuItemId);
-        } else {
-            updateQuantity(cart.customer_id, menuItemId, newQuantity);
+    const handleApplyDiscount = async () => {
+        if (!discountCode.trim() || !subtotal) return;
+
+        setApplyingDiscount(true);
+        setDiscountError('');
+
+        try {
+            const response = await axios.get(`${API_BASE_URL}/api/discounts/calculate`, {
+                params: {
+                    orderTotal: subtotal,
+                    discountCode: discountCode.trim()
+                }
+            });
+
+            if (response.data > 0) {
+                setAppliedDiscount({
+                    code: discountCode,
+                    amount: response.data
+                });
+                setDiscountCode('');
+            } else {
+                setDiscountError('Invalid or expired discount code');
+            }
+        } catch (error) {
+            setDiscountError('Error applying discount code');
+            console.error('Error applying discount:', error);
+        } finally {
+            setApplyingDiscount(false);
         }
+    };
+
+    const handleRemoveDiscount = () => {
+        setAppliedDiscount(null);
+        setDiscountCode('');
+        setDiscountError('');
     };
 
     if (!isCartOpen) return null;
 
     const subtotal = cart?.cartItems.reduce((acc, item) =>
-        acc + (item.menuItem?.price || 0) * item.quantity, 0);
+        acc + (item.menuItem?.price || 0) * item.quantity, 0
+    );
+
+    const discountAmount = appliedDiscount?.amount || 0;
+    const total = subtotal - discountAmount;
 
     const totalCalories = cart?.cartItems.reduce((acc, item) =>
-        acc + (item.menuItem?.calories || 0) * item.quantity, 0);
+        acc + (item.menuItem?.calories || 0) * item.quantity, 0
+    );
 
     return (
         <div className="cart-sidebar-overlay">
@@ -119,7 +186,7 @@ const CartSidebar = () => {
 
                                             <button
                                                 className="remove-btn"
-                                                onClick={() => removeItem(cart.customer_id, item.menu_item_id)}
+                                                onClick={() => removeItem(customerId || cart?.customer_id, item.menu_item_id)}
                                             >
                                                 🗑️
                                             </button>
@@ -134,10 +201,71 @@ const CartSidebar = () => {
                                 ))}
                             </div>
 
+                            <div className="discount-section">
+                                <div className="discount-form">
+                                    <Form.Group className="mb-3">
+                                        <Form.Label>Have a discount code?</Form.Label>
+                                        <div className="d-flex">
+                                            <Form.Control
+                                                type="text"
+                                                placeholder="Enter code"
+                                                value={discountCode}
+                                                onChange={(e) => setDiscountCode(e.target.value)}
+                                                isInvalid={!!discountError}
+                                            />
+                                            <Button
+                                                variant="outline-primary"
+                                                onClick={handleApplyDiscount}
+                                                disabled={!discountCode.trim() || applyingDiscount}
+                                                className="ms-2"
+                                            >
+                                                {applyingDiscount ? (
+                                                    <Spinner animation="border" size="sm" />
+                                                ) : 'Apply'}
+                                            </Button>
+                                        </div>
+                                        {discountError && (
+                                            <Form.Text className="text-danger">
+                                                {discountError}
+                                            </Form.Text>
+                                        )}
+                                    </Form.Group>
+                                </div>
+
+                                {appliedDiscount && (
+                                    <div className="applied-discount">
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <FaTag className="me-2" />
+                                                <span>Discount applied: {appliedDiscount.code}</span>
+                                            </div>
+                                            <Button
+                                                variant="link"
+                                                size="sm"
+                                                onClick={handleRemoveDiscount}
+                                                className="text-danger"
+                                            >
+                                                Remove
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
                             <div className="cart-summary">
+                                <div className="summary-row">
+                                    <span>Subtotal:</span>
+                                    <span>${subtotal.toFixed(2)}</span>
+                                </div>
+                                {appliedDiscount && (
+                                    <div className="summary-row discount">
+                                        <span>Discount:</span>
+                                        <span>-${discountAmount.toFixed(2)}</span>
+                                    </div>
+                                )}
                                 <div className="summary-row total">
                                     <span>Total:</span>
-                                    <span>${subtotal.toFixed(2)}</span>
+                                    <span>${total.toFixed(2)}</span>
                                 </div>
                                 <div className="summary-row total">
                                     <span>Total Calories:</span>
@@ -151,7 +279,7 @@ const CartSidebar = () => {
                             <div className="cart-actions">
                                 <Button
                                     variant="outline-secondary"
-                                    onClick={() => clearCart(cart.customer_id)}
+                                    onClick={() => clearCart(customerId || cart?.customer_id)}
                                     disabled={loading || checkoutLoading}
                                     className="clear-cart-btn"
                                 >

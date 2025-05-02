@@ -1,6 +1,5 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
-import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
 import com.deepfeed.backend.repository.*;
@@ -14,6 +13,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,11 +25,13 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
+    private final RestaurantOwnerService restaurantOwnerService;
     //private final CourierRepository courierRepository;
 
     @Override
     @Transactional
-    public Order placeOrderFromCart(Long customerId, String deliveryAddress) {
+    public Order placeOrderFromCart(Long customerId, String deliveryAddress)
+    {
         if (deliveryAddress == null || deliveryAddress.trim().isEmpty()) {
             throw new IllegalArgumentException("Delivery address is required");
         }
@@ -104,16 +106,25 @@ public class OrderServiceImpl implements OrderService {
         cart.setCheckedOut(true);
         cartRepository.save(cart);
 
+        // Force-load entities to avoid ByteBuddy proxy issues
+        savedOrder.getCustomer().getUser().getUsername();
+        savedOrder.getRestaurant().getName();
+        for (OrderItem item : savedOrder.getOrderItems()) {
+            item.getMenuItem().getName();
+        }
+
         return savedOrder;
+
     }
 
 
     @Override
+    @Transactional
     public List<Order> getOrdersByCustomer(Long customerId) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
 
-        return orderRepository.findByCustomer(customer);
+        return orderRepository.findByCustomerOrderByPlacedAtDesc(customer);
     }
 
     @Override
@@ -125,18 +136,45 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Order updateOrderStatus(Long orderId, OrderStatus newStatus) {
+        // Call the overloaded method with null notes
+        return updateOrderStatus(orderId, newStatus, null);
+    }
+
+    @Override
+    @Transactional
+    public Order updateOrderStatus(Long orderId, OrderStatus newStatus, String notes) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Order not found"));
 
         order.setOrderStatus(newStatus);
-
-        // Set timestamps optionally
-        if (newStatus == OrderStatus.CONFIRMED) {
-            order.setAcceptedAt(Timestamp.from(Instant.now()));
-        } else if (newStatus == OrderStatus.PICKED_UP) {
-            order.setPickedUpAt(Timestamp.from(Instant.now()));
-        } else if (newStatus == OrderStatus.DELIVERED) {
-            order.setDeliveredAt(Timestamp.from(Instant.now()));
+        
+        // Set status specific fields
+        switch (newStatus) {
+            case CONFIRMED:
+                order.setAcceptedAt(Timestamp.from(Instant.now()));
+                order.setStatusNotes(notes); // Additional information for confirmation
+                break;
+            case REJECTED:
+                order.setRejectionReason(notes); // Store rejection reason
+                break;
+            case IN_PREPARATION:
+            case READY_FOR_PICKUP:
+            case DELAYED:
+                order.setStatusNotes(notes); // Additional notes for status
+                break;
+            case PICKED_UP:
+                order.setPickedUpAt(Timestamp.from(Instant.now()));
+                order.setStatusNotes(notes);
+                break;
+            case DELIVERED:
+                order.setDeliveredAt(Timestamp.from(Instant.now()));
+                order.setStatusNotes(notes);
+                break;
+            default:
+                // For other statuses, just store the notes if provided
+                if (notes != null && !notes.isEmpty()) {
+                    order.setStatusNotes(notes);
+                }
         }
 
         return orderRepository.save(order);
@@ -193,25 +231,30 @@ public class OrderServiceImpl implements OrderService {
         // TODO
         return null;
     }
-    
+
     @Override
-    public List<Order> getOrdersByRestaurantId(Long restaurantId) {
-        // Ensure restaurant exists
-        restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new EntityNotFoundException("Restaurant not found with ID: " + restaurantId));
-        
-        // Call repository method to find orders by restaurant ID
-        return orderRepository.findByRestaurantId(restaurantId);
-    }
-    
-    @Override
-    @Transactional
-    public Order updateOrder(Order order) {
-        // Validate that the order exists
-        orderRepository.findById(order.getOrderId())
-                .orElseThrow(() -> new EntityNotFoundException("Order not found with ID: " + order.getOrderId()));
-        
-        // Save the updated order
-        return orderRepository.save(order);
+    public List<Order> getOrdersByRestaurantOwner(Long ownerUserId) {
+        try {
+            // Get the restaurant owner by user ID
+            RestaurantOwner owner = restaurantOwnerService.getOwnerByUserId(ownerUserId);
+            // Get the IDs of all restaurants owned by this owner
+            List<Long> ownedRestaurantIds = owner.getOwnedRestaurantIds();
+            if (ownedRestaurantIds.isEmpty()) {
+                return new ArrayList<>();
+            }
+            // Fetch orders for each restaurant and combine them
+            List<Order> ownerOrders = new ArrayList<>();
+            for (Long restaurantId : ownedRestaurantIds) {
+                List<Order> restaurantOrders = orderRepository.findByRestaurantId(restaurantId);
+                ownerOrders.addAll(restaurantOrders);
+            }
+            // Deduplicate by orderId
+            return ownerOrders.stream()
+                .collect(Collectors.toMap(Order::getOrderId, o -> o, (o1, o2) -> o1))
+                .values().stream().toList();
+        } catch (EntityNotFoundException e) {
+            // Return empty list if owner not found
+            return new ArrayList<>();
+        }
     }
 }
