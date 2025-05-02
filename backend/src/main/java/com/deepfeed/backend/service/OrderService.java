@@ -1,7 +1,9 @@
 package com.deepfeed.backend.service;
 
+import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.model.enums.OrderStatus;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,13 +27,31 @@ public interface OrderService {
     Order updateOrderStatus(Long orderId, OrderStatus newStatus, String notes);
 
     // Assigns a courier to an order
+    Courier findNearestCourier(Order order);
+
+    /**
+     * Assigns a courier to an order
+     */
     Order assignCourier(Long orderId, Long courierId);
 
 
     // Updates the order status and assigns a courier in one operation
+    @Transactional
+    Order handleCourierRejection(Long orderId, Long courierId);
+
+    /**
+     * Updates the order status and assigns a courier in one operation
+     */
     Order updateOrderStatusAndAssignCourier(Long orderId, OrderStatus newStatus, Long courierId);
 
 
     // Gets all orders for restaurants owned by a specific restaurant owner
     List<Order> getOrdersByRestaurantOwner(Long ownerUserId);
+
+    List<Order> getOrdersByCourier(Long courierId);
+
+    List<Order> getOrdersByCourierAndOrderStatus(Long courierId, OrderStatus orderStatus);
+
+    List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> statuses);
+
 }

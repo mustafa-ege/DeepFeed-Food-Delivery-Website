@@ -65,9 +65,13 @@ public class Restaurant {
     @Transient
     private List<String> availableTags;
 
+    private Double latitude;
+    private Double longitude;
+
     @Column(nullable = false)
     private Long userId;
-    
+
+    // New getters and setters for menuItems
     @JsonIgnore
     @OneToMany(mappedBy = "restaurant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<MenuItem> menuItems = new ArrayList<>();
@@ -207,7 +211,7 @@ public class Restaurant {
         menuItems.add(menuItem);
         menuItem.setRestaurant(this);
     }
-    
+
     // Helper method to remove a menu item
     public void removeMenuItem(MenuItem menuItem) {
         menuItems.remove(menuItem);

@@ -73,8 +73,6 @@ public class UserServiceImpl implements UserService {
             courier.setUser(user);
             courier.setVehicleDetails("Not specified");
             courier.setAverageRating(4.0);
-            courier.setCurrentLocation("Not set");
-            courier.setIsAvailable(false);
             courier.setAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
             courier.setPhoneNumber("Not provided");
             

@@ -3,6 +3,7 @@ package com.deepfeed.backend.config;
 import com.deepfeed.backend.model.*;
 import com.deepfeed.backend.model.enums.*;
 import com.deepfeed.backend.repository.*;
+import com.deepfeed.backend.service.CourierService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +13,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.HashMap;
 import java.util.Map;
@@ -44,6 +46,8 @@ public class DataInitializer {
     @Autowired
     private DiscountRepository discountRepository;
 
+    @Autowired
+    private CourierService courierService;
     // Define a constant for the placeholder image (used as fallback)
     private static final String PLACEHOLDER_IMAGE_URL = "uploads/cc83fdd3-2597-44d8-98ca-d2b62a5fa16c.jpg";
 
@@ -161,9 +165,9 @@ public class DataInitializer {
             User ownerUser2 = createUser("Second Restaurant Owner", "owner2", "owner2@deepfeed.com", "123123", UserRole.RESTAURANT_OWNER);
             User ownerUser3 = createUser("Third Restaurant Owner", "owner3", "owner3@deepfeed.com", "123123", UserRole.RESTAURANT_OWNER);
             User customerUser = createUser("Default Customer", "customer", "customer@deepfeed.com", "customer123", UserRole.CUSTOMER);
-            User courierUser = createUser("Default Courier", "courier", "courier@deepfeed.com", "courier123", UserRole.COURIER);
+//            User courierUser = createUser("Default Courier", "courier", "courier@deepfeed.com", "courier123", UserRole.COURIER);
 
-            if (adminUser == null || ownerUser == null || ownerUser2 == null || ownerUser3 == null || customerUser == null || courierUser == null) {
+            if (adminUser == null || ownerUser == null || ownerUser2 == null || ownerUser3 == null || customerUser == null) {
                 System.err.println("Failed to create default users");
                 return;
             }
@@ -175,12 +179,8 @@ public class DataInitializer {
             customer.setAddress("123 Customer St, Customertown");
             customerRepository.save(customer);
 
-            // Create default courier
-            Courier courier = new Courier();
-            courier.setUser(courierUser);
-            courier.setPhoneNumber("555-987-6543");
-            courier.setIsAvailable(true);
-            courierRepository.save(courier);
+
+
 
             // Create a RestaurantOwner linked to the User
             RestaurantOwner owner = createRestaurantOwner(ownerUser, "555-123-4567", "123 Restaurant St, Foodville");
@@ -459,55 +459,61 @@ public class DataInitializer {
             // Create multiple orders for owner1 and owner2
             System.out.println("Creating sample orders for restaurant owners...");
 
+            Courier defaultCourier = addDefaultCourier();
+            // random couriers
+            Courier courier = createCourier(
+                    "Ali Courier", "courier0", "c0@deepfeed.com", "5551234567",
+                    "Bicycle", 39.93, 32.85, 1L);
+            Courier courier1 = createCourier(
+                    "Veli Courier", "courier1", "c1@deepfeed.com", "5551234567",
+                    "Bicycle", 39.93, 32.85, 2L);
+            Courier courier2 = createCourier(
+                    "Ayse Courier", "courier2", "c2@deepfeed.com", "5551234567",
+                    "Bicycle", 39.93, 32.85, 3L);
+            Courier courier3 = createCourier(
+                    "Fatma Courier", "courier3", "c3@deepfeed.com", "5551234567",
+                    "Bicycle", 39.93, 32.85, 2L);
+            Courier courier4 = createCourier(
+                    "Ahmet Courier", "courier4", "c4@deepfeed.com", "5551234567",
+                    "Bicycle", 39.93, 32.85, 1L);
+
+
+
             // Create orders for owner1's first restaurant (restaurant 1)
-            createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null);
+            createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null, null);
 
             Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
-            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);
+            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo, null);
 
             Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
-            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);
+            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo, null);
 
             // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
-            createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
+            createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null, defaultCourier);
 
             // Create order for the new Asian restaurant
-            createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null);
+            createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null,defaultCourier);
 
             // Create orders for owner2's restaurant (restaurant 2)
-            createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null);
-            createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo);
-            createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo);
-            createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)));
+            createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null,defaultCourier);
+            createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo,defaultCourier);
+            createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo,defaultCourier);
+            createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)),defaultCourier);
 
             // Create orders for chat testing with courier assigned
             createMockOrderWithCourier(customer, restaurant, courier, "Chat test with courier assigned", OrderStatus.READY_FOR_PICKUP, null);
-            // Create multiple orders for owner1 and owner2
-            System.out.println("Creating sample orders for restaurant owners...");
+            createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null, null);
+            createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo, null);
+            createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo, null);
+            createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)), null);
 
-            // Create orders for owner1's first restaurant (restaurant 1)
-            createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null);
+            // Create test orders for ETA testing
+            createMockOrder(customer, restaurant, "ETA Test Order 1", OrderStatus.READY_FOR_PICKUP, null, null);
+            createMockOrder(customer, restaurant, "ETA Test Order 2", OrderStatus.READY_FOR_PICKUP, null, null);
+            createMockOrder(customer, restaurant, "ETA Test Order 3", OrderStatus.READY_FOR_PICKUP, null, null);
 
-            /*Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
-            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);*/
-
-            /*Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
-            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);*/
-
-            // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
-            createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
-
-            // Create order for the new Asian restaurant
-            createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null);
-
-            // Create orders for owner2's restaurant (restaurant 2)
-            createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null);
-            createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo);
-            createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo);
-            createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)));
-
-            // Create orders for chat testing with courier assigned
-            createMockOrderWithCourier(customer, restaurant, courier, "Chat test with courier assigned", OrderStatus.READY_FOR_PICKUP, null);
+            createMockOrder(customer, restaurant2, "thx", OrderStatus.READY_FOR_PICKUP, null, defaultCourier);
+            createMockOrder(customer, restaurant2, "thx", OrderStatus.READY_FOR_PICKUP, null, courier2);
 
             // Initialize discounts
             initializeDiscounts();
@@ -571,7 +577,8 @@ public class DataInitializer {
             restaurant.setBusinessHours("Mon-Fri: 10AM-10PM, Sat-Sun: 11AM-11PM");
             restaurant.setAverageRating(averageRating);
             restaurant.setTrustScore(trustScore);
-
+            restaurant.setLatitude(39.92077); // Sample location: Ankara
+            restaurant.setLongitude(32.85411);
             // Set dietary tags based on cuisine type
             List<String> tags = new ArrayList<>();
 
@@ -711,9 +718,11 @@ public class DataInitializer {
     // The orderStatus is set as PENDING. Other statuses such as ACCEPTED, DELIVERED must be set by other parties!
     // estimatedDeliveryTime will be updated later by the assigned courier after pickup.
 
-    private void createMockOrder(Customer customer, Restaurant restaurant, String specialInstructions, OrderStatus status, Timestamp placedAtOverride) {
+    private void createMockOrder(Customer customer, Restaurant restaurant, String specialInstructions, OrderStatus status,
+                                 Timestamp placedAtOverride, Courier courier) {
         try {
-            System.out.println("Creating mock order for customer: " + customer.getUser().getUsername() + " at restaurant: " + restaurant.getName() + " with status: " + status);
+            System.out.println("Creating mock order for customer: " + customer.getUser().getUsername() + " at restaurant: "
+                    + restaurant.getName() + " with status: " + status);
 
             // Fetch menu items ONLY for this restaurant
             List<MenuItem> menuItems = menuItemRepository.findByRestaurantId(restaurant.getId());
@@ -733,6 +742,8 @@ public class DataInitializer {
             mockOrder.setOrderStatus(status);
             mockOrder.setPaymentStatus(PaymentStatus.PAID);
             mockOrder.setDeliveryAddress("123 Mockingbird Lane");
+            mockOrder.setDeliveryLatitude(39.92077); // Sample location: Ankara
+            mockOrder.setDeliveryLongitude(32.85411);
 
             // Use provided timestamp or current time
             Timestamp orderTime = placedAtOverride != null ? placedAtOverride : new Timestamp(System.currentTimeMillis());
@@ -791,6 +802,9 @@ public class DataInitializer {
             mockOrder.setOrderItems(orderItems);
             mockOrder.setTotalAmount(totalAmount);
             mockOrder.setTotalCalories(totalCalories);
+
+            if (courier != null)
+                mockOrder.setCourier(courier);
 
             // Save order with items
             orderRepository.save(mockOrder);
@@ -895,6 +909,83 @@ public class DataInitializer {
             e.printStackTrace();
         }
     }
+    private Order createMockOrderWithLocation(Customer customer, Restaurant restaurant, String specialInstructions,
+                                            OrderStatus status, Timestamp placedAtOverride, Courier courier,
+                                            double deliveryLat, double deliveryLon) {
+        try {
+            System.out.println("Creating mock order with location for customer: " + customer.getUser().getUsername() +
+                             " at restaurant: " + restaurant.getName() + " with status: " + status);
+
+            List<MenuItem> menuItems = menuItemRepository.findByRestaurantId(restaurant.getId());
+
+            if (menuItems.isEmpty()) {
+                System.err.println("No menu items found for restaurant: " + restaurant.getName());
+                return null;
+            }
+
+            List<MenuItem> selectedItems = menuItems.size() > 2 ? menuItems.subList(0, 2) : menuItems;
+
+            Order mockOrder = new Order();
+            mockOrder.setCustomer(customer);
+            mockOrder.setRestaurant(restaurant);
+            mockOrder.setOrderStatus(status);
+            mockOrder.setPaymentStatus(PaymentStatus.PAID);
+            mockOrder.setDeliveryAddress("Test Location " + deliveryLat + ", " + deliveryLon);
+            mockOrder.setDeliveryLatitude(deliveryLat);
+            mockOrder.setDeliveryLongitude(deliveryLon);
+
+            Timestamp orderTime = placedAtOverride != null ? placedAtOverride : new Timestamp(System.currentTimeMillis());
+            mockOrder.setPlacedAt(orderTime);
+
+            if (status == OrderStatus.CONFIRMED || status == OrderStatus.IN_PREPARATION ||
+                status == OrderStatus.READY_FOR_PICKUP || status == OrderStatus.DELIVERED) {
+                mockOrder.setAcceptedAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(1)));
+            }
+            if (status == OrderStatus.DELIVERED) {
+                mockOrder.setPickedUpAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(2)));
+                mockOrder.setDeliveredAt(new Timestamp(orderTime.getTime() + TimeUnit.HOURS.toMillis(3)));
+            }
+
+            mockOrder.setStatusNotes("Test order with specific delivery location");
+            mockOrder.setTotalAmount(BigDecimal.ZERO);
+            mockOrder.setTotalCalories(0);
+            mockOrder.setSpecialInstructions(specialInstructions);
+
+            mockOrder = orderRepository.save(mockOrder);
+
+            List<OrderItem> orderItems = new ArrayList<>();
+            BigDecimal totalAmount = BigDecimal.ZERO;
+            int totalCalories = 0;
+
+            for (MenuItem item : selectedItems) {
+                OrderItem orderItem = new OrderItem();
+                orderItem.setOrder(mockOrder);
+                orderItem.setMenuItem(item);
+                orderItem.setQuantity(2);
+                orderItem.setPriceAtOrder(BigDecimal.valueOf(item.getPrice()));
+                orderItem.setSubtotal(BigDecimal.valueOf(item.getPrice() * 2));
+                orderItem.setCalories(item.getCalories() != null ? item.getCalories() * 2 : 0);
+
+                totalAmount = totalAmount.add(orderItem.getSubtotal());
+                totalCalories += orderItem.getCalories();
+
+                orderItems.add(orderItem);
+            }
+
+            mockOrder.setOrderItems(orderItems);
+            mockOrder.setTotalAmount(totalAmount);
+            mockOrder.setTotalCalories(totalCalories);
+
+            if (courier != null)
+                mockOrder.setCourier(courier);
+
+            return orderRepository.save(mockOrder);
+        } catch (Exception e) {
+            System.err.println("Failed to create mock order with location: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
+    }
 
     private void initializeDiscounts() {
         System.out.println("Creating sample discounts...");
@@ -950,4 +1041,71 @@ public class DataInitializer {
         System.out.println("Created 4 sample discounts");
     }
 
+
+
+
+
+public Courier createCourier(String name, String username, String email, String phoneNumber,
+                             String vehicleDetails, double latitude, double longitude,
+                             Long restaurantId) {
+    String uniqueSuffix = String.valueOf(System.currentTimeMillis());
+
+    // Fallbacks if values are null or empty
+    name = (name == null || name.isEmpty()) ? "Test Courier " + uniqueSuffix : name;
+    username = (username == null || username.isEmpty()) ? "courier" + uniqueSuffix : username;
+    email = (email == null || email.isEmpty()) ? "courier" + uniqueSuffix + "@deepfeed.com" : email;
+    phoneNumber = (phoneNumber == null || phoneNumber.isEmpty())
+            ? "555-" + uniqueSuffix.substring(uniqueSuffix.length() - 7)
+            : phoneNumber;
+
+    // Create associated User
+    User courierUser = createUser(name, username, email, "test1234", UserRole.COURIER);
+
+    Courier courier = new Courier();
+    courier.setUser(courierUser);
+    courier.setPhoneNumber(phoneNumber);
+    courier.setVehicleDetails(vehicleDetails != null ? vehicleDetails : "Electric Scooter");
+    courier.setAverageRating(4.7);
+    courier.setLatitude(latitude);
+    courier.setLongitude(longitude);
+    courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
+
+    // Assign single restaurant
+    Restaurant restaurant = restaurantRepository.findById(restaurantId)
+            .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: ID " + restaurantId));
+    courier.addRestaurant(restaurant);
+
+    return courierRepository.save(courier);
+}
+
+
+    public Courier addDefaultCourier() {
+        User courierUser = userRepository.findByUsername("courier")
+                .orElseGet(() -> {
+                    User newUser = new User();
+                    newUser.setName("courier");
+                    newUser.setUsername("courier");
+                    newUser.setEmail("default_courier@deepfeed.com");
+                    newUser.setPasswordHash("courier123");
+                    newUser.setRole(UserRole.COURIER);
+                    newUser.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+                    return userRepository.save(newUser);
+                });
+
+        Courier courier = new Courier();
+        courier.setUser(courierUser);
+        courier.setVehicleDetails("Default vehicle details");
+        courier.setAverageRating(4.5);
+        courier.setPhoneNumber("555-123-1234");
+        courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
+        courier.setLatitude(39.92077); // Sample location: Ankara
+        courier.setLongitude(32.85411);
+
+        long restaurantId =  1;
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: ID " + restaurantId));
+        courier.addRestaurant(restaurant);
+
+        return courierRepository.save(courier);
+    }
 }

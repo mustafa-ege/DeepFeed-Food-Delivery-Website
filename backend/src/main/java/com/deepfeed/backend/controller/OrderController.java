@@ -3,7 +3,9 @@ package com.deepfeed.backend.controller;
 import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.service.OrderService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
