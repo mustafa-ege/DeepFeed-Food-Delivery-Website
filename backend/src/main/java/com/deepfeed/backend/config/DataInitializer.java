@@ -41,16 +41,18 @@ public class DataInitializer {
     private CourierRepository courierRepository;
     @Autowired
     private OrderRepository orderRepository;
+    @Autowired
+    private DiscountRepository discountRepository;
 
     // Define a constant for the placeholder image (used as fallback)
     private static final String PLACEHOLDER_IMAGE_URL = "uploads/cc83fdd3-2597-44d8-98ca-d2b62a5fa16c.jpg";
-    
+
     // Map of food items to their image URLs
     private static final Map<String, String> FOOD_IMAGES = createFoodImageMap();
-    
+
     private static Map<String, String> createFoodImageMap() {
         Map<String, String> imageMap = new HashMap<>();
-        
+
         // Image URLs generated from the Python script
         imageMap.put("classic_burger", "uploads/adf3096a-3cfb-4c87-a6bf-8e03712614fb.jpg");
         imageMap.put("cheeseburger", "uploads/483348f2-2329-4563-896c-02fb7b399abf.jpg");
@@ -87,7 +89,7 @@ public class DataInitializer {
         imageMap.put("water", "uploads/ae336526-0bf3-4e56-a756-a2557b40355a.jpg");
         imageMap.put("weekly_special", "uploads/d4991f5e-e424-4dc3-90ee-8d0a29313990.jpg");
         imageMap.put("student_meal_deal", "uploads/4271e779-7fc4-4a2a-ac0a-408bd4fea877.jpg");
-        
+
         // Asian food items (after running the updated download_images.py script)
         // Note: These are placeholder UUIDs. After running the script, replace with actual UUIDs.
         imageMap.put("sushi_roll", "uploads/8132408d-5031-4cb8-a801-1d1319cd78e8.jpg");
@@ -110,10 +112,10 @@ public class DataInitializer {
         imageMap.put("bubble_tea", "uploads/7958bf8a-2bdb-4adb-b51d-146ab7654d27.jpg");
         imageMap.put("nasi_goreng", "uploads/c08448c4-0068-4091-b733-b3cdc5d403bc.jpg");
         imageMap.put("curry", "uploads/ac11a0d6-8027-4970-a9f0-f076d3db706e.jpg");
-        
+
         return imageMap;
     }
-    
+
     // Helper method to get image URL for a specific food item
     private String getImageUrl(String foodKey) {
         return FOOD_IMAGES.getOrDefault(foodKey, PLACEHOLDER_IMAGE_URL);
@@ -128,15 +130,16 @@ public class DataInitializer {
             boolean hasUsers = userRepository.count() > 0;
             boolean hasMenuItems = menuItemRepository.count() > 0;
             boolean hasOrders = orderRepository.count() > 0;
+            boolean hasDiscounts = discountRepository.count() > 0;
 
             // Only skip initialization if we have all the necessary data
-            if (hasCategories && hasUsers && hasMenuItems && hasOrders) {
+            if (hasCategories && hasUsers && hasMenuItems && hasOrders && hasDiscounts) {
                 System.out.println("Database already contains complete data, skipping initialization");
                 return;
             }
 
             // If we're missing any data, perform a clean initialization
-            if (!hasCategories || !hasUsers || !hasMenuItems || !hasOrders) {
+            if (!hasCategories || !hasUsers || !hasMenuItems || !hasOrders || !hasDiscounts) {
                 System.out.println("Database is missing some required data, performing initialization");
 
                 // Clear existing data for a clean initialization
@@ -146,6 +149,7 @@ public class DataInitializer {
                 restaurantOwnerRepository.deleteAll();
                 customerRepository.deleteAll();
                 courierRepository.deleteAll();
+                discountRepository.deleteAll();
                 userRepository.deleteAll();
             }
 
@@ -381,7 +385,7 @@ public class DataInitializer {
 
             // Create menu items for the Asian restaurant
             System.out.println("Adding menu items to Asian restaurant...");
-            
+
             // Sushi & Sashimi category
             if (sushi != null) {
                 System.out.println("Adding Sushi & Sashimi menu items...");
@@ -392,7 +396,7 @@ public class DataInitializer {
                 createMenuItem("Sashimi Platter", "Thinly sliced fresh fish", 18.99f, 350,
                         getImageUrl("sashimi"), true, true, sushi.getId(), asianRestaurant.getId());
             }
-            
+
             // Noodles & Rice category
             if (noodles != null) {
                 System.out.println("Adding Noodles & Rice menu items...");
@@ -405,7 +409,7 @@ public class DataInitializer {
                 createMenuItem("Bibimbap", "Korean mixed rice bowl", 14.99f, 750,
                         getImageUrl("bibimbap"), true, false, noodles.getId(), asianRestaurant.getId());
             }
-            
+
             // Appetizers category
             if (appetizersAsian != null) {
                 System.out.println("Adding Asian Appetizers menu items...");
@@ -418,7 +422,7 @@ public class DataInitializer {
                 createMenuItem("Vegetable Gyoza", "Pan-fried vegetable dumplings", 7.99f, 280,
                         getImageUrl("dumplings"), true, false, appetizersAsian.getId(), asianRestaurant.getId());
             }
-            
+
             // Desserts category
             if (dessertsAsian != null) {
                 System.out.println("Adding Asian Desserts menu items...");
@@ -429,7 +433,7 @@ public class DataInitializer {
                 createMenuItem("Sweet Sesame Balls", "Fried glutinous rice balls with sweet filling", 5.99f, 300,
                         getImageUrl("sushi_roll"), true, false, dessertsAsian.getId(), asianRestaurant.getId());
             }
-            
+
             // Drinks category
             if (drinksAsian != null) {
                 System.out.println("Adding Asian Beverages menu items...");
@@ -440,7 +444,7 @@ public class DataInitializer {
                 createMenuItem("Jasmine Tea", "Fragrant floral tea", 2.99f, 5,
                         getImageUrl("tea"), true, true, drinksAsian.getId(), asianRestaurant.getId());
             }
-            
+
             // Uncategorized items
             System.out.println("Adding uncategorized menu items to Asian restaurant...");
             createMenuItem("Dragon Roll", "Signature sushi roll with eel and avocado", 16.99f, 480,
@@ -466,7 +470,7 @@ public class DataInitializer {
 
             // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
             createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
-            
+
             // Create order for the new Asian restaurant
             createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null);
 
@@ -478,6 +482,37 @@ public class DataInitializer {
 
             // Create orders for chat testing with courier assigned
             createMockOrderWithCourier(customer, restaurant, courier, "Chat test with courier assigned", OrderStatus.READY_FOR_PICKUP, null);
+            // Create multiple orders for owner1 and owner2
+            System.out.println("Creating sample orders for restaurant owners...");
+
+            // Create orders for owner1's first restaurant (restaurant 1)
+            createMockOrder(customer, restaurant, "Bring extra sauce", OrderStatus.PENDING, null);
+
+            Timestamp twoDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2));
+            createMockOrder(customer, restaurant, "No onions please", OrderStatus.CONFIRMED, twoDaysAgo);
+
+            Timestamp oneDayAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1));
+            createMockOrder(customer, restaurant, "Gluten-free if possible", OrderStatus.IN_PREPARATION, oneDayAgo);
+
+            // Create orders for owner1's second restaurant (restaurant 3 - cafeteria)
+            createMockOrder(customer, restaurant3, "Need utensils", OrderStatus.READY_FOR_PICKUP, null);
+
+            // Create order for the new Asian restaurant
+            createMockOrder(customer, asianRestaurant, "Please include extra soy sauce and chopsticks", OrderStatus.CONFIRMED, null);
+
+            // Create orders for owner2's restaurant (restaurant 2)
+            createMockOrder(customer, restaurant2, "Extra spicy please", OrderStatus.PENDING, null);
+            createMockOrder(customer, restaurant2, "Allergic to peanuts", OrderStatus.CONFIRMED, twoDaysAgo);
+            createMockOrder(customer, restaurant2, "Delivery instructions: Ring bell twice", OrderStatus.REJECTED, oneDayAgo);
+            createMockOrder(customer, restaurant2, "Special occasion - Birthday", OrderStatus.DELIVERED, new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3)));
+
+            // Create orders for chat testing with courier assigned
+            createMockOrderWithCourier(customer, restaurant, courier, "Chat test with courier assigned", OrderStatus.READY_FOR_PICKUP, null);
+
+            // Initialize discounts
+            initializeDiscounts();
+
+            System.out.println("Sample data initialization complete!");
         };
     }
 
@@ -536,10 +571,10 @@ public class DataInitializer {
             restaurant.setBusinessHours("Mon-Fri: 10AM-10PM, Sat-Sun: 11AM-11PM");
             restaurant.setAverageRating(averageRating);
             restaurant.setTrustScore(trustScore);
-            
+
             // Set dietary tags based on cuisine type
             List<String> tags = new ArrayList<>();
-            
+
             // Mediterranean restaurant gets most dietary options
             if (cuisineType.contains("Mediterranean")) {
                 tags.add("Halal");
@@ -572,9 +607,9 @@ public class DataInitializer {
                     tags.add("Gluten-Free"); // Adding gluten-free options
                 }
             }
-            
+
             restaurant.setAvailableTags(tags);
-            
+
             return restaurantRepository.save(restaurant);
         } catch (Exception e) {
             System.err.println("Error creating restaurant: " + e.getMessage());
@@ -619,7 +654,7 @@ public class DataInitializer {
             menuItem.setIsAvailable(available);
             menuItem.setIsPopular(isPopular);
             menuItem.setCategoryId(categoryId);
-            
+
             // Set allergen information based on restaurant and menu item
             List<String> allergens = new ArrayList<>();
             Restaurant restaurant = restaurantRepository.findById(restaurantId).orElse(null);
@@ -652,7 +687,7 @@ public class DataInitializer {
                 }
             }
             menuItem.setAllergens(String.join(",", allergens));
-            
+
             if (categoryId != null) {
                 menuItem.setCategory(categoryRepository.findById(categoryId).map(Category::getName).orElse("Unknown"));
             } else {
@@ -859,6 +894,60 @@ public class DataInitializer {
             System.err.println("Failed to create mock order with courier: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    private void initializeDiscounts() {
+        System.out.println("Creating sample discounts...");
+
+        // Welcome discount
+        Discount welcomeDiscount = new Discount();
+        welcomeDiscount.setName("Welcome Discount");
+        welcomeDiscount.setCode("WELCOME25");
+        welcomeDiscount.setPercentage(new BigDecimal("25.0"));
+        welcomeDiscount.setMinimumOrderValue(new BigDecimal("20.0"));
+        welcomeDiscount.setMaximumDiscountAmount(new BigDecimal("10.0"));
+        welcomeDiscount.setStartDate(java.time.LocalDateTime.now().minusDays(30));
+        welcomeDiscount.setEndDate(java.time.LocalDateTime.now().plusDays(60));
+        welcomeDiscount.setActive(true);
+        discountRepository.save(welcomeDiscount);
+
+        // Summer special
+        Discount summerDiscount = new Discount();
+        summerDiscount.setName("Summer Special");
+        summerDiscount.setCode("SUMMER15");
+        summerDiscount.setPercentage(new BigDecimal("15.0"));
+        summerDiscount.setMinimumOrderValue(new BigDecimal("30.0"));
+        summerDiscount.setMaximumDiscountAmount(new BigDecimal("20.0"));
+        summerDiscount.setStartDate(java.time.LocalDateTime.now());
+        summerDiscount.setEndDate(java.time.LocalDateTime.now().plusDays(90));
+        summerDiscount.setActive(true);
+        discountRepository.save(summerDiscount);
+
+        // Weekend discount
+        Discount weekendDiscount = new Discount();
+        weekendDiscount.setName("Weekend Deal");
+        weekendDiscount.setCode("WEEKEND10");
+        weekendDiscount.setPercentage(new BigDecimal("10.0"));
+        weekendDiscount.setMinimumOrderValue(new BigDecimal("15.0"));
+        weekendDiscount.setMaximumDiscountAmount(new BigDecimal("5.0"));
+        weekendDiscount.setStartDate(java.time.LocalDateTime.now());
+        weekendDiscount.setEndDate(java.time.LocalDateTime.now().plusMonths(3));
+        weekendDiscount.setActive(true);
+        discountRepository.save(weekendDiscount);
+
+        // Expired discount
+        Discount expiredDiscount = new Discount();
+        expiredDiscount.setName("Spring Sale");
+        expiredDiscount.setCode("SPRING20");
+        expiredDiscount.setPercentage(new BigDecimal("20.0"));
+        expiredDiscount.setMinimumOrderValue(new BigDecimal("25.0"));
+        expiredDiscount.setMaximumDiscountAmount(new BigDecimal("15.0"));
+        expiredDiscount.setStartDate(java.time.LocalDateTime.now().minusMonths(3));
+        expiredDiscount.setEndDate(java.time.LocalDateTime.now().minusDays(10));
+        expiredDiscount.setActive(false);
+        discountRepository.save(expiredDiscount);
+
+        System.out.println("Created 4 sample discounts");
     }
 
 }
