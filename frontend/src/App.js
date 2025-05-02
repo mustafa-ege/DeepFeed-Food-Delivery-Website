@@ -32,10 +32,7 @@ import RestaurantMenu from './components/restaurant/RestaurantMenu';
 import OrderManagement from './components/restaurant/OrderManagement';
 import CheckoutPage from './components/cart/CheckoutPage';
 import OrderHistory from './components/customer/OrderHistory';
-
-// Add others when implemented:
-// import OrderConfirmation from './components/restaurant/OrderConfirmation';
-// import OrderHistory from './components/restaurant/OrderHistory';
+import OrderConfirmation from './components/cart/OrderConfirmation';
 
 function AppContent() {
     const { loading } = useContext(AuthContext);
@@ -206,6 +203,16 @@ function AppContent() {
                         />
                     } 
                 />
+                <Route
+                      path="/order-confirmation/:id"
+                      element={
+                          <ProtectedRoute
+                              element={<OrderConfirmation />}
+                              allowedRoles={['CUSTOMER']}
+                          />
+                      }
+                />
+
               </Routes>
             </main>
             <CartSidebar />
