@@ -141,8 +141,10 @@ const RestaurantSelection = () => {
         setSuggestions([]);
     };
 
+    // Update the filtered restaurants logic to include address in search
     const filteredRestaurants = restaurants.filter(restaurant => {
-        const matchesSearch = restaurant.name.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesSearch = restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (restaurant.address && restaurant.address.toLowerCase().includes(searchTerm.toLowerCase()));
         const matchesCuisine = selectedCuisine === '' || (restaurant.cuisineType && restaurant.cuisineType.toLowerCase().includes(selectedCuisine.toLowerCase()));
         const matchesRating = selectedRating === '' || restaurant.averageRating >= parseFloat(selectedRating);
         const matchesCalorie = (() => {
@@ -226,7 +228,7 @@ const RestaurantSelection = () => {
                         <FontAwesomeIcon icon={faSearch} className="search-icon" />
                         <Form.Control
                             type="text"
-                            placeholder="Search by restaurant name..."
+                            placeholder="Search by restaurant name or address..."
                             className="search-input"
                             value={searchTerm}
                             onChange={(e) => {
@@ -234,7 +236,8 @@ const RestaurantSelection = () => {
                                 setSearchTerm(value);
                                 if (value.length >= 2) {
                                     const matched = restaurants.filter(r =>
-                                        r.name.toLowerCase().includes(value.toLowerCase())
+                                        r.name.toLowerCase().includes(value.toLowerCase()) ||
+                                        (r.address && r.address.toLowerCase().includes(value.toLowerCase()))
                                     );
                                     setSuggestions(matched.slice(0, 5));
                                 } else {
@@ -262,7 +265,6 @@ const RestaurantSelection = () => {
                         Filters {isFiltersActive && <Badge bg="success" className="ms-1">{getActiveFilterCount()}</Badge>}
                     </Button>
                 </div>
-
                 {suggestions.length > 0 && (
                     <ul className="autocomplete-suggestions">
                         {suggestions.map((s) => (
@@ -270,11 +272,13 @@ const RestaurantSelection = () => {
                                 setSearchTerm(s.name);
                                 setSuggestions([]);
                             }}>
-                                {s.name}
+                                <div className="suggestion-name">{s.name}</div>
+                                {s.address && <div className="suggestion-address">{s.address}</div>}
                             </li>
                         ))}
                     </ul>
                 )}
+
             </div>
 
             {filtersVisible && (
@@ -608,7 +612,6 @@ const RestaurantSelection = () => {
     }
 };
 
-// Extracted Restaurant Card component for cleaner code
 const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge }) => {
     const { trustScore = 0, averageRating } = restaurant;
     const trustScoreInfo = getTrustScoreBadge(trustScore);
@@ -669,6 +672,13 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                     )}
                 </div>
 
+                {/* Added restaurant address with more bold styling */}
+                {restaurant.address && (
+                    <div className="restaurant-address mb-2">
+                        <span>{restaurant.address}</span>
+                    </div>
+                )}
+
                 {restaurant.cuisineType && (
                     <div className="cuisine-tags mb-2">
                         {restaurant.cuisineType.split(',').map((cuisine, index) => (
@@ -699,10 +709,11 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                 )}
             </Card.Body>
             <Card.Footer>
-                <Button variant="outline-secondary" className="w-100">Select Restaurant</Button>
+                <Button variant="success" className="w-100">Select Restaurant</Button>
             </Card.Footer>
         </Card>
     );
 };
+
 
 export default RestaurantSelection;
