@@ -3,7 +3,8 @@ import { Container, Row, Col, Card, ListGroup, Form, Button, Spinner, Badge, Mod
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
 import { chatIconRef } from '../Header';
-import { BsPeople } from 'react-icons/bs';
+import { BsPeople, BsInfoCircle, BsSend, BsShieldCheck } from 'react-icons/bs';
+import { FaShoppingBag, FaUserShield } from 'react-icons/fa';
 import '../../styles/Chat.css';
 
 const ChatScreen = () => {
@@ -20,6 +21,25 @@ const ChatScreen = () => {
     const [allUsers, setAllUsers] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [showParticipants, setShowParticipants] = useState(false);
+    const [showOrderDetails, setShowOrderDetails] = useState(false);
+    const [selectedOrder, setSelectedOrder] = useState(null);
+    const [isTyping, setIsTyping] = useState(false);
+    const [showUserInfo, setShowUserInfo] = useState(false);
+    const [userInfo, setUserInfo] = useState(null);
+
+    // Emoji and description mapping for order statuses
+    const statusDisplayMap = {
+        PENDING:      { emoji: '⏳', desc: 'Waiting for confirmation' },
+        CONFIRMED:    { emoji: '✅', desc: 'Order confirmed' },
+        IN_PREPARATION: { emoji: '👨‍🍳', desc: 'Being prepared' },
+        READY_FOR_PICKUP: { emoji: '📦', desc: 'Ready for pickup' },
+        ASSIGNED_TO_COURIER: { emoji: '🛵', desc: 'Courier assigned' },
+        PICKED_UP:    { emoji: '🚚', desc: 'Out for delivery' },
+        DELIVERED:    { emoji: '🏠', desc: 'Delivered' },
+        REJECTED:     { emoji: '❌', desc: 'Rejected' },
+        DELAYED:      { emoji: '⏰', desc: 'Delayed' },
+        CANCELLED:    { emoji: '🚫', desc: 'Cancelled' },
+    };
 
     useEffect(() => {
         if (currentUser) {
@@ -262,38 +282,71 @@ const ChatScreen = () => {
         return user.name.toLowerCase().includes(searchTerm.toLowerCase());
     });
 
+    const handleOrderClick = (order) => {
+        setSelectedOrder(order);
+        setShowOrderDetails(true);
+    };
+
+    const getStatusBadgeVariant = (status) => {
+        const variants = {
+            'PENDING': 'warning',
+            'CONFIRMED': 'info',
+            'IN_PREPARATION': 'primary',
+            'READY_FOR_PICKUP': 'success',
+            'DELIVERED': 'success',
+            'CANCELLED': 'danger'
+        };
+        return variants[status] || 'secondary';
+    };
+
     return (
         <Container fluid className="chat-container">
             <Row className="h-100">
                 <Col md={4} className="chat-sidebar">
                     {currentUser.role === 'ADMIN' && (
                         <Card className="mb-3">
-                            <Card.Header>Start Direct Chat</Card.Header>
+                            <Card.Header className="d-flex justify-content-between align-items-center">
+                                <span>Users</span>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Search users..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="w-50"
+                                />
+                            </Card.Header>
                             <Card.Body>
-                                <Form.Group className="mb-2">
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Search users by name or @username"
-                                        value={searchTerm}
-                                        onChange={e => setSearchTerm(e.target.value)}
-                                    />
-                                </Form.Group>
-                                {filteredUsers.length === 0 ? (
+                                {allUsers.length === 0 ? (
                                     <div className="text-muted">No users found.</div>
                                 ) : (
-                                    <ListGroup variant="flush" className="chat-room-list">
-                                        {filteredUsers.map(user => (
-                                            <ListGroup.Item key={user.id} className="d-flex justify-content-between align-items-center">
-                                                <div className="participant-info">
-                                                    <div className="participant-name">{user.name}</div>
-                                                    <div className="participant-role">@{user.username}</div>
-                                                </div>
-                                                <Button size="sm" variant="outline-primary" onClick={() => handleStartDirectChat(user.id)}>
-                                                    Chat
-                                                </Button>
-                                            </ListGroup.Item>
-                                        ))}
-                                    </ListGroup>
+                                    <div className="admin-user-list">
+                                        {allUsers
+                                            .filter(user => 
+                                                user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                                user.username.toLowerCase().includes(searchTerm.toLowerCase())
+                                            )
+                                            .map(user => {
+                                                let roleEmoji = '👤';
+                                                if (user.role === 'COURIER') roleEmoji = '🏍️';
+                                                else if (user.role === 'RESTAURANT_OWNER') roleEmoji = '🍽️';
+                                                return (
+                                                    <div
+                                                        key={user.id}
+                                                        className="user-card user-card-clickable"
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onClick={() => handleStartDirectChat(user.id)}
+                                                        onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && handleStartDirectChat(user.id)}
+                                                    >
+                                                        <div className="user-avatar" style={{ fontSize: '1.3rem', background: 'none', color: 'inherit' }}>{roleEmoji}</div>
+                                                        <div className="user-info">
+                                                            <div className="user-username" style={{ fontWeight: 700, fontSize: '1.08em', color: 'var(--text-primary)' }}>@{user.username}</div>
+                                                            <div className="user-fullname" style={{ fontSize: '0.78em', color: 'var(--text-secondary)', fontWeight: 400 }}>{user.name}</div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                    </div>
                                 )}
                             </Card.Body>
                         </Card>
@@ -301,26 +354,40 @@ const ChatScreen = () => {
                     <Card className="mb-3">
                         <Card.Header>Chat Rooms</Card.Header>
                         <ListGroup variant="flush" className="chat-room-list">
-                            {Array.isArray(chatRooms) && chatRooms.map(room => (
-                                <ListGroup.Item
-                                    key={room.id}
-                                    action
-                                    className={`chat-room-item ${selectedRoom?.id === room.id ? 'active' : ''}`}
-                                    onClick={() => setSelectedRoom(room)}
-                                >
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        {isDirectChatRoom(room)
-                                            ? <span>Chat with {getDirectChatOtherUserName(room)}</span>
-                                            : <span>Order #{room.order.orderId}</span>
-                                        }
-                                        {roomUnreadCounts[room.id] > 0 && (
-                                            <Badge bg="danger" pill>{roomUnreadCounts[room.id]}</Badge>
-                                        )}
-                                    </div>
-                                </ListGroup.Item>
-                            ))}
+                            {Array.isArray(chatRooms) && chatRooms.map(room => {
+                                const isDirect = isDirectChatRoom(room);
+                                const otherUser = isDirect ? room.participants.find(u => u.id !== currentUser.userId) : null;
+                                return (
+                                    <ListGroup.Item
+                                        key={room.id}
+                                        action
+                                        className={`chat-room-item ${selectedRoom?.id === room.id ? 'active' : ''}`}
+                                        onClick={() => setSelectedRoom(room)}
+                                    >
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <div className="d-flex align-items-center gap-2">
+                                                {isDirect ? (
+                                                    <>
+                                                        <FaUserShield className="text-warning" size={18} />
+                                                        <span>Admin Chat: {getDirectChatOtherUserName(room)}</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <FaShoppingBag className="text-primary" />
+                                                        <span>Order #{room.order.orderId}</span>
+                                                    </>
+                                                )}
+                                            </div>
+                                            {roomUnreadCounts[room.id] > 0 && (
+                                                <Badge bg="danger" pill>{roomUnreadCounts[room.id]}</Badge>
+                                            )}
+                                        </div>
+                                    </ListGroup.Item>
+                                );
+                            })}
                         </ListGroup>
                     </Card>
+
                     {(currentUser.role === 'CUSTOMER' || currentUser.role === 'RESTAURANT_OWNER' || currentUser.role === 'COURIER') && (
                         <Card>
                             <Card.Header>Your Orders</Card.Header>
@@ -332,15 +399,21 @@ const ChatScreen = () => {
                                 ) : orders.length === 0 ? (
                                     <div className="text-muted p-3">No orders found.</div>
                                 ) : (
-                                    <ListGroup variant="flush" className="chat-room-list">
+                                    <ListGroup variant="flush" className="chat-room-list your-orders-section">
                                         {orders.map(order => {
                                             const chatRoom = getChatRoomByOrderId(order.orderId);
+                                            const statusInfo = statusDisplayMap[order.orderStatus] || { emoji: '', desc: order.orderStatus };
                                             return (
                                                 <ListGroup.Item key={order.orderId} className="chat-room-item">
                                                     <div className="d-flex justify-content-between align-items-center">
                                                         <div>
                                                             <div>Order #{order.orderId}</div>
-                                                            <small className="text-muted">{order.orderStatus}</small>
+                                                            <div className="d-flex align-items-center gap-2 mt-1">
+                                                                <span style={{ fontSize: '1.2em' }}>{statusInfo.emoji}</span>
+                                                                <small className="text-muted">
+                                                                    {order.statusNotes ? order.statusNotes : statusInfo.desc}
+                                                                </small>
+                                                            </div>
                                                         </div>
                                                         <Button
                                                             size="sm"
@@ -364,22 +437,48 @@ const ChatScreen = () => {
                     {selectedRoom ? (
                         <>
                             <div className="chat-header">
-                                <div className="d-flex justify-content-between align-items-center">
+                                <div className="d-flex align-items-center gap-2">
                                     <h5 className="mb-0">
                                         {isDirectChatRoom(selectedRoom)
-                                            ? `Chat with ${getDirectChatOtherUserName(selectedRoom)}`
+                                            ? `Admin Chat: ${getDirectChatOtherUserName(selectedRoom)}`
                                             : `Order #${selectedRoom.order.orderId}`
                                         }
                                     </h5>
-                                    <Button
-                                        variant="light"
-                                        className="participants-button"
-                                        onClick={() => setShowParticipants(true)}
-                                    >
-                                        <BsPeople size={20} />
-                                        <span>Participants</span>
-                                    </Button>
+                                    {isDirectChatRoom(selectedRoom) && (
+                                        <Button
+                                            variant="light"
+                                            size="sm"
+                                            className="ms-2 p-1 info-icon-btn"
+                                            style={{ borderRadius: '50%', minWidth: '2rem', height: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                            onClick={() => {
+                                                const otherUser = selectedRoom.participants.find(u => u.id !== currentUser.userId);
+                                                setUserInfo(otherUser);
+                                                setShowUserInfo(true);
+                                            }}
+                                        >
+                                            <BsInfoCircle size={16} color="#4CAF50" />
+                                        </Button>
+                                    )}
+                                    {!isDirectChatRoom(selectedRoom) && (
+                                        <Button
+                                            variant="light"
+                                            size="sm"
+                                            className="ms-2 info-icon-btn subtle-info-btn"
+                                            onClick={() => handleOrderClick(selectedRoom.order)}
+                                            style={{ borderRadius: '50%', padding: '0.5rem', width: '2.25rem', height: '2.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(76,175,80,0.08)' }}
+                                        >
+                                            <BsInfoCircle size={18} color="#4CAF50" />
+                                        </Button>
+                                    )}
                                 </div>
+                                <Button
+                                    variant="light"
+                                    className="participants-button"
+                                    onClick={() => setShowParticipants(true)}
+                                >
+                                    <BsPeople size={20} />
+                                    <span>Participants</span>
+                                </Button>
                             </div>
                             <div className="chat-messages">
                                 {Array.isArray(messages) && messages.map(message => (
@@ -400,6 +499,13 @@ const ChatScreen = () => {
                                         </div>
                                     </div>
                                 ))}
+                                {isTyping && (
+                                    <div className="typing-indicator">
+                                        <div className="typing-dot"></div>
+                                        <div className="typing-dot"></div>
+                                        <div className="typing-dot"></div>
+                                    </div>
+                                )}
                             </div>
                             <div className="chat-input">
                                 <Form onSubmit={sendMessage}>
@@ -410,7 +516,7 @@ const ChatScreen = () => {
                                         onChange={(e) => setNewMessage(e.target.value)}
                                     />
                                     <Button type="submit" variant="primary">
-                                        Send
+                                        <BsSend size={16} />
                                     </Button>
                                 </Form>
                             </div>
@@ -423,6 +529,7 @@ const ChatScreen = () => {
                 </Col>
             </Row>
 
+            {/* Participants Modal */}
             <Modal
                 show={showParticipants}
                 onHide={() => setShowParticipants(false)}
@@ -446,8 +553,77 @@ const ChatScreen = () => {
                     ))}
                 </Modal.Body>
             </Modal>
+
+            {/* Order Details Modal */}
+            <Modal
+                show={showOrderDetails}
+                onHide={() => setShowOrderDetails(false)}
+                centered
+                className="order-details-modal"
+            >
+                <Modal.Header closeButton>
+                    <Modal.Title>Order #{selectedOrder?.orderId} Details</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {selectedOrder && (
+                        <>
+                            <div className="mb-3">
+                                <Badge bg={getStatusBadgeVariant(selectedOrder.orderStatus)} className="order-status-badge">
+                                    {selectedOrder.orderStatus}
+                                </Badge>
+                            </div>
+                            <div className="order-items">
+                                {selectedOrder.orderItems.map(item => (
+                                    <div key={item.id} className="order-item">
+                                        <div className="order-item-details">
+                                            <div className="order-item-name">{item.menuItem.name}</div>
+                                            <div className="order-item-description">{item.menuItem.description}</div>
+                                            <div className="text-muted">Quantity: {item.quantity}</div>
+                                        </div>
+                                        <div className="order-item-price">
+                                            ${item.subtotal.toFixed(2)}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="order-summary">
+                                <div className="d-flex justify-content-between mb-2">
+                                    <span>Subtotal:</span>
+                                    <span>${selectedOrder.totalAmount.toFixed(2)}</span>
+                                </div>
+                                <div className="d-flex justify-content-between mb-2">
+                                    <span>Total Calories:</span>
+                                    <span>{selectedOrder.totalCalories} cal</span>
+                                </div>
+                                {selectedOrder.specialInstructions && (
+                                    <div className="mt-3">
+                                        <strong>Special Instructions:</strong>
+                                        <p className="mb-0">{selectedOrder.specialInstructions}</p>
+                                    </div>
+                                )}
+                            </div>
+                        </>
+                    )}
+                </Modal.Body>
+            </Modal>
+
+            {/* User Info Modal */}
+            <Modal show={showUserInfo} onHide={() => setShowUserInfo(false)} centered>
+                <Modal.Header closeButton>
+                    <Modal.Title>User Details</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {userInfo && (
+                        <div>
+                            <div style={{ fontWeight: 600, fontSize: '1.1em', marginBottom: 4 }}>@{userInfo.username}</div>
+                            <div style={{ color: 'var(--text-secondary)', fontSize: '0.95em', marginBottom: 4 }}>{userInfo.name}</div>
+                            <div style={{ fontSize: '0.95em' }}>Role: <strong>{userInfo.role}</strong></div>
+                        </div>
+                    )}
+                </Modal.Body>
+            </Modal>
         </Container>
     );
 };
 
-export default ChatScreen; 
+export default ChatScreen;

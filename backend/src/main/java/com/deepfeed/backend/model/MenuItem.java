@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 
 import java.sql.Timestamp;
 
@@ -46,7 +47,7 @@ public class MenuItem {
     @Column(nullable = false)
     private Long restaurantId;
     
-    @JsonIgnore
+    @JsonBackReference
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "restaurantId", insertable = false, updatable = false)
     private Restaurant restaurant;

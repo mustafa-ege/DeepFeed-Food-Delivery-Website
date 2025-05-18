@@ -2,7 +2,7 @@
 :root {
   --admin-sidebar-width: 250px;
   --admin-sidebar-collapsed-width: 70px;
-  --admin-header-height: 60px;
+  --admin-header-height: 65px;
   --admin-primary: #4a6f35;
   --admin-primary-hover: #3d5c2c;
   --admin-secondary: #f8f9fa;
@@ -133,6 +133,9 @@
   background-color: #ffffff;
   border-bottom: 1px solid var(--admin-border);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
 .admin-page-title {
@@ -144,8 +147,9 @@
 
 .admin-main {
   flex: 1;
-  padding: 20px;
+  padding: 30px 20px 20px;
   overflow-y: auto;
+  margin-top: 10px;
 }
 
 /* Dashboard Cards */
@@ -197,6 +201,16 @@
     width: 100%;
     margin-left: var(--admin-sidebar-collapsed-width);
   }
+
+  .admin-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .admin-main {
+    padding-top: 30px;
+  }
 }
 
 @media (max-width: 576px) {
@@ -218,4 +232,8 @@
   .sidebar-collapsed .admin-content {
     margin-left: var(--admin-sidebar-collapsed-width);
   }
-} 
+
+  .admin-main {
+    padding-top: 25px;
+  }
+}

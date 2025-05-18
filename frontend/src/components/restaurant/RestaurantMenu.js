@@ -4,6 +4,7 @@ import { Container, Row, Col, Card, Button, Alert, Spinner, Badge, Modal } from 
 import { useCart } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
 import { FaFireAlt, FaShoppingCart } from 'react-icons/fa';
+import RestaurantHeader from './RestaurantHeader'; // Import the new component
 
 const RestaurantMenu = () => {
     const { id } = useParams(); // restaurantId
@@ -96,35 +97,11 @@ const RestaurantMenu = () => {
 
     return (
         <Container className="mt-5">
-            <Button variant="link" onClick={() => navigate(-1)} className="back-link">
-                <i className="fas fa-arrow-left me-2"></i>
-                Back to restaurants
-            </Button>
-
-            {restaurant && (
-                <Card className="mb-4 restaurant-info-card">
-                    {restaurant.imageUrl && (
-                        <Card.Img 
-                            variant="top" 
-                            src={restaurant.imageUrl.startsWith('http') ? restaurant.imageUrl : `http://localhost:8080/${restaurant.imageUrl}`}
-                            style={{ height: '300px', objectFit: 'cover' }}
-                            onError={(e) => {
-                                e.target.onerror = null;
-                                e.target.src = 'https://via.placeholder.com/800x250?text=Restaurant+Image+Not+Available';
-                                console.log(`Failed to load restaurant image: ${restaurant.name}, URL: ${restaurant.imageUrl}`);
-                            }}
-                        />
-                    )}
-                    <Card.Body>
-                        <Card.Title className="restaurant-title">{restaurant.name}</Card.Title>
-                        <Card.Text className="restaurant-description">{restaurant.description}</Card.Text>
-                        <div className="restaurant-details">
-                            <p><strong>Hours:</strong> {restaurant.businessHours || 'N/A'}</p>
-                            <p><strong>Address:</strong> {restaurant.address || 'N/A'}</p>
-                        </div>
-                    </Card.Body>
-                </Card>
-            )}
+            {/* Replace the old header with our new component */}
+            <RestaurantHeader
+                restaurant={restaurant}
+                onBack={() => navigate(-1)}
+            />
 
             <h2 className="menu-title">Menu</h2>
 
@@ -146,6 +123,8 @@ const RestaurantMenu = () => {
                                                     variant="top"
                                                     src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:8080/${item.imageUrl}`}
                                                     alt={item.name}
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' , maxHeight: '250px'}}
+
                                                     onError={(e) => {
                                                         e.target.onerror = null;
                                                         e.target.src = '/assets/default-food.png';

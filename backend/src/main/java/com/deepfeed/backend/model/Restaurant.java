@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
@@ -52,6 +53,9 @@ public class Restaurant {
 
     private Float totalEarning;
 
+    @Column(name = "dietary_tags")
+    private String dietaryTags;  // Store as comma-separated string
+
     @Transient
     private Integer minCalories;
 
@@ -61,9 +65,13 @@ public class Restaurant {
     @Transient
     private List<String> availableTags;
 
+    private Double latitude;
+    private Double longitude;
+
     @Column(nullable = false)
     private Long userId;
-    
+
+    // New getters and setters for menuItems
     @JsonIgnore
     @OneToMany(mappedBy = "restaurant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<MenuItem> menuItems = new ArrayList<>();
@@ -203,10 +211,22 @@ public class Restaurant {
         menuItems.add(menuItem);
         menuItem.setRestaurant(this);
     }
-    
+
     // Helper method to remove a menu item
     public void removeMenuItem(MenuItem menuItem) {
         menuItems.remove(menuItem);
         menuItem.setRestaurant(null);
+    }
+
+    public List<String> getAvailableTags() {
+        if (availableTags == null && dietaryTags != null) {
+            availableTags = Arrays.asList(dietaryTags.split(","));
+        }
+        return availableTags == null ? new ArrayList<>() : availableTags;
+    }
+
+    public void setAvailableTags(List<String> tags) {
+        this.availableTags = tags;
+        this.dietaryTags = tags != null ? String.join(",", tags) : null;
     }
 }

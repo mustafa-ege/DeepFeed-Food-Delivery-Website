@@ -72,6 +72,9 @@ const CheckoutPage = () => {
             const data = await response.json();
             console.log(`[CheckoutPage] ✅ Order placed successfully! Order ID: ${data.id}`);
 
+            // Clear cart and redirect to confirmation page
+            await clearCart();
+
             // Then redirect to order confirmation
             navigate(`/order-confirmation/${data.id}`);
         } catch (err) {

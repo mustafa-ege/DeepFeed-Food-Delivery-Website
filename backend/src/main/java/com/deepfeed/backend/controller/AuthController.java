@@ -4,12 +4,13 @@ import com.deepfeed.backend.model.Customer;
 import com.deepfeed.backend.model.Courier;
 import com.deepfeed.backend.model.RestaurantOwner;
 import com.deepfeed.backend.model.User;
+import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.model.dto.AuthRequest;
 import com.deepfeed.backend.model.dto.AuthResponse;
 import com.deepfeed.backend.model.dto.SignupRequest;
 import com.deepfeed.backend.service.AuthService;
-import com.deepfeed.backend.service.CourierUserService;
+import com.deepfeed.backend.service.CourierService;
 import com.deepfeed.backend.service.CustomerService;
 import com.deepfeed.backend.service.RestaurantOwnerService;
 import jakarta.validation.Valid;
@@ -28,7 +29,7 @@ public class AuthController {
     private final AuthService authService;
     private final CustomerService customerService;
     private final RestaurantOwnerService restaurantOwnerService;
-    private final CourierUserService courierUserService;
+    private final CourierService courierService;
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequest request) {
@@ -62,8 +63,9 @@ public class AuthController {
                 Courier courier = new Courier();
                 courier.setUser(user);
                 courier.setPhoneNumber(request.getPhoneNumber());
-                courier.setIsAvailable(false);
-                courierUserService.addCourier(courier);
+//                courier.setIsAvailable(false);
+                courier.setAvailabilityStatus(CourierAvailabilityStatus.UNAVAILABLE);
+                courierService.addCourier(courier);
                 break;
         }
         

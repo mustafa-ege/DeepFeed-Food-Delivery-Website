@@ -4,6 +4,34 @@
     margin: 0 auto;
     padding: 2rem 1rem;
 
+    /* Custom dietary tag colors */
+    .bg-pink, .btn-pink, [class*="bg-pink"] {
+        background-color: #ff69b4 !important;
+        color: white !important;
+        border-color: #ff69b4 !important;
+    }
+
+    .btn-outline-pink {
+        color: #ff69b4 !important;
+        border-color: #ff69b4 !important;
+    }
+
+    .btn-outline-pink:hover {
+        background-color: #ff69b4 !important;
+        color: white !important;
+    }
+
+    .dietary-tag.bg-info {
+        background-color: #17a2b8 !important;
+        color: white;
+    }
+
+    .dietary-tag.bg-primary {
+        background-color: #0d6efd !important;
+        opacity: 0.85;
+        color: white;
+    }
+
     .restaurant-description {
         color: #6c757d;
         font-size: 0.9rem;
@@ -138,6 +166,35 @@
 
         .restaurant-card .card-footer {
             border-color: #343a40;
+        }
+    }
+
+    /* Restaurant card styles */
+    .restaurant-card {
+        transition: transform 0.2s ease-in-out;
+        cursor: pointer;
+
+        .card-title {
+            color: #2c3e50; /* Dark slate gray color for restaurant names */
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Rest of existing styles */
+        .dietary-tag.bg-pink {
+            background-color: #ff69b4 !important;
+            color: white;
+        }
+
+        .dietary-tag.bg-info {
+            background-color: #17a2b8 !important;
+            color: white;
+        }
+
+        .dietary-tag.bg-primary {
+            background-color: #0d6efd !important;
+            opacity: 0.85;
+            color: white;
         }
     }
 }
@@ -682,3 +739,47 @@
     flex: 1;
 }
 
+/* Restaurant address style - more bold */
+.restaurant-address {
+    font-size: 0.85rem;
+    color: #495057;
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+}
+
+/* Changed button style */
+.restaurant-card .card-footer .btn-success {
+    background-color: #198754;
+    border-color: #198754;
+    border-radius: 20px;
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    color: white;
+}
+
+.restaurant-card .card-footer .btn-success:hover {
+    background-color: #157347;
+    border-color: #146c43;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(25, 135, 84, 0.3);
+}
+
+/* Enhanced styles for suggestions with address */
+.autocomplete-suggestions li {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.suggestion-name {
+    font-weight: 500;
+    color: #212529;
+}
+
+.suggestion-address {
+    font-size: 0.8rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+}
