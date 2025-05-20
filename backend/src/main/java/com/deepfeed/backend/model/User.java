@@ -51,4 +51,11 @@ public class User {
     private boolean banned = false;
     private Timestamp bannedUntil; // For temporary bans; null for permanent bans or not banned
     private String banReason;
+
+    // Password reset fields
+    @Column(name = "reset_token")
+    private String resetToken;
+
+    @Column(name = "reset_token_expiry")
+    private Timestamp resetTokenExpiry;
 }
