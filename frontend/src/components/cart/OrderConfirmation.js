@@ -3,24 +3,27 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Container, Button } from 'react-bootstrap';
 
 const OrderConfirmation = () => {
-    const { orderId } = useParams();
+    const { id } = useParams(); // ✅ Correct param name
     const navigate = useNavigate();
 
     useEffect(() => {
-        if (!orderId) {
-            navigate('/'); // if no orderId (somehow), send user to home
+        if (!id) {
+            navigate('/'); // fallback if accessed incorrectly
         }
-    }, [orderId, navigate]);
+    }, [id, navigate]);
 
     return (
         <Container className="text-center mt-5">
             <h1>🎉 Thank You for Your Order!</h1>
-            <p>Your order number is: <strong>#{orderId}</strong></p>
 
-            <p>We are preparing your food and will deliver it as soon as possible. 🚚🍔</p>
+            <p>We are preparing your food and will deliver it as soon as possible. 🚚</p>
 
-            <Button variant="primary" onClick={() => navigate('/restaurant-selection')}>
-                Browse More Restaurants
+            <Button
+                variant="primary"
+                onClick={() => navigate('/restaurant-selection')}
+                className="mt-4"
+            >
+                🍽 Browse More Restaurants
             </Button>
         </Container>
     );

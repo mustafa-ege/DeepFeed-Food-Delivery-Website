@@ -14,7 +14,9 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Data
@@ -41,6 +43,15 @@ public class Order {
     @ManyToOne
     @JoinColumn(name = "courier_id")
     private Courier courier;
+
+    @ManyToMany
+    @JoinTable(
+            name = "order_rejected_couriers",
+            joinColumns = @JoinColumn(name = "order_id"),
+            inverseJoinColumns = @JoinColumn(name = "courier_id")
+    )
+    private Set<Courier> rejectedCouriers = new HashSet<>();
+
 
     @Enumerated(EnumType.STRING)
     private OrderStatus orderStatus;
@@ -69,8 +80,16 @@ public class Order {
     @Column(nullable = false, length = 500)
     private String deliveryAddress;
 
+    private Double deliveryLatitude;
+    private Double deliveryLongitude;
+
+    private Integer eta; // Estimated time of arrival in minutes
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<OrderItem> orderItems = new ArrayList<>();
+    public void addRejectedCourier(Courier courier) {
+        rejectedCouriers.add(courier);
+    }
 
 }

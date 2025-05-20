@@ -27,17 +27,19 @@ public class CartServiceImpl implements CartService {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
 
-        return cartRepository.findByCustomerWithItems(customer)
+        // Avoid joins that exclude carts with zero items
+        return cartRepository.findByCustomer(customer)
                 .orElseGet(() -> {
                     Cart newCart = new Cart();
                     newCart.setCustomer(customer);
                     newCart.setCreatedAt(Timestamp.from(Instant.now()));
                     newCart.setCheckedOut(false);
-                    newCart.setTotalAmount(BigDecimal.valueOf(0.0));
+                    newCart.setTotalAmount(BigDecimal.ZERO);
                     newCart.setTotalCalories(0);
                     return cartRepository.save(newCart);
                 });
     }
+
     @Override
     @Transactional
     public Cart addItemToCart(Long customerId, Long menuItemId, int quantity, String specialInstructions) {

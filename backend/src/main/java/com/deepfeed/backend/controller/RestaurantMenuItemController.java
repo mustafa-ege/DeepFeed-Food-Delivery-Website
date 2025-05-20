@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -54,7 +56,10 @@ public class RestaurantMenuItemController {
             // Save the menu item
             MenuItem newMenuItem = menuItemService.addMenuItemForRestaurant(menuItem);
             System.out.println("Menu item created successfully with ID: " + newMenuItem.getId());
-            return new ResponseEntity<>(newMenuItem, HttpStatus.CREATED);
+            
+            // Convert to DTO to avoid circular references
+            Map<String, Object> menuItemDto = convertToDto(newMenuItem);
+            return new ResponseEntity<>(menuItemDto, HttpStatus.CREATED);
         } catch (Exception e) {
             System.err.println("Error creating menu item: " + e.getMessage());
             e.printStackTrace();
@@ -67,45 +72,45 @@ public class RestaurantMenuItemController {
 
     // READ: Get all menu items for a restaurant
     @GetMapping
-    public ResponseEntity<Object> getMenu(
-            @PathVariable("restaurantId") Long restaurantId) {
-        
+    public ResponseEntity<Object> getAllMenuItems(@PathVariable("restaurantId") Long restaurantId) {
         try {
             System.out.println("RestaurantMenuItemController: Fetching all menu items for restaurant ID: " + restaurantId);
             
             // Check if restaurant exists
             Restaurant restaurant = restaurantService.getRestaurantById(restaurantId);
             if (restaurant == null) {
-                System.err.println("Restaurant not found with ID: " + restaurantId);
                 return new ResponseEntity<>(
                     Map.of("error", "Restaurant not found with ID: " + restaurantId),
                     HttpStatus.NOT_FOUND
                 );
             }
             
-            List<MenuItem> menuItems = menuItemService.getMenuItemsByRestaurantId(restaurantId);
+            // Get menu items for the restaurant
+            List<MenuItem> menuItems = menuItemService.getAllMenuItemsByRestaurantId(restaurantId);
             System.out.println("Found " + menuItems.size() + " menu items for restaurant ID: " + restaurantId);
             
-            // Debug the first few items to see what's returned
-            if (!menuItems.isEmpty()) {
-                System.out.println("First menu item details: " + menuItems.get(0));
+            // Convert to DTOs to avoid circular references
+            List<Map<String, Object>> menuItemDtos = new ArrayList<>();
+            for (MenuItem menuItem : menuItems) {
+                menuItemDtos.add(convertToDto(menuItem));
             }
             
-            return new ResponseEntity<>(menuItems, HttpStatus.OK);
+            return new ResponseEntity<>(menuItemDtos, HttpStatus.OK);
         } catch (Exception e) {
-            System.err.println("Error retrieving menu items: " + e.getMessage());
+            System.err.println("Error fetching menu items: " + e.getMessage());
             e.printStackTrace();
             return new ResponseEntity<>(
-                Map.of("error", "Failed to retrieve menu items: " + e.getMessage()),
+                Map.of("error", "Failed to fetch menu items: " + e.getMessage()),
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
     }
-    
-    // READ: Get available menu items for a restaurant
-    @GetMapping("/available")
-    public ResponseEntity<Object> getAvailableItems(
-            @PathVariable("restaurantId") Long restaurantId) {
+
+    // READ: Get menu items by category for a restaurant
+    @GetMapping("/by-category/{categoryId}")
+    public ResponseEntity<Object> getMenuItemsByCategory(
+            @PathVariable("restaurantId") Long restaurantId,
+            @PathVariable("categoryId") Long categoryId) {
         
         try {
             // Check if restaurant exists
@@ -117,17 +122,24 @@ public class RestaurantMenuItemController {
                 );
             }
             
-            List<MenuItem> menuItems = menuItemService.getAvailableMenuItemsByRestaurantId(restaurantId);
-            return new ResponseEntity<>(menuItems, HttpStatus.OK);
+            // Get menu items for the restaurant and category
+            List<MenuItem> menuItems = menuItemService.getMenuItemsByCategory(restaurantId, categoryId);
+            
+            // Convert to DTOs to avoid circular references
+            List<Map<String, Object>> menuItemDtos = new ArrayList<>();
+            for (MenuItem menuItem : menuItems) {
+                menuItemDtos.add(convertToDto(menuItem));
+            }
+            
+            return new ResponseEntity<>(menuItemDtos, HttpStatus.OK);
         } catch (Exception e) {
             return new ResponseEntity<>(
-                Map.of("error", "Failed to retrieve available menu items: " + e.getMessage()),
+                Map.of("error", "Failed to fetch menu items by category: " + e.getMessage()),
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
     }
 
-    // READ: Get a specific menu item from a restaurant
     @GetMapping("/{itemId}")
     public ResponseEntity<Object> getMenuItemById(
             @PathVariable("restaurantId") Long restaurantId,
@@ -159,7 +171,9 @@ public class RestaurantMenuItemController {
                 );
             }
             
-            return new ResponseEntity<>(menuItem, HttpStatus.OK);
+            // Convert to DTO to avoid circular references
+            Map<String, Object> menuItemDto = convertToDto(menuItem);
+            return new ResponseEntity<>(menuItemDto, HttpStatus.OK);
         } catch (Exception e) {
             return new ResponseEntity<>(
                 Map.of("error", "Failed to retrieve menu item: " + e.getMessage()),
@@ -204,7 +218,10 @@ public class RestaurantMenuItemController {
             
             // Update the menu item
             MenuItem updatedMenuItem = menuItemService.updateMenuItemForRestaurant(itemId, menuItem);
-            return new ResponseEntity<>(updatedMenuItem, HttpStatus.OK);
+            
+            // Convert to DTO to avoid circular references
+            Map<String, Object> menuItemDto = convertToDto(updatedMenuItem);
+            return new ResponseEntity<>(menuItemDto, HttpStatus.OK);
         } catch (Exception e) {
             return new ResponseEntity<>(
                 Map.of("error", "Failed to update menu item: " + e.getMessage()),
@@ -257,5 +274,36 @@ public class RestaurantMenuItemController {
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
+    }
+    
+    // Helper method to convert MenuItem entity to a safe DTO without circular references
+    private Map<String, Object> convertToDto(MenuItem menuItem) {
+        Map<String, Object> dto = new HashMap<>();
+        dto.put("id", menuItem.getId());
+        dto.put("name", menuItem.getName());
+        dto.put("description", menuItem.getDescription());
+        dto.put("price", menuItem.getPrice());
+        dto.put("calories", menuItem.getCalories());
+        dto.put("allergens", menuItem.getAllergens());
+        dto.put("allergene", menuItem.getAllergene());
+        dto.put("category", menuItem.getCategory());
+        dto.put("categoryId", menuItem.getCategoryId());
+        dto.put("isAvailable", menuItem.getIsAvailable());
+        dto.put("isPopular", menuItem.getIsPopular());
+        dto.put("restaurantId", menuItem.getRestaurantId());
+        dto.put("imageUrl", menuItem.getImageUrl());
+        dto.put("createdAt", menuItem.getCreatedAt());
+        dto.put("updatedAt", menuItem.getUpdatedAt());
+        dto.put("userId", menuItem.getUserId());
+        
+        // Only include minimal restaurant info if needed
+        if (menuItem.getRestaurant() != null) {
+            Map<String, Object> restaurantInfo = new HashMap<>();
+            restaurantInfo.put("id", menuItem.getRestaurant().getId());
+            restaurantInfo.put("name", menuItem.getRestaurant().getName());
+            dto.put("restaurantInfo", restaurantInfo);
+        }
+        
+        return dto;
     }
 } 
