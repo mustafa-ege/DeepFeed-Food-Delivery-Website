@@ -533,6 +533,9 @@ public class DataInitializer {
             user.setPasswordHash(password);
             user.setRole(role);
             user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+            // Set all users created by DataInitializer as approved
+            user.setApproved(true);
+            user.setApprovedAt(new Timestamp(System.currentTimeMillis()));
             return userRepository.save(user);
         } catch (Exception e) {
             System.err.println("Error creating user: " + e.getMessage());
@@ -1088,6 +1091,8 @@ public Courier createCourier(String name, String username, String email, String 
                     newUser.setEmail("default_courier@deepfeed.com");
                     newUser.setPasswordHash("courier123");
                     newUser.setRole(UserRole.COURIER);
+                    newUser.setApproved(true);
+                    newUser.setApprovedAt(new Timestamp(System.currentTimeMillis()));
                     newUser.setCreatedAt(new Timestamp(System.currentTimeMillis()));
                     return userRepository.save(newUser);
                 });

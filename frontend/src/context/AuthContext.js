@@ -24,6 +24,14 @@ export const AuthProvider = ({ children }) => { // ✅
         setCurrentUser(response.data);
         return { success: true };
       } else {
+        // Check if the registration is pending approval
+        if (response.data.pendingApproval) {
+          return { 
+            success: false, 
+            message: response.data.message,
+            pendingApproval: true 
+          };
+        }
         return { success: false, message: response.data.message };
       }
     } catch (error) {
@@ -36,6 +44,16 @@ export const AuthProvider = ({ children }) => { // ✅
       const response = await axios.post('/api/auth/signup', userData);
 
       if (response.data) {
+        // For non-customer roles, show pending approval message instead of auto-login
+        if (userData.role !== 'CUSTOMER') {
+          return { 
+            success: true, 
+            message: 'Registration successful! Your account is pending approval by an administrator.',
+            pendingApproval: true
+          };
+        }
+        
+        // For customers, proceed with auto-login
         localStorage.setItem('user', JSON.stringify(response.data));
         setCurrentUser(response.data);
         return { success: true };

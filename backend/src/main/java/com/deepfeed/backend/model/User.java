@@ -51,4 +51,13 @@ public class User {
     private boolean banned = false;
     private Timestamp bannedUntil; // For temporary bans; null for permanent bans or not banned
     private String banReason;
+
+    // Registration approval fields
+    private boolean approved = false;
+    private Timestamp approvedAt;
+    private String rejectionReason;
+    
+    // Needs more information status
+    private boolean needsMoreInfo = false;
+    private String requiredInfoMessage;
 }

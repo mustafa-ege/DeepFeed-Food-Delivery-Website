@@ -6,10 +6,11 @@ import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.model.dto.AuthRequest;
 import com.deepfeed.backend.model.dto.AuthResponse;
 import com.deepfeed.backend.model.dto.SignupRequest;
-import com.deepfeed.backend.repository.UserRepository;
+import com.deepfeed.backend.repository.*;
 import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.util.HashMap;
@@ -22,6 +23,9 @@ import java.util.Optional;
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
+    private final CustomerRepository customerRepository;
+    private final RestaurantOwnerRepository restaurantOwnerRepository;
+    private final CourierRepository courierRepository;
     private final Map<UserRole, String> defaultUsernames = new HashMap<>();
     
     // Default default users
@@ -33,6 +37,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public AuthResponse login(AuthRequest request) {
         Optional<User> optionalUser = userRepository.findByUsername(request.getUsername());
         
@@ -92,6 +97,62 @@ public class AuthServiceImpl implements AuthService {
                     .message(banMessage)
                     .build();
         }
+
+        // Check if user needs to provide more information
+        if (user.isNeedsMoreInfo()) {
+            String infoMessage = "Your registration requires additional information";
+            
+            // Add the specific message if available
+            if (user.getRequiredInfoMessage() != null && !user.getRequiredInfoMessage().isEmpty()) {
+                infoMessage += ": " + user.getRequiredInfoMessage();
+            }
+            
+            // Save the message for the response
+            String finalMessage = infoMessage + ". Please register again to provide the required information.";
+            
+            // Delete the user that needs more information
+            // First delete any role-specific entities
+            switch (user.getRole()) {
+                case CUSTOMER:
+                    customerRepository.findByUser(user).ifPresent(customerRepository::delete);
+                    break;
+                case RESTAURANT_OWNER:
+                    restaurantOwnerRepository.findByUser(user).ifPresent(restaurantOwnerRepository::delete);
+                    break;
+                case COURIER:
+                    courierRepository.findByUser(user).ifPresent(courierRepository::delete);
+                    break;
+                default:
+                    // No special handling for ADMIN
+                    break;
+            }
+            
+            // Delete the user - no need to keep track of it since we'll require a new registration
+            userRepository.delete(user);
+            
+            return AuthResponse.builder()
+                    .success(false)
+                    .message(finalMessage)
+                    .needsMoreInfo(true) // Add flag to indicate more info was needed but user is now deleted
+                    .build();
+        }
+
+        // Check if user registration is approved (only for non-customer roles)
+        if (user.getRole() != UserRole.CUSTOMER && !user.isApproved()) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Your registration is pending approval by the administrator.")
+                    .pendingApproval(true) // Adding a flag to indicate pending approval
+                    .build();
+        }
+
+        // If user is rejected, add rejection reason if available
+        if (user.getRole() != UserRole.CUSTOMER && !user.isApproved() && user.getRejectionReason() != null) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Your registration was rejected. Reason: " + user.getRejectionReason())
+                    .build();
+        }
         
         return AuthResponse.builder()
                 .userId(user.getId())
@@ -106,14 +167,44 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public User signup(SignupRequest request) {
-        // Check if username already exists
+        // Check if username already exists - but could be a "ghost" record from a rejected user
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new ValidationException("Username already exists");
+            // Get the existing user to see if it was a failed user record
+            Optional<User> existingUser = userRepository.findByUsername(request.getUsername());
+            
+            // If user exists but was rejected (or is in an inconsistent state), remove it first
+            if (existingUser.isPresent()) {
+                User user = existingUser.get();
+                if (user.getRejectionReason() != null && !user.isApproved()) {
+                    // This appears to be a rejected user that wasn't properly cleaned up
+                    // Delete it so the new registration can proceed
+                    userRepository.delete(user);
+                } else {
+                    // This is a valid existing user
+                    throw new ValidationException("Username already exists");
+                }
+            } else {
+                // User appears in exists check but not in find - database inconsistency
+                throw new ValidationException("Username already exists");
+            }
         }
         
         // Check if email already exists
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ValidationException("Email already exists");
+            // Similar to username, check if it's a rejected user
+            Optional<User> existingUser = userRepository.findByEmail(request.getEmail());
+            
+            if (existingUser.isPresent()) {
+                User user = existingUser.get();
+                if (user.getRejectionReason() != null && !user.isApproved()) {
+                    // This appears to be a rejected user that wasn't properly cleaned up
+                    userRepository.delete(user);
+                } else {
+                    throw new ValidationException("Email already exists");
+                }
+            } else {
+                throw new ValidationException("Email already exists");
+            }
         }
         
         // Create new user
@@ -124,6 +215,15 @@ public class AuthServiceImpl implements AuthService {
         user.setPasswordHash(request.getPassword()); // In a real app, you would hash the password
         user.setRole(request.getRole());
         user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        
+        // Auto-approve customers, but restaurant owners and couriers need admin approval
+        if (request.getRole() == UserRole.CUSTOMER) {
+            user.setApproved(true);
+            user.setApprovedAt(new Timestamp(System.currentTimeMillis()));
+        } else {
+            user.setApproved(false);
+            user.setApprovedAt(null);
+        }
         
         return userRepository.save(user);
     }
@@ -204,11 +304,35 @@ public class AuthServiceImpl implements AuthService {
         user.setPasswordHash(defaultUsername + "123"); // Simple password for demo
         user.setRole(role);
         user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        user.setApproved(true); // Default users are automatically approved
+        user.setApprovedAt(new Timestamp(System.currentTimeMillis()));
         
         return userRepository.save(user);
     }
     
     private String formatRoleName(UserRole role) {
         return role.name().substring(0, 1) + role.name().substring(1).toLowerCase().replace('_', ' ');
+    }
+
+    @Override
+    public void rejectUser(Long userId, String reason) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        // Delete the rejected user completely instead of just marking them as rejected
+        userRepository.delete(user);
+    }
+    
+    @Override
+    public void requestMoreInfo(Long userId, String message) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
+        // Set the user as needing more information
+        user.setNeedsMoreInfo(true);
+        user.setRequiredInfoMessage(message);
+        user.setApproved(false); // Ensure they're not approved until they provide info
+        
+        userRepository.save(user);
     }
 } 

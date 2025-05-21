@@ -10,6 +10,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingApproval, setPendingApproval] = useState(false);
   
   const { login, loginAsDefault } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setPendingApproval(false);
     setIsLoading(true);
     
     try {
@@ -40,6 +42,10 @@ const Login = () => {
             navigate('/admin-dashboard');
         }
       } else {
+        // Check if registration is pending approval
+        if (result.pendingApproval) {
+          setPendingApproval(true);
+        }
         setError(result.message);
       }
     } catch (err) {
@@ -51,6 +57,7 @@ const Login = () => {
   
   const handleDefaultLogin = async (role) => {
     setError('');
+    setPendingApproval(false);
     setIsLoading(true);
     
     try {
@@ -93,7 +100,11 @@ const Login = () => {
           </div>
         </div>
         <div className="auth-card-right">
-          {error && <Alert variant="danger" className="auth-alert">{error}</Alert>}
+          {error && (
+            <Alert variant={pendingApproval ? "info" : "danger"} className="auth-alert">
+              {error}
+            </Alert>
+          )}
           <Form onSubmit={handleSubmit} className="auth-form">
             <Form.Group className="mb-3">
               <Form.Label>
@@ -164,4 +175,4 @@ const Login = () => {
   );
 };
 
-export default Login; 
+export default Login;

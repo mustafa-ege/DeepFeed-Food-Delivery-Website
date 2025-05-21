@@ -10,4 +10,6 @@ public interface AuthService {
     AuthResponse login(AuthRequest request);
     User signup(SignupRequest request);
     AuthResponse loginAsDefaultUser(UserRole role);
+    void rejectUser(Long userId, String reason);
+    void requestMoreInfo(Long userId, String message);
 } 

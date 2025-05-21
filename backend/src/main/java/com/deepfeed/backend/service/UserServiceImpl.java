@@ -292,18 +292,83 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public User getSystemUser() {
-        // Look for existing system user or create it if not exists
-        return userRepository.findByUsername("system")
-                .orElseGet(() -> {
-                    User system = new User();
-                    system.setUsername("system");
-                    system.setPasswordHash("not-applicable");
-                    system.setEmail("system@deepfeed.com");
-                    system.setName("System Notifications");
-                    system.setRole(UserRole.ADMIN); // Using ADMIN role for system messages
-                    system.setCreatedAt(new Timestamp(System.currentTimeMillis()));
-                    return userRepository.save(system);
-                });
+        // Try to find the system user
+        Optional<User> systemUser = userRepository.findByUsername("system");
+        
+        if (systemUser.isPresent()) {
+            return systemUser.get();
+        }
+        
+        // Create a system user if it doesn't exist
+        User newSystemUser = new User();
+        newSystemUser.setName("System");
+        newSystemUser.setUsername("system");
+        newSystemUser.setEmail("system@deepfeed.com");
+        newSystemUser.setPasswordHash("system123"); // In a real app, use a secure random password
+        newSystemUser.setRole(UserRole.ADMIN);
+        newSystemUser.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        newSystemUser.setApproved(true);
+        newSystemUser.setApprovedAt(new Timestamp(System.currentTimeMillis()));
+        
+        return userRepository.save(newSystemUser);
+    }
+
+    @Override
+    public List<User> getPendingApprovalUsers() {
+        // Find all users that are not approved and not customers (as customers are auto-approved)
+        // Also include users who need more information
+        return userRepository.findAll().stream()
+                .filter(user -> (!user.isApproved() && user.getRole() != UserRole.CUSTOMER) || user.isNeedsMoreInfo())
+                .collect(Collectors.toList());
+    }
+    
+    @Override
+    @Transactional
+    public User approveUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + id));
+        
+        user.setApproved(true);
+        user.setApprovedAt(new Timestamp(System.currentTimeMillis()));
+        user.setRejectionReason(null); // Clear any previous rejection reason
+        
+        return userRepository.save(user);
+    }
+    
+    @Override
+    @Transactional
+    public User rejectUser(Long id, String reason) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + id));
+        
+        // First delete any role-specific entities
+        if (user.getRole() == UserRole.CUSTOMER) {
+            customerRepository.findByUser(user).ifPresent(customerRepository::delete);
+        } else if (user.getRole() == UserRole.RESTAURANT_OWNER) {
+            restaurantOwnerRepository.findByUser(user).ifPresent(restaurantOwnerRepository::delete);
+        } else if (user.getRole() == UserRole.COURIER) {
+            courierRepository.findByUser(user).ifPresent(courierRepository::delete);
+        }
+        
+        // Then delete the user itself
+        userRepository.delete(user);
+        
+        // Return the user for the response, but it's no longer in the database
+        return user;
+    }
+
+    @Override
+    @Transactional
+    public User requestMoreInfo(Long id, String message) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + id));
+        
+        // Set the user as needing more information
+        user.setNeedsMoreInfo(true);
+        user.setRequiredInfoMessage(message);
+        user.setApproved(false);
+        
+        return userRepository.save(user);
     }
 }
 

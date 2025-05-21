@@ -30,4 +30,33 @@ public interface UserService {
      * @return The system user
      */
     User getSystemUser();
+    
+    /**
+     * Gets all users pending approval
+     * @return List of users with pending approval
+     */
+    List<User> getPendingApprovalUsers();
+    
+    /**
+     * Approves a user registration
+     * @param id The user ID to approve
+     * @return The approved user
+     */
+    User approveUser(Long id);
+    
+    /**
+     * Rejects a user registration
+     * @param id The user ID to reject
+     * @param reason The reason for rejection
+     * @return The rejected user
+     */
+    User rejectUser(Long id, String reason);
+    
+    /**
+     * Requests more information from a user before making an approval decision
+     * @param id The user ID to request info from
+     * @param message The message specifying what additional information is needed
+     * @return The updated user
+     */
+    User requestMoreInfo(Long id, String message);
 }

@@ -19,4 +19,6 @@ public class AuthResponse {
     private String token;
     private boolean success;
     private String message;
+    private boolean pendingApproval;
+    private boolean needsMoreInfo;
 } 

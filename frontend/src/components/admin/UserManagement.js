@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Container, Row, Col, Card, Table, Button, Form, Modal, Alert, Badge, Spinner, InputGroup, Tooltip, OverlayTrigger } from 'react-bootstrap';
-import { FaEdit, FaTrash, FaUserPlus, FaBan, FaUnlock, FaInfoCircle, FaMotorcycle, FaUtensils, FaShoppingBag, FaSearch } from 'react-icons/fa';
+import { Container, Row, Col, Card, Table, Button, Form, Modal, Alert, Badge, Spinner, InputGroup, Tooltip, OverlayTrigger, Nav } from 'react-bootstrap';
+import { FaEdit, FaTrash, FaUserPlus, FaBan, FaUnlock, FaInfoCircle, FaMotorcycle, FaUtensils, FaShoppingBag, FaSearch, FaCheck, FaTimes, FaQuestionCircle } from 'react-icons/fa';
 import axios from 'axios';
 import AdminLayout from './AdminLayout';
 
@@ -60,9 +60,11 @@ const tableStyles = {
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
+  const [pendingUsers, setPendingUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
+  const [activeTab, setActiveTab] = useState('all-users');
   
   // Filter and search states
   const [roleFilter, setRoleFilter] = useState('ALL');
@@ -74,6 +76,7 @@ const UserManagement = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showBanModal, setShowBanModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showRejectModal, setShowRejectModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   
   // Form states
@@ -87,6 +90,9 @@ const UserManagement = () => {
     phoneNumber: '',
     address: ''
   });
+  
+  // Rejection reason
+  const [rejectionReason, setRejectionReason] = useState('');
   
   // Contact info
   const [contactInfo, setContactInfo] = useState(null);
@@ -103,9 +109,17 @@ const UserManagement = () => {
   // State to track if we need to refresh details after edit
   const [refreshDetailsAfterEdit, setRefreshDetailsAfterEdit] = useState(false);
 
+  // Add state for "Needs More Info" modal
+  const [showMoreInfoModal, setShowMoreInfoModal] = useState(false);
+  const [moreInfoMessage, setMoreInfoMessage] = useState('');
+
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    if (activeTab === 'all-users') {
+      fetchUsers();
+    } else if (activeTab === 'pending-approvals') {
+      fetchPendingUsers();
+    }
+  }, [activeTab]);
 
   // Effect to handle refreshing details after edit
   useEffect(() => {
@@ -125,6 +139,20 @@ const UserManagement = () => {
     } catch (err) {
       console.error('Error fetching users:', err);
       setError('Failed to load users. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  const fetchPendingUsers = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get('/api/admin/users/pending-approval');
+      setPendingUsers(response.data);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching pending users:', err);
+      setError('Failed to load pending approval users. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -665,7 +693,20 @@ const UserManagement = () => {
 
   // Format ban status for display
   const formatBanStatus = (user) => {
-    if (!user.banned) return null;
+    // Check if user needs approval
+    if (!user.approved && user.role !== 'CUSTOMER') {
+      return <Badge bg="warning">Pending Approval</Badge>;
+    }
+    
+    // Check if user needs more info
+    if (user.needsMoreInfo) {
+      return <Badge bg="info">Needs More Information</Badge>;
+    }
+    
+    // Regular ban status handling
+    if (!user.banned) {
+      return <Badge bg="success">Active</Badge>;
+    }
     
     if (!user.bannedUntil) {
       return <Badge bg="danger">Permanently Banned</Badge>;
@@ -778,6 +819,64 @@ const UserManagement = () => {
     </OverlayTrigger>
   );
 
+  const handleApproveUser = async (user) => {
+    try {
+      await axios.post(`/api/admin/users/${user.id}/approve`);
+      setSuccessMessage(`${user.name}'s account has been approved.`);
+      fetchPendingUsers(); // Refresh the pending users list
+    } catch (err) {
+      console.error('Error approving user:', err);
+      setError('Failed to approve user. Please try again.');
+    }
+  };
+  
+  const handleRejectUser = (user) => {
+    setCurrentUser(user);
+    setRejectionReason('');
+    setShowRejectModal(true);
+  };
+  
+  const handleRejectConfirm = async () => {
+    try {
+      await axios.post(`/api/admin/users/${currentUser.id}/reject`, null, {
+        params: { reason: rejectionReason }
+      });
+      setSuccessMessage(`${currentUser.name}'s account has been rejected.`);
+      setShowRejectModal(false);
+      
+      // Refresh both pending users and all users lists
+      fetchPendingUsers();
+      fetchUsers();
+    } catch (err) {
+      console.error('Error rejecting user:', err);
+      setError('Failed to reject user. Please try again.');
+    }
+  };
+
+  // Add handler functions for the "Needs More Info" option
+  const handleNeedsMoreInfo = (user) => {
+    setCurrentUser(user);
+    setMoreInfoMessage('');
+    setShowMoreInfoModal(true);
+  };
+
+  const handleMoreInfoConfirm = async () => {
+    try {
+      await axios.post(`/api/admin/users/${currentUser.id}/request-info`, null, {
+        params: { message: moreInfoMessage }
+      });
+      setSuccessMessage(`Requested more information from ${currentUser.name}.`);
+      setShowMoreInfoModal(false);
+      
+      // Refresh both pending users and all users lists
+      fetchPendingUsers();
+      fetchUsers();
+    } catch (err) {
+      console.error('Error requesting more info:', err);
+      setError('Failed to request more information. Please try again.');
+    }
+  };
+
   return (
     <AdminLayout title="User Management">
       <style>
@@ -834,150 +933,267 @@ const UserManagement = () => {
           </Alert>
         )}
         
-        {/* Filters and search */}
+        {/* Navigation Tabs */}
         <Card className="mb-4">
+          <Card.Header>
+            <Nav variant="tabs">
+              <Nav.Item>
+                <Nav.Link 
+                  active={activeTab === 'all-users'} 
+                  onClick={() => setActiveTab('all-users')}
+                >
+                  All Users
+                </Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link 
+                  active={activeTab === 'pending-approvals'} 
+                  onClick={() => setActiveTab('pending-approvals')}
+                >
+                  Pending Approvals
+                  {pendingUsers.length > 0 && (
+                    <Badge bg="danger" className="ms-2">{pendingUsers.length}</Badge>
+                  )}
+                </Nav.Link>
+              </Nav.Item>
+            </Nav>
+          </Card.Header>
           <Card.Body>
-            <Row className="align-items-end g-3">
-              <Col lg={3} md={4}>
-                <Form.Group className="mb-0">
-                  <Form.Label>Filter by Role</Form.Label>
-                  <Form.Select value={roleFilter} onChange={handleRoleFilter}>
-                    <option value="ALL">All Users</option>
-                    <option value="CUSTOMER">Customers</option>
-                    <option value="RESTAURANT_OWNER">Restaurant Owners</option>
-                    <option value="COURIER">Couriers</option>
-                    <option value="ADMIN">Administrators</option>
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-              <Col lg={6} md={5}>
-                <Form.Group className="mb-0">
-                  <Form.Label>Search Users</Form.Label>
-                  <InputGroup>
-                    <Form.Control
-                      type="text"
-                      placeholder="Search..."
-                      value={searchTerm}
-                      onChange={handleSearchChange}
-                    />
-                    <Form.Select 
-                      value={searchBy}
-                      onChange={handleSearchByChange}
-                      style={{ maxWidth: '130px' }}
-                    >
-                      <option value="username">Username</option>
-                      <option value="email">Email</option>
-                    </Form.Select>
-                    <InputGroup.Text>
-                      <FaSearch />
-                    </InputGroup.Text>
-                  </InputGroup>
-                </Form.Group>
-              </Col>
-              <Col lg={3} md={3} className="text-end">
-                <Button variant="primary" onClick={handleAddUser}>
-                  <FaUserPlus className="me-2" />
-                  Add New User
-                </Button>
-              </Col>
-            </Row>
-          </Card.Body>
-        </Card>
-        
-        {/* Users table */}
-        <Card>
-          <Card.Body>
-            {loading ? (
-              <div className="text-center p-5">
-                <Spinner animation="border" role="status">
-                  <span className="visually-hidden">Loading...</span>
-                </Spinner>
-              </div>
-            ) : filteredAndSearchedUsers.length > 0 ? (
-              <div className="table-responsive">
-                <Table responsive hover className="user-table">
-                  <colgroup>
-                    <col style={{ width: '5%' }} /> {/* ID */}
-                    <col style={{ width: '15%' }} /> {/* Name */}
-                    <col style={{ width: '15%' }} /> {/* Username */}
-                    <col style={{ width: '20%' }} /> {/* Email */}
-                    <col style={{ width: '10%' }} /> {/* Role */}
-                    <col style={{ width: '15%' }} /> {/* Ban Status */}
-                    <col style={{ width: '10%' }} /> {/* Created */}
-                    <col style={{ width: '10%' }} /> {/* Actions */}
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Name</th>
-                      <th>Username</th>
-                      <th>Email</th>
-                      <th>Role</th>
-                      <th>Ban Status</th>
-                      <th>Created</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredAndSearchedUsers.map(user => (
-                      <tr key={user.id} className={user.banned ? "table-warning" : ""} style={{ height: '60px' }}>
-                        <td style={tableStyles.truncate}>#{user.id}</td>
-                        <td style={tableStyles.truncate}>{user.name}</td>
-                        <td style={tableStyles.truncate}>{user.username}</td>
-                        <td style={tableStyles.truncate}>{user.email}</td>
-                        <td>
-                          <Badge bg={getRoleBadgeVariant(user.role)}>
-                            {getRoleIcon(user.role)} {formatRole(user.role)}
-                          </Badge>
-                        </td>
-                        <td>{formatBanStatus(user)}</td>
-                        <td>{formatDate(user.createdAt)}</td>
-                        <td>
-                          <div style={tableStyles.actionButtonsContainer}>
-                            <ActionButton 
-                              variant="info" 
-                              icon={<FaInfoCircle />} 
-                              tooltip="View User Details" 
-                              onClick={() => handleViewDetails(user)} 
-                            />
-                            <ActionButton 
-                              variant="primary" 
-                              icon={<FaEdit />} 
-                              tooltip="Edit User" 
-                              onClick={() => handleEditUser(user)} 
-                            />
-                            {user.banned ? (
-                              <ActionButton 
-                                variant="success" 
-                                icon={<FaUnlock />} 
-                                tooltip="Unban User" 
-                                onClick={() => handleUnbanUser(user)} 
-                              />
-                            ) : (
-                              <ActionButton 
-                                variant="warning" 
-                                icon={<FaBan />} 
-                                tooltip="Ban User" 
-                                onClick={() => handleBanUser(user)} 
-                              />
-                            )}
-                            <ActionButton 
-                              variant="danger" 
-                              icon={<FaTrash />} 
-                              tooltip="Delete User" 
-                              onClick={() => handleDeleteUser(user)} 
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </div>
-            ) : (
-              <div className="text-center p-5">
-                <p className="text-muted">No users found</p>
-              </div>
+            {activeTab === 'all-users' && (
+              <>
+                {/* Filters and search */}
+                <Row className="align-items-end g-3 mb-3">
+                  <Col lg={3} md={4}>
+                    <Form.Group className="mb-0">
+                      <Form.Label>Filter by Role</Form.Label>
+                      <Form.Select value={roleFilter} onChange={handleRoleFilter}>
+                        <option value="ALL">All Users</option>
+                        <option value="CUSTOMER">Customers</option>
+                        <option value="RESTAURANT_OWNER">Restaurant Owners</option>
+                        <option value="COURIER">Couriers</option>
+                        <option value="ADMIN">Administrators</option>
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                  <Col lg={6} md={5}>
+                    <Form.Group className="mb-0">
+                      <Form.Label>Search Users</Form.Label>
+                      <InputGroup>
+                        <Form.Control
+                          type="text"
+                          placeholder="Search..."
+                          value={searchTerm}
+                          onChange={handleSearchChange}
+                        />
+                        <Form.Select 
+                          value={searchBy}
+                          onChange={handleSearchByChange}
+                          style={{ maxWidth: '130px' }}
+                        >
+                          <option value="username">Username</option>
+                          <option value="email">Email</option>
+                        </Form.Select>
+                        <InputGroup.Text>
+                          <FaSearch />
+                        </InputGroup.Text>
+                      </InputGroup>
+                    </Form.Group>
+                  </Col>
+                  <Col lg={3} md={3} className="text-end">
+                    <Button variant="primary" onClick={handleAddUser}>
+                      <FaUserPlus className="me-2" />
+                      Add New User
+                    </Button>
+                  </Col>
+                </Row>
+
+                {/* Users table */}
+                {loading ? (
+                  <div className="text-center p-5">
+                    <Spinner animation="border" role="status">
+                      <span className="visually-hidden">Loading...</span>
+                    </Spinner>
+                  </div>
+                ) : filteredAndSearchedUsers.length > 0 ? (
+                  <div className="table-responsive">
+                    <Table responsive hover className="user-table">
+                      <colgroup>
+                        <col style={{ width: '5%' }} /> {/* ID */}
+                        <col style={{ width: '15%' }} /> {/* Name */}
+                        <col style={{ width: '15%' }} /> {/* Username */}
+                        <col style={{ width: '20%' }} /> {/* Email */}
+                        <col style={{ width: '10%' }} /> {/* Role */}
+                        <col style={{ width: '15%' }} /> {/* Ban Status */}
+                        <col style={{ width: '10%' }} /> {/* Created */}
+                        <col style={{ width: '10%' }} /> {/* Actions */}
+                      </colgroup>
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Name</th>
+                          <th>Username</th>
+                          <th>Email</th>
+                          <th>Role</th>
+                          <th>Ban Status</th>
+                          <th>Created</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredAndSearchedUsers.map(user => (
+                          <tr key={user.id} className={user.banned ? "table-warning" : ""} style={{ height: '60px' }}>
+                            <td style={tableStyles.truncate}>#{user.id}</td>
+                            <td style={tableStyles.truncate}>{user.name}</td>
+                            <td style={tableStyles.truncate}>{user.username}</td>
+                            <td style={tableStyles.truncate}>{user.email}</td>
+                            <td>
+                              <Badge bg={getRoleBadgeVariant(user.role)}>
+                                {getRoleIcon(user.role)} {formatRole(user.role)}
+                              </Badge>
+                            </td>
+                            <td>{formatBanStatus(user)}</td>
+                            <td>{formatDate(user.createdAt)}</td>
+                            <td>
+                              <div style={tableStyles.actionButtonsContainer}>
+                                <ActionButton 
+                                  variant="info" 
+                                  icon={<FaInfoCircle />} 
+                                  tooltip="View User Details" 
+                                  onClick={() => handleViewDetails(user)} 
+                                />
+                                <ActionButton 
+                                  variant="primary" 
+                                  icon={<FaEdit />} 
+                                  tooltip="Edit User" 
+                                  onClick={() => handleEditUser(user)} 
+                                />
+                                {user.banned ? (
+                                  <ActionButton 
+                                    variant="success" 
+                                    icon={<FaUnlock />} 
+                                    tooltip="Unban User" 
+                                    onClick={() => handleUnbanUser(user)} 
+                                  />
+                                ) : (
+                                  <ActionButton 
+                                    variant="warning" 
+                                    icon={<FaBan />} 
+                                    tooltip="Ban User" 
+                                    onClick={() => handleBanUser(user)} 
+                                  />
+                                )}
+                                <ActionButton 
+                                  variant="danger" 
+                                  icon={<FaTrash />} 
+                                  tooltip="Delete User" 
+                                  onClick={() => handleDeleteUser(user)} 
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                ) : (
+                  <div className="text-center p-5">
+                    <p className="text-muted">No users found</p>
+                  </div>
+                )}
+              </>
+            )}
+            
+            {activeTab === 'pending-approvals' && (
+              <>
+                <h5 className="mb-3">Users Pending Approval</h5>
+                {loading ? (
+                  <div className="text-center p-5">
+                    <Spinner animation="border" role="status">
+                      <span className="visually-hidden">Loading...</span>
+                    </Spinner>
+                  </div>
+                ) : pendingUsers.length > 0 ? (
+                  <div className="table-responsive">
+                    <Table responsive hover>
+                      <thead>
+                        <tr>
+                          <th>Name</th>
+                          <th>Username</th>
+                          <th>Email</th>
+                          <th>Role</th>
+                          <th>Registration Date</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pendingUsers.map(user => (
+                          <tr key={user.id}>
+                            <td>
+                              {user.name}
+                              {user.needsMoreInfo && (
+                                <OverlayTrigger
+                                  placement="top"
+                                  overlay={
+                                    <Tooltip id={`tooltip-requested-info-${user.id}`}>
+                                      <strong>Requested Info:</strong> {user.requiredInfoMessage || 'Additional information required'}
+                                    </Tooltip>
+                                  }
+                                >
+                                  <Badge bg="info" className="ms-2">Info Requested</Badge>
+                                </OverlayTrigger>
+                              )}
+                            </td>
+                            <td>{user.username}</td>
+                            <td>{user.email}</td>
+                            <td>
+                              <Badge bg={getRoleBadgeVariant(user.role)}>
+                                {getRoleIcon(user.role)} {formatRole(user.role)}
+                              </Badge>
+                            </td>
+                            <td>{formatDate(user.createdAt)}</td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '4px' }}>
+                                <ActionButton 
+                                  variant="primary" 
+                                  icon={<FaInfoCircle />} 
+                                  tooltip="View Details" 
+                                  onClick={() => handleViewDetails(user)} 
+                                />
+                                
+                                {/* Only show these buttons for users not needing more info */}
+                                {!user.needsMoreInfo && (
+                                  <>
+                                    <ActionButton 
+                                      variant="success" 
+                                      icon={<FaCheck />} 
+                                      tooltip="Approve" 
+                                      onClick={() => handleApproveUser(user)} 
+                                    />
+                                    <ActionButton 
+                                      variant="warning" 
+                                      icon={<FaQuestionCircle />} 
+                                      tooltip="Need More Info" 
+                                      onClick={() => handleNeedsMoreInfo(user)} 
+                                    />
+                                    <ActionButton 
+                                      variant="danger" 
+                                      icon={<FaTimes />} 
+                                      tooltip="Reject" 
+                                      onClick={() => handleRejectUser(user)} 
+                                    />
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </div>
+                ) : (
+                  <Alert variant="info">No pending approval requests at this time.</Alert>
+                )}
+              </>
             )}
           </Card.Body>
         </Card>
@@ -1249,10 +1465,22 @@ const UserManagement = () => {
               <p><strong>Created:</strong> {currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleString() : 'N/A'}</p>
               <p><strong>Status:</strong> {currentUser.banned ? 
                 <Badge bg="danger">Banned</Badge> : 
+                !currentUser.approved && currentUser.role !== 'CUSTOMER' ?
+                <Badge bg="warning">Pending Approval</Badge> :
+                currentUser.needsMoreInfo ?
+                <Badge bg="info">Needs More Information</Badge> :
                 <Badge bg="success">Active</Badge>
               }</p>
             </Col>
           </Row>
+          
+          {/* Add information about what was requested if applicable */}
+          {currentUser.needsMoreInfo && currentUser.requiredInfoMessage && (
+            <Alert variant="info" className="mb-4">
+              <h6 className="alert-heading mb-2">Additional Information Requested:</h6>
+              <p className="mb-0">{currentUser.requiredInfoMessage}</p>
+            </Alert>
+          )}
           
           <hr />
           
@@ -1263,13 +1491,102 @@ const UserManagement = () => {
           <Button variant="secondary" onClick={() => setShowDetailsModal(false)}>
             Close
           </Button>
-          <Button variant="primary" onClick={() => {
-            // Set flag to refresh details after we come back
-            setRefreshDetailsAfterEdit(true);
-            setShowDetailsModal(false);
-            handleEditUser(currentUser);
-          }}>
-            Edit User
+          {currentUser.needsMoreInfo ? (
+            <OverlayTrigger
+              placement="top"
+              overlay={
+                <Tooltip id="tooltip-edit-disabled">
+                  User has been asked to provide more information and cannot be edited.
+                </Tooltip>
+              }
+            >
+              <span className="d-inline-block">
+                <Button 
+                  variant="primary" 
+                  disabled
+                >
+                  Edit User
+                </Button>
+              </span>
+            </OverlayTrigger>
+          ) : (
+            <Button 
+              variant="primary" 
+              onClick={() => {
+                // Set flag to refresh details after we come back
+                setRefreshDetailsAfterEdit(true);
+                setShowDetailsModal(false);
+                handleEditUser(currentUser);
+              }}
+            >
+              Edit User
+            </Button>
+          )}
+        </Modal.Footer>
+      </Modal>
+      
+      {/* Reject Modal */}
+      <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Reject User Registration</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p>You are about to reject the registration request for <strong>{currentUser.name}</strong>.</p>
+          <Form.Group className="mb-3">
+            <Form.Label>Rejection Reason</Form.Label>
+            <Form.Control 
+              as="textarea" 
+              rows={3} 
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="Please provide a reason for rejection"
+              required
+            />
+          </Form.Group>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowRejectModal(false)}>
+            Cancel
+          </Button>
+          <Button 
+            variant="danger" 
+            onClick={handleRejectConfirm}
+            disabled={!rejectionReason.trim()}
+          >
+            Reject Registration
+          </Button>
+        </Modal.Footer>
+      </Modal>
+      
+      {/* Needs More Info Modal */}
+      <Modal show={showMoreInfoModal} onHide={() => setShowMoreInfoModal(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Request Additional Information</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p>Request additional information from <strong>{currentUser.name}</strong> before making a decision on their registration.</p>
+          <Form.Group className="mb-3">
+            <Form.Label>Information Required</Form.Label>
+            <Form.Control 
+              as="textarea" 
+              rows={3} 
+              value={moreInfoMessage}
+              onChange={(e) => setMoreInfoMessage(e.target.value)}
+              placeholder="Please specify what additional information is needed"
+              required
+            />
+          </Form.Group>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowMoreInfoModal(false)}>
+            Cancel
+          </Button>
+          <Button 
+            variant="warning" 
+            onClick={handleMoreInfoConfirm}
+            disabled={!moreInfoMessage.trim()}
+          >
+            Request Information
           </Button>
         </Modal.Footer>
       </Modal>
