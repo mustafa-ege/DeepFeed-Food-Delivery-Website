@@ -61,26 +61,12 @@ const RestaurantSelection = () => {
                 if (!response.ok) throw new Error('Failed to fetch restaurants');
                 const data = await response.json();
 
-                // Use the trust score directly from the backend and add review counts
+                // Use the trust score and reviewCount directly from the backend
                 const restaurantsWithTrustScore = data.map(restaurant => {
-                    // Add meaningful review counts based on restaurant
-                    let reviewCount;
-                    if (restaurant.name === "Asian Fusion Delight") {
-                        reviewCount = 156;
-                    } else if (restaurant.name === "DeepFeed Demo Restaurant") {
-                        reviewCount = 89;
-                    } else if (restaurant.name === "Hacettepe University Cafeteria") {
-                        reviewCount = 234;
-                    } else if (restaurant.name === "Second Owner's Restaurant") {
-                        reviewCount = 45;
-                    } else if (restaurant.name === "Budget Bites") {
-                        reviewCount = 12;
-                    }
-
                     return {
                         ...restaurant,
                         trustScore: restaurant.trustScore || 0,
-                        numberOfReviews: reviewCount
+                        numberOfReviews: restaurant.reviewCount || 0 // Use the actual reviewCount from backend
                     };
                 });
 

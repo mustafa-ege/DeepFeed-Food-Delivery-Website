@@ -36,6 +36,12 @@ public class Courier {
 
     private double averageRating;
 
+    // Add review count field
+    private Integer reviewCount = 0;
+
+    // Add total deliveries field
+    private Integer totalDeliveries = 0;
+
     private LocalDateTime createdAt;
 
     private Double latitude;

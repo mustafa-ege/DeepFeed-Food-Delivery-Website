@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from 'react-bootstrap';
+import { FaStar, FaStarHalfAlt, FaRegStar } from 'react-icons/fa';
 
 const RestaurantHeader = ({ restaurant, onBack }) => {
     if (!restaurant) return null;
@@ -11,6 +12,39 @@ const RestaurantHeader = ({ restaurant, onBack }) => {
             ? restaurant.imageUrl
             : `http://localhost:8080/${restaurant.imageUrl}`;
     }
+
+    // Render stars based on rating
+    const renderRatingStars = (rating) => {
+        if (!rating) return <span className="text-muted">No ratings yet</span>;
+        
+        const stars = [];
+        const fullStars = Math.floor(rating);
+        const hasHalfStar = rating % 1 >= 0.5;
+        
+        // Add full stars
+        for (let i = 0; i < fullStars; i++) {
+            stars.push(<FaStar key={`full-${i}`} color="#ffc107" />);
+        }
+        
+        // Add half star if needed
+        if (hasHalfStar) {
+            stars.push(<FaStarHalfAlt key="half" color="#ffc107" />);
+        }
+        
+        // Add empty stars
+        const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
+        for (let i = 0; i < emptyStars; i++) {
+            stars.push(<FaRegStar key={`empty-${i}`} color="#ffc107" />);
+        }
+        
+        return (
+            <div className="d-flex align-items-center">
+                <span className="me-2">{rating.toFixed(1)}</span>
+                <div className="d-flex">{stars}</div>
+                <span className="ms-2">({restaurant.reviewCount || 0})</span>
+            </div>
+        );
+    };
 
     return (
         <div className="restaurant-header mb-4">
@@ -37,6 +71,9 @@ const RestaurantHeader = ({ restaurant, onBack }) => {
                         {/* Details (left) */}
                         <div className="restaurant-details">
                             <h1 className="restaurant-name">{restaurant.name}</h1>
+                            <div className="restaurant-rating mb-2">
+                                {renderRatingStars(restaurant.averageRating)}
+                            </div>
                             <p className="restaurant-description">{restaurant.description}</p>
                         </div>
                         {/* Metadata (right) */}

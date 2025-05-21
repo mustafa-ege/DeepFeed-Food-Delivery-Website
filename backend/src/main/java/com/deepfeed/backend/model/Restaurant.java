@@ -48,6 +48,9 @@ public class Restaurant {
 
     private Float averageRating;
 
+    // Add review count field
+    private Integer reviewCount = 0;
+
     private java.sql.Timestamp createdAt;
 
     private Integer trustScore;
@@ -164,6 +167,14 @@ public class Restaurant {
 
     public void setAverageRating(Float averageRating) {
         this.averageRating = averageRating;
+    }
+
+    public Integer getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(Integer reviewCount) {
+        this.reviewCount = reviewCount;
     }
 
     public java.sql.Timestamp getCreatedAt() {

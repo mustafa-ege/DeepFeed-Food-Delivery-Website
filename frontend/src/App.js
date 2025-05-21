@@ -24,6 +24,9 @@ import DiscountManagement from './components/admin/DiscountManagement';
 import UserManagement from './components/admin/UserManagement';
 import Dashboard from './components/admin/Dashboard';
 import Settings from './components/admin/Settings';
+import RestaurantReviewsManagement from './components/restaurant/RestaurantReviewsManagement';
+import CourierReviewsManagement from './components/courier/CourierReviewsManagement';
+import CourierProfile from './components/courier/CourierProfile';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -201,6 +204,36 @@ function AppContent() {
                         <ProtectedRoute
                             element={<UserManagement />}
                             allowedRoles={['ADMIN']}
+                        />
+                    }
+                />
+
+                <Route
+                    path="/restaurant-reviews"
+                    element={
+                        <ProtectedRoute
+                            element={<RestaurantReviewsManagement />}
+                            allowedRoles={['RESTAURANT_OWNER', 'ADMIN']}
+                        />
+                    }
+                />
+
+                <Route
+                    path="/courier-reviews"
+                    element={
+                        <ProtectedRoute
+                            element={<CourierReviewsManagement />}
+                            allowedRoles={['COURIER', 'ADMIN']}
+                        />
+                    }
+                />
+                
+                <Route
+                    path="/courier/:id"
+                    element={
+                        <ProtectedRoute
+                            element={<CourierProfile />}
+                            allowedRoles={['CUSTOMER', 'COURIER', 'ADMIN']}
                         />
                     }
                 />
