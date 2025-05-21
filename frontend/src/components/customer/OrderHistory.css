@@ -20,8 +20,97 @@
     vertical-align: middle;
 }
 
+/* Status column styles */
+.status-column {
+    width: 140px;
+}
+
+/* Fixed-width status badge */
+.status-badge {
+    width: 140px;
+    display: inline-block;
+    text-align: center;
+}
+
+/* Actions column styles */
+.actions-column {
+    width: 180px;
+}
+
+/* Fixed-width action buttons */
+.action-button {
+    width: 180px;
+    display: block;
+    margin-bottom: 8px;
+    text-align: center;
+    justify-content: center;
+}
+
+/* All interactive elements aligned the same way */
+.status-badge, .action-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Custom badge colors for different statuses */
+.badge-pending {
+    background-color: #ff9800 !important; /* Orange */
+    color: white !important;
+}
+
+.badge-confirmed {
+    background-color: #2196F3 !important; /* Blue */
+    color: white !important;
+}
+
+.badge-in-preparation {
+    background-color: #673AB7 !important; /* Deep Purple */
+    color: white !important;
+}
+
+.badge-ready-for-pickup {
+    background-color: #4CAF50 !important; /* Green */
+    color: white !important;
+}
+
+.badge-delayed {
+    background-color: #FF5722 !important; /* Deep Orange */
+    color: white !important;
+}
+
+.badge-assigned {
+    background-color: #00BCD4 !important; /* Cyan */
+    color: white !important;
+}
+
+.badge-picked-up {
+    background-color: #3F51B5 !important; /* Indigo */
+    color: white !important;
+}
+
+.badge-delivered {
+    background-color: #8BC34A !important; /* Light Green */
+    color: white !important;
+}
+
+.badge-cancelled {
+    background-color: #F44336 !important; /* Red */
+    color: white !important;
+}
+
+.badge-rejected {
+    background-color: #d32f2f !important; /* Dark Red */
+    color: white !important;
+}
+
+.badge-refunded {
+    background-color: #607D8B !important; /* Blue Grey */
+    color: white !important;
+}
+
 .review-actions {
-    min-width: 200px;
+    width: 180px;
 }
 
 .review-actions button {
@@ -38,6 +127,11 @@ tr.needs-review {
     background-color: rgba(255, 243, 205, 0.3);
 }
 
+/* Highlight rows with long preparation time */
+tr.long-preparation {
+    background-color: rgba(253, 126, 20, 0.15);
+}
+
 /* Add a small animation for new orders */
 @keyframes highlightNew {
     from { background-color: rgba(209, 231, 221, 0.5); }
@@ -46,4 +140,16 @@ tr.needs-review {
 
 tr.new-order {
     animation: highlightNew 2s ease-out;
+}
+
+/* Rating window expired message */
+.expired-window-message {
+    width: 180px;
+    padding: 8px 10px;
+    background-color: #f5f5f5;
+    border-radius: 4px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 } 

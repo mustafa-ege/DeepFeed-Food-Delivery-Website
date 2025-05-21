@@ -38,30 +38,61 @@ export function CartProvider({ children }) {
             // First check localStorage
             const storedCustomerId = localStorage.getItem(`customerId_${userId}`);
             if (storedCustomerId) {
-                console.log('Using stored customer ID:', storedCustomerId);
+                console.log('Using stored customer ID from localStorage:', storedCustomerId);
                 setCustomerId(parseInt(storedCustomerId));
                 return parseInt(storedCustomerId);
             }
 
             // If not in localStorage, fetch from API
-            console.log('Fetching from API...');
+            console.log('Fetching customer from API...');
+            
+            // The /by-user/{userId} endpoint automatically creates a customer if one doesn't exist
             const res = await fetch(`/api/customers/by-user/${userId}`);
             if (!res.ok) {
-                throw new Error("Could not find customer for this user.");
+                throw new Error("Could not fetch or create customer for this user.");
             }
+            
             const customer = await res.json();
             console.log('Customer data from API:', customer);
             
             if (customer && customer.id) {
-            setCustomerId(customer.id);
-            localStorage.setItem(`customerId_${userId}`, customer.id);
-            return customer.id;
+                console.log('Successfully got customer ID:', customer.id);
+                setCustomerId(customer.id);
+                localStorage.setItem(`customerId_${userId}`, customer.id);
+                return customer.id;
             } else {
                 throw new Error("Invalid customer data received");
             }
         } catch (err) {
-            console.error("Error loading customer:", err);
-            setError("Customer not found for this user. Please refresh and try again.");
+            console.error("Error loading/creating customer:", err);
+            
+            // Clear any stale customer ID from localStorage
+            localStorage.removeItem(`customerId_${userId}`);
+            
+            // Try the register endpoint as a fallback
+            try {
+                console.log('Attempting to register customer via POST...');
+                const registerRes = await fetch(`/api/customers/register?userId=${userId}&address=`, {
+                    method: 'POST'
+                });
+                
+                if (!registerRes.ok) {
+                    throw new Error("Failed to register customer");
+                }
+                
+                const newCustomer = await registerRes.json();
+                console.log('Successfully registered new customer:', newCustomer);
+                
+                if (newCustomer && newCustomer.id) {
+                    setCustomerId(newCustomer.id);
+                    localStorage.setItem(`customerId_${userId}`, newCustomer.id);
+                    return newCustomer.id;
+                }
+            } catch (registerErr) {
+                console.error("Failed fallback registration:", registerErr);
+            }
+            
+            setError("Could not create customer profile. Please try again or contact support.");
             return null;
         }
     };
@@ -166,12 +197,15 @@ export function CartProvider({ children }) {
         try {
             // Use provided ID or get the current customer ID
             let id = custId;
-            if (!id) {
+            if (!id && id !== 0) {  // Allow for customer ID 0 if that's valid
+                console.log('No customer ID provided, getting current customer ID');
                 id = await getCurrentCustomerId();
-                if (!id) {
+                if (!id && id !== 0) {
                     throw new Error('Please log in to add items to your cart');
                 }
             }
+            
+            console.log('Using customer ID for cart operation:', id);
 
             const formData = new URLSearchParams();
             formData.append("customerId", id);

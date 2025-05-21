@@ -1,10 +1,12 @@
 import React, { useContext } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import { SettingsContext } from '../../context/SettingsContext';
 import { Alert, Spinner } from 'react-bootstrap';
 
 const ProtectedRoute = ({ element, allowedRoles }) => {
-  const { currentUser, loading } = useContext(AuthContext);
+  const { currentUser, loading, hasRole } = useContext(AuthContext);
+  const { settings } = useContext(SettingsContext);
   
   // Show loading spinner while checking auth state
   if (loading) {
@@ -20,6 +22,11 @@ const ProtectedRoute = ({ element, allowedRoles }) => {
   // If no user is logged in, redirect to login
   if (!currentUser) {
     return <Navigate to="/login" replace />;
+  }
+  
+  // Check for maintenance mode - only show site if user is admin or maintenance mode is off
+  if (settings?.maintenanceMode && !hasRole('ADMIN')) {
+    return <Navigate to="/maintenance" replace />;
   }
   
   // If allowedRoles is provided, check if the current user has one of the allowed roles

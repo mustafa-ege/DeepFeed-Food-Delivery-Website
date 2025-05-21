@@ -1,7 +1,7 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useContext } from 'react';
 import axios from 'axios';
 
-export const AuthContext = createContext(); //
+export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => { // ✅
   const [currentUser, setCurrentUser] = useState(null);
@@ -160,3 +160,11 @@ export const AuthProvider = ({ children }) => { // ✅
   );
 };
 
+// Custom hook to use the auth context
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};

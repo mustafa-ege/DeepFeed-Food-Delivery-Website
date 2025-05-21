@@ -7,8 +7,13 @@ import { clearRestaurantId } from './utils/restaurantUtils';
 // Context Providers
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
+import { SettingsProvider } from './context/SettingsContext';
 import { useContext } from 'react';
 import { AuthContext } from './context/AuthContext';
+import { SettingsContext } from './context/SettingsContext';
+
+// Maintenance Mode
+import MaintenanceMode from './components/MaintenanceMode';
 
 // Components
 import Header from './components/Header';
@@ -39,7 +44,8 @@ import OrderHistory from './components/customer/OrderHistory';
 import OrderConfirmation from './components/cart/OrderConfirmation';
 
 function AppContent() {
-    const { loading } = useContext(AuthContext);
+    const { loading, hasRole } = useContext(AuthContext);
+    const { settings } = useContext(SettingsContext);
 
     useEffect(() => {
         // Clear restaurantId from localStorage when app loads
@@ -50,6 +56,9 @@ function AppContent() {
     if (loading) {
         return <div className="text-center p-5">Loading user...</div>; // ⬅️ simple loading message
     }
+
+    // We'll handle maintenance mode differently inside the router
+    // This allows login page to be accessible even in maintenance mode
 
   return (
       <CartProvider>
@@ -65,6 +74,9 @@ function AppContent() {
                 <Route path="/login" element={<LoginRedirect />} />
                 
                 <Route path="/signup" element={<Signup />} />
+                
+                {/* Maintenance mode screen - will be shown for all routes except login/signup when maintenance mode is on */}
+                <Route path="/maintenance" element={<MaintenanceMode />} />
                 
                 {/* Protected routes */}
                 <Route 
@@ -269,7 +281,9 @@ function AppContent() {
 function App() {
   return (
     <AuthProvider>
-      <AppContent />
+      <SettingsProvider>
+        <AppContent />
+      </SettingsProvider>
     </AuthProvider>
   );
 }

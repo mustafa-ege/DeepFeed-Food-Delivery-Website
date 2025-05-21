@@ -2,9 +2,10 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import axios from 'axios';
-import { Button, Spinner, Form } from 'react-bootstrap';
-import { FaFireAlt, FaTag } from 'react-icons/fa';
+import { Button, Spinner, Form, Alert } from 'react-bootstrap';
+import { FaFireAlt, FaTag, FaTruck } from 'react-icons/fa';
 import '../../styles/CartSidebar.css';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080';
@@ -22,6 +23,7 @@ const CartSidebar = () => {
     } = useCart();
 
     const { currentUser } = useContext(AuthContext);
+    const { settings } = useSettings();
     const [checkoutLoading, setCheckoutLoading] = useState(false);
     const [customerId, setCustomerId] = useState(null);
     const [discountCode, setDiscountCode] = useState('');
@@ -115,7 +117,15 @@ const CartSidebar = () => {
     );
 
     const discountAmount = appliedDiscount?.amount || 0;
-    const total = subtotal - discountAmount;
+    const minOrderAmount = parseFloat(settings?.minOrderAmount || 0);
+    const deliveryFee = parseFloat(settings?.deliveryFee || 0);
+    
+    // Apply delivery fee only when subtotal is more than minOrderAmount
+    const showDeliveryFee = subtotal > 0;
+    const appliedDeliveryFee = subtotal > 0 ? deliveryFee : 0;
+    
+    const total = subtotal - discountAmount + appliedDeliveryFee;
+    const isOrderBelowMinimum = subtotal > 0 && subtotal < minOrderAmount;
 
     const totalCalories = cart?.cartItems.reduce((acc, item) =>
         acc + (item.menuItem?.calories || 0) * item.quantity, 0
@@ -263,6 +273,15 @@ const CartSidebar = () => {
                                         <span>-${discountAmount.toFixed(2)}</span>
                                     </div>
                                 )}
+                                {showDeliveryFee && (
+                                    <div className="summary-row">
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                            <FaTruck style={{ color: '#6c757d' }} />
+                                            <span>Delivery Fee:</span>
+                                        </span>
+                                        <span>${appliedDeliveryFee.toFixed(2)}</span>
+                                    </div>
+                                )}
                                 <div className="summary-row total">
                                     <span>Total:</span>
                                     <span>${total.toFixed(2)}</span>
@@ -274,6 +293,15 @@ const CartSidebar = () => {
                                         <strong>{totalCalories} cal</strong>
                                     </span>
                                 </div>
+                                
+                                {isOrderBelowMinimum && (
+                                    <Alert variant="warning" className="mt-3 mb-0">
+                                        <small>
+                                            Minimum order amount is ${minOrderAmount.toFixed(2)}. 
+                                            Please add ${(minOrderAmount - subtotal).toFixed(2)} more to proceed.
+                                        </small>
+                                    </Alert>
+                                )}
                             </div>
 
                             <div className="cart-actions">
@@ -290,7 +318,7 @@ const CartSidebar = () => {
                                     variant="primary"
                                     className="checkout-btn"
                                     onClick={handleCheckout}
-                                    disabled={loading || checkoutLoading}
+                                    disabled={loading || checkoutLoading || isOrderBelowMinimum}
                                 >
                                     {checkoutLoading ? (
                                         <>

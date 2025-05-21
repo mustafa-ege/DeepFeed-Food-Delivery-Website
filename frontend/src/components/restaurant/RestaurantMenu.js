@@ -52,6 +52,26 @@ const RestaurantMenu = () => {
 
     // We no longer need this useEffect since reviews are handled by RestaurantReviews component
 
+    const [customerId, setCustomerId] = useState(null);
+    
+    // Fetch customer ID when user is available
+    useEffect(() => {
+        if (!currentUser?.userId) return;
+        
+        const fetchCustomerId = async () => {
+            try {
+                const response = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
+                if (response.data && response.data.id) {
+                    setCustomerId(response.data.id);
+                }
+            } catch (err) {
+                console.error('Failed to fetch customer ID:', err);
+            }
+        };
+        
+        fetchCustomerId();
+    }, [currentUser?.userId]);
+
     const handleAddToCart = async (item) => {
         if (!currentUser) {
             setShowLoginModal(true);
@@ -60,7 +80,8 @@ const RestaurantMenu = () => {
 
         try {
             setAddingItemId(item.id);
-            await addToCart(null, item.id, 1, '');
+            // Pass the customerId explicitly to prevent "Customer not found" error
+            await addToCart(customerId, item.id, 1, '');
         } catch (err) {
             console.error("Error adding to cart:", err);
             setError("Could not add item to cart: " + err.message);
