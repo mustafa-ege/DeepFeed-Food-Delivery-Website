@@ -1,0 +1,120 @@
+package com.deepfeed.backend.controller;
+
+import com.deepfeed.backend.model.Review;
+import com.deepfeed.backend.model.dto.ReviewDTO;
+import com.deepfeed.backend.service.ReviewService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/reviews")
+@RequiredArgsConstructor
+public class ReviewController {
+
+    private final ReviewService reviewService;
+
+    @PostMapping
+    public ResponseEntity<Review> createReview(@Valid @RequestBody ReviewDTO reviewDTO) {
+        // Check that exactly one of restaurantId or courierId is provided
+        if ((reviewDTO.getRestaurantId() == null && reviewDTO.getCourierId() == null) || 
+            (reviewDTO.getRestaurantId() != null && reviewDTO.getCourierId() != null)) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Review createdReview;
+        if (reviewDTO.getRestaurantId() != null) {
+            // Restaurant review
+            createdReview = reviewService.createRestaurantReview(
+                reviewDTO.getCustomerId(),
+                reviewDTO.getOrderId(),
+                reviewDTO.getRestaurantId(),
+                reviewDTO.getRating(),
+                reviewDTO.getComment()
+            );
+        } else {
+            // Courier review
+            createdReview = reviewService.createCourierReview(
+                reviewDTO.getCustomerId(),
+                reviewDTO.getOrderId(),
+                reviewDTO.getCourierId(),
+                reviewDTO.getRating(),
+                reviewDTO.getComment()
+            );
+        }
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdReview);
+    }
+
+    @GetMapping("/{reviewId}")
+    public ResponseEntity<Review> getReviewById(@PathVariable Long reviewId) {
+        return ResponseEntity.ok(reviewService.getReviewById(reviewId));
+    }
+
+    @GetMapping("/restaurant/{restaurantId}")
+    public ResponseEntity<List<Review>> getRestaurantReviews(@PathVariable Long restaurantId) {
+        return ResponseEntity.ok(reviewService.getRestaurantReviews(restaurantId));
+    }
+
+    @GetMapping("/courier/{courierId}")
+    public ResponseEntity<List<Review>> getCourierReviews(@PathVariable Long courierId) {
+        return ResponseEntity.ok(reviewService.getCourierReviews(courierId));
+    }
+
+    @GetMapping("/customer/{customerId}")
+    public ResponseEntity<List<Review>> getCustomerReviews(@PathVariable Long customerId) {
+        return ResponseEntity.ok(reviewService.getCustomerReviews(customerId));
+    }
+
+    @GetMapping("/order/{orderId}")
+    public ResponseEntity<List<Review>> getOrderReviews(@PathVariable Long orderId) {
+        return ResponseEntity.ok(reviewService.getOrderReviews(orderId));
+    }
+
+    @GetMapping("/can-review")
+    public ResponseEntity<Map<String, Boolean>> canReview(
+            @RequestParam Long customerId, 
+            @RequestParam Long orderId) {
+        
+        boolean canReviewRestaurant = reviewService.canReviewRestaurant(customerId, orderId);
+        boolean canReviewCourier = reviewService.canReviewCourier(customerId, orderId);
+        
+        Map<String, Boolean> response = Map.of(
+            "canReviewRestaurant", canReviewRestaurant,
+            "canReviewCourier", canReviewCourier
+        );
+        
+        return ResponseEntity.ok(response);
+    }
+
+    // Admin/moderator endpoints
+    
+    @DeleteMapping("/{reviewId}")
+    public ResponseEntity<Void> deleteReview(@PathVariable Long reviewId) {
+        reviewService.deleteReview(reviewId);
+        return ResponseEntity.noContent().build();
+    }
+    
+    @PutMapping("/{reviewId}")
+    public ResponseEntity<Review> updateReview(
+            @PathVariable Long reviewId,
+            @RequestBody Map<String, Object> updates) {
+        
+        Integer rating = updates.containsKey("rating") ? 
+                Integer.valueOf(updates.get("rating").toString()) : null;
+        
+        String comment = updates.containsKey("comment") ? 
+                updates.get("comment").toString() : null;
+        
+        Boolean isModerated = updates.containsKey("isModerated") ? 
+                Boolean.valueOf(updates.get("isModerated").toString()) : null;
+        
+        Review updatedReview = reviewService.updateReview(reviewId, rating, comment, isModerated);
+        return ResponseEntity.ok(updatedReview);
+    }
+} 

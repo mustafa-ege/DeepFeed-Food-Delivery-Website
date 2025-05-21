@@ -579,6 +579,22 @@ public class DataInitializer {
             restaurant.setTrustScore(trustScore);
             restaurant.setLatitude(39.92077); // Sample location: Ankara
             restaurant.setLongitude(32.85411);
+            
+            // Set review count based on restaurant name to match UI
+            if (name.equals("Asian Fusion Delight")) {
+                restaurant.setReviewCount(156);
+            } else if (name.equals("DeepFeed Demo Restaurant")) {
+                restaurant.setReviewCount(89);
+            } else if (name.equals("Hacettepe University Cafeteria")) {
+                restaurant.setReviewCount(234);
+            } else if (name.equals("Second Owner's Restaurant")) {
+                restaurant.setReviewCount(45);
+            } else if (name.equals("Budget Bites")) {
+                restaurant.setReviewCount(12);
+            } else {
+                restaurant.setReviewCount(0);
+            }
+            
             // Set dietary tags based on cuisine type
             List<String> tags = new ArrayList<>();
 
@@ -1066,6 +1082,10 @@ public Courier createCourier(String name, String username, String email, String 
     courier.setPhoneNumber(phoneNumber);
     courier.setVehicleDetails(vehicleDetails != null ? vehicleDetails : "Electric Scooter");
     courier.setAverageRating(4.7);
+    
+    // Set review count
+    courier.setReviewCount(58); // Default value for a decent number of reviews
+    
     courier.setLatitude(latitude);
     courier.setLongitude(longitude);
     courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
@@ -1096,20 +1116,11 @@ public Courier createCourier(String name, String username, String email, String 
         courier.setUser(courierUser);
         courier.setVehicleDetails("Default vehicle details");
         courier.setAverageRating(4.5);
+        courier.setReviewCount(45); // Add a review count
         courier.setPhoneNumber("555-123-1234");
         courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
-        courier.setLatitude(39.92077); // Sample location: Ankara
+        courier.setLatitude(39.92077);
         courier.setLongitude(32.85411);
-
-        // Find the DeepFeed Demo Restaurant instead of using a hardcoded ID
-        Restaurant demoRestaurant = restaurantRepository.findByName("DeepFeed Demo Restaurant")
-                .orElseGet(() -> {
-                    // If not found by name, fallback to ID 1
-                    return restaurantRepository.findById(1L)
-                            .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: DeepFeed Demo Restaurant"));
-                });
-        
-        courier.addRestaurant(demoRestaurant);
 
         return courierRepository.save(courier);
     }

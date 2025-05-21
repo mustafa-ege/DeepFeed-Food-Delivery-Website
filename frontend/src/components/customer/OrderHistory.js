@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { Container, Card, Table, Badge, Spinner, Alert } from 'react-bootstrap';
+import { Container, Card, Table, Badge, Spinner, Alert, Button, Modal } from 'react-bootstrap';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
+import ReviewForm from './ReviewForm';
 
 const OrderHistory = () => {
     const { currentUser } = useContext(AuthContext);
@@ -9,6 +10,13 @@ const OrderHistory = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [customerId, setCustomerId] = useState(null);
+    const [reviewableOrders, setReviewableOrders] = useState({});
+    
+    // For the review modal
+    const [showReviewModal, setShowReviewModal] = useState(false);
+    const [selectedOrderId, setSelectedOrderId] = useState(null);
+    const [selectedEntityId, setSelectedEntityId] = useState(null);
+    const [selectedEntityType, setSelectedEntityType] = useState(null);
 
     useEffect(() => {
         const fetchCustomerId = async () => {
@@ -26,25 +34,66 @@ const OrderHistory = () => {
         fetchCustomerId();
     }, [currentUser]);
 
+    const fetchOrders = async () => {
+        if (!customerId) return;
+
+        try {
+            setLoading(true);
+            const response = await axios.get(`/api/orders/by-customer/${customerId}`);
+            setOrders(response.data);
+            
+            // Check which orders can be reviewed
+            await checkReviewableOrders(response.data);
+            
+            setError(null);
+        } catch (err) {
+            console.error('Error fetching orders:', err);
+            setError('Failed to load order history');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const fetchOrders = async () => {
-            if (!customerId) return;
-
-            try {
-                setLoading(true);
-                const response = await axios.get(`/api/orders/by-customer/${customerId}`);
-                setOrders(response.data);
-                setError(null);
-            } catch (err) {
-                console.error('Error fetching orders:', err);
-                setError('Failed to load order history');
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchOrders();
     }, [customerId]);
+
+    // Check which orders can be reviewed
+    const checkReviewableOrders = async (orders) => {
+        try {
+            // Filter delivered orders
+            const deliveredOrders = orders.filter(order => 
+                order.orderStatus === 'DELIVERED'
+            );
+            
+            // Create a map to store review status for each order
+            const reviewStatus = {};
+            
+            // Check review status for each delivered order
+            for (const order of deliveredOrders) {
+                try {
+                    const response = await axios.get(`/api/reviews/can-review`, {
+                        params: {
+                            customerId: customerId,
+                            orderId: order.orderId
+                        }
+                    });
+                    
+                    reviewStatus[order.orderId] = response.data;
+                } catch (error) {
+                    console.error(`Error checking review status for order ${order.orderId}:`, error);
+                    reviewStatus[order.orderId] = { 
+                        canReviewRestaurant: false, 
+                        canReviewCourier: false 
+                    };
+                }
+            }
+            
+            setReviewableOrders(reviewStatus);
+        } catch (error) {
+            console.error('Error checking reviewable orders:', error);
+        }
+    };
 
     const getStatusBadgeVariant = (status) => {
         switch (status) {
@@ -64,6 +113,22 @@ const OrderHistory = () => {
     const formatDateTime = (timestamp) => {
         if (!timestamp) return 'N/A';
         return new Date(timestamp).toLocaleString();
+    };
+
+    // Open the review modal
+    const handleReviewClick = (orderId, entityId, entityType) => {
+        setSelectedOrderId(orderId);
+        setSelectedEntityId(entityId);
+        setSelectedEntityType(entityType);
+        setShowReviewModal(true);
+    };
+
+    // Handle review submission
+    const handleReviewSubmitted = () => {
+        setShowReviewModal(false);
+        
+        // Update the reviewable orders
+        fetchOrders();
     };
 
     if (loading) {
@@ -100,6 +165,7 @@ const OrderHistory = () => {
                             <th>Status</th>
                             <th>Placed At</th>
                             <th>Delivery Address</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -122,11 +188,65 @@ const OrderHistory = () => {
                                 </td>
                                 <td>{formatDateTime(order.placedAt)}</td>
                                 <td>{order.deliveryAddress}</td>
+                                <td>
+                                    {order.orderStatus === 'DELIVERED' && reviewableOrders[order.orderId] && (
+                                        <div className="d-flex flex-column">
+                                            {reviewableOrders[order.orderId].canReviewRestaurant && (
+                                                <Button 
+                                                    variant="outline-primary" 
+                                                    size="sm" 
+                                                    className="mb-1"
+                                                    onClick={() => handleReviewClick(
+                                                        order.orderId, 
+                                                        order.restaurant.id, 
+                                                        'restaurant'
+                                                    )}
+                                                >
+                                                    Rate Restaurant
+                                                </Button>
+                                            )}
+                                            
+                                            {order.courier && reviewableOrders[order.orderId].canReviewCourier && (
+                                                <Button 
+                                                    variant="outline-primary" 
+                                                    size="sm"
+                                                    onClick={() => handleReviewClick(
+                                                        order.orderId,
+                                                        order.courier.id,
+                                                        'courier'
+                                                    )}
+                                                >
+                                                    Rate Courier
+                                                </Button>
+                                            )}
+                                        </div>
+                                    )}
+                                </td>
                             </tr>
                         ))}
                     </tbody>
                 </Table>
             )}
+            
+            {/* Review Modal */}
+            <Modal show={showReviewModal} onHide={() => setShowReviewModal(false)}>
+                <Modal.Header closeButton>
+                    <Modal.Title>
+                        Leave a Review
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    {customerId && selectedOrderId && selectedEntityId && selectedEntityType && (
+                        <ReviewForm 
+                            customerId={customerId}
+                            orderId={selectedOrderId}
+                            entityId={selectedEntityId}
+                            entityType={selectedEntityType}
+                            onReviewSubmitted={handleReviewSubmitted}
+                        />
+                    )}
+                </Modal.Body>
+            </Modal>
         </Container>
     );
 };

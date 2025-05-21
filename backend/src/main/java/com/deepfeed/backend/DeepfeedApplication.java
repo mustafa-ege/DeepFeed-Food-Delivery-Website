@@ -26,7 +26,7 @@ public class DeepfeedApplication implements CommandLineRunner {
 	public static void main(String[] args) {
 		SpringApplication.run(DeepfeedApplication.class, args);  // Start the Spring Boot application
 	}
-
+		
 	// This method is automatically called when the application starts
 	@Override
 	public void run(String... args) throws Exception {
