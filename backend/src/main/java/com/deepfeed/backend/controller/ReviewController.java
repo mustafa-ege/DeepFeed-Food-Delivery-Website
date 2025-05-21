@@ -123,4 +123,33 @@ public class ReviewController {
         Review updatedReview = reviewService.updateReview(reviewId, rating, comment, isModerated);
         return ResponseEntity.ok(updatedReview);
     }
+    
+    // New endpoint for customers to edit their own reviews
+    @PutMapping("/customer/{customerId}/edit/{reviewId}")
+    public ResponseEntity<?> editCustomerReview(
+            @PathVariable Long customerId,
+            @PathVariable Long reviewId,
+            @RequestBody Map<String, Object> updates) {
+        
+        // Get the review
+        Review review = reviewService.getReviewById(reviewId);
+        
+        // Check if review belongs to customer
+        if (!review.getCustomer().getId().equals(customerId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", "You can only edit your own reviews"));
+        }
+        
+        // Extract data from request
+        Integer rating = updates.containsKey("rating") ? 
+                Integer.valueOf(updates.get("rating").toString()) : null;
+        
+        String comment = updates.containsKey("comment") ? 
+                updates.get("comment").toString() : null;
+        
+        // Update the review
+        Review updatedReview = reviewService.updateReview(reviewId, rating, comment, null);
+        
+        return ResponseEntity.ok(updatedReview);
+    }
 } 

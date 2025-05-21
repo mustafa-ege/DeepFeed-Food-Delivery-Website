@@ -242,6 +242,11 @@ public class ReviewServiceImpl implements ReviewService {
         if (review.getRestaurant() != null) {
             updateRestaurantAverageRating(review.getRestaurant().getId());
         }
+        
+        // If it was a courier review, update the courier's average rating
+        if (review.getCourier() != null) {
+            updateCourierAverageRating(review.getCourier().getId());
+        }
     }
 
     @Override
@@ -268,6 +273,11 @@ public class ReviewServiceImpl implements ReviewService {
         // If it's a restaurant review and rating changed, update the restaurant's average
         if (review.getRestaurant() != null && rating != null) {
             updateRestaurantAverageRating(review.getRestaurant().getId());
+        }
+        
+        // If it's a courier review and rating changed, update the courier's average
+        if (review.getCourier() != null && rating != null) {
+            updateCourierAverageRating(review.getCourier().getId());
         }
         
         return updatedReview;

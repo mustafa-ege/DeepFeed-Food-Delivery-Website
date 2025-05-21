@@ -1,0 +1,90 @@
+.review-form-card {
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.review-form-card:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.star-rating {
+    margin: 10px 0;
+    gap: 10px;
+}
+
+.star-label {
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.2s ease;
+}
+
+.star-label:hover {
+    transform: scale(1.1);
+}
+
+.star-label input {
+    display: none;
+}
+
+.star-label svg {
+    color: #e4e5e9;
+    transition: color 0.2s ease;
+}
+
+.star-label.active svg {
+    color: #ffc107;
+}
+
+.rating-text {
+    font-weight: 500;
+    color: #6c757d;
+}
+
+.review-textarea {
+    border-radius: 8px;
+    resize: none;
+    transition: all 0.3s ease;
+}
+
+.review-textarea:focus {
+    box-shadow: 0 0 0 0.25rem rgba(0, 123, 255, 0.15);
+}
+
+.submit-button {
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    padding: 10px;
+    font-weight: 500;
+}
+
+.submit-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.entity-icon {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    margin-bottom: 15px;
+}
+
+.restaurant-icon {
+    background-color: rgba(25, 135, 84, 0.15);
+    color: #198754;
+}
+
+.courier-icon {
+    background-color: rgba(13, 202, 240, 0.15);
+    color: #0dcaf0;
+}
+
+.review-success {
+    border-left: 4px solid #198754;
+    background-color: #f8fff9;
+    border-radius: 8px;
+} 

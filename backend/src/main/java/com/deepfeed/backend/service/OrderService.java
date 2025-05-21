@@ -16,6 +16,8 @@ public interface OrderService {
     // Gets all orders for a specific customer
     List<Order> getOrdersByCustomer(Long customerId);
 
+    // Gets all orders for a specific customer by customerId
+    List<Order> getOrdersByCustomerId(Long customerId);
 
     // Gets a specific order by ID
     Order getOrderById(Long orderId);

@@ -8,8 +8,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.deepfeed.backend.model.Review;
+import com.deepfeed.backend.repository.ReviewRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -17,6 +23,8 @@ import java.util.List;
 public class OrderController {
 
     private final OrderService orderService;
+    @Autowired
+    private ReviewRepository reviewRepository;
 
     @PostMapping("/place")
     public ResponseEntity<Order> placeOrder(
@@ -54,6 +62,58 @@ public class OrderController {
     @GetMapping("/by-restaurant-owner/{ownerUserId}")
     public ResponseEntity<List<Order>> getOrdersByRestaurantOwner(@PathVariable Long ownerUserId) {
         return ResponseEntity.ok(orderService.getOrdersByRestaurantOwner(ownerUserId));
+    }
+
+    @GetMapping("/by-customer/{customerId}/with-reviews")
+    public ResponseEntity<List<Map<String, Object>>> getOrdersWithReviewInfo(@PathVariable Long customerId) {
+        try {
+            // First get all customer orders
+            List<Order> customerOrders = orderService.getOrdersByCustomerId(customerId);
+            List<Map<String, Object>> ordersWithReviews = new ArrayList<>();
+            
+            for (Order order : customerOrders) {
+                Map<String, Object> orderData = new HashMap<>();
+                // Copy basic order data
+                orderData.put("order", order);
+                
+                // Only check review status for delivered orders
+                if (order.getOrderStatus() == OrderStatus.DELIVERED) {
+                    // Check if customer can review restaurant/courier
+                    boolean canReviewRestaurant = !reviewRepository.existsByOrderOrderIdAndRestaurantIsNotNull(order.getOrderId());
+                    boolean canReviewCourier = order.getCourier() != null && 
+                                             !reviewRepository.existsByOrderOrderIdAndCourierIsNotNull(order.getOrderId());
+                    
+                    orderData.put("canReviewRestaurant", canReviewRestaurant);
+                    orderData.put("canReviewCourier", canReviewCourier);
+                    
+                    // Get existing reviews for this order
+                    List<Review> orderReviews = reviewRepository.findByOrderOrderId(order.getOrderId());
+                    if (!orderReviews.isEmpty()) {
+                        Review restaurantReview = orderReviews.stream()
+                            .filter(r -> r.getReviewType() != null && r.getReviewType().equals("RESTAURANT"))
+                            .findFirst().orElse(null);
+                        
+                        Review courierReview = orderReviews.stream()
+                            .filter(r -> r.getReviewType() != null && r.getReviewType().equals("COURIER"))
+                            .findFirst().orElse(null);
+                        
+                        if (restaurantReview != null) {
+                            orderData.put("restaurantReview", restaurantReview);
+                        }
+                        
+                        if (courierReview != null) {
+                            orderData.put("courierReview", courierReview);
+                        }
+                    }
+                }
+                
+                ordersWithReviews.add(orderData);
+            }
+            
+            return ResponseEntity.ok(ordersWithReviews);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
 
 }

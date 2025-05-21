@@ -86,7 +86,7 @@ const CourierDashboard = () => {
   const fetchCourierData = async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`/api/courier/${courier.id}`);
+      const response = await axios.get(`/api/couriers/${courier.id}`);
       setCourier(response.data);
     } catch (err) {
       console.error('Error fetching courier data:', err);
@@ -517,7 +517,7 @@ const CourierDashboard = () => {
                     <div className="d-flex align-items-center">
                       <FaStar className="text-warning me-1" />
                       <span className="fw-bold">{courier.averageRating.toFixed(1)}</span>
-                      <span className="text-muted ms-2">({orderHistory.length} deliveries)</span>
+                      <span className="text-muted ms-2">({courier.totalDeliveries || 0} deliveries)</span>
                     </div>
                   </div>
                 </div>
