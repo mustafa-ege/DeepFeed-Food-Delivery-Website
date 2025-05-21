@@ -38,12 +38,14 @@ const Header = () => {
 
             <Col md="auto">
               <div className="nav-links d-flex align-items-center gap-3">
-                <Link
-                    to="/"
-                    className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}
-                >
-                  Dashboard
-                </Link>
+                {!currentUser && (
+                  <Link
+                      to="/"
+                      className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}
+                  >
+                    Dashboard
+                  </Link>
+                )}
                 
                 {currentUser && (
                   <>

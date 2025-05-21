@@ -1,6 +1,7 @@
 package com.deepfeed.backend.repository;
 
 import com.deepfeed.backend.model.User;
+import com.deepfeed.backend.model.enums.UserRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -17,6 +18,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
 
     List<User> findByNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(String name, String username);
+
+    List<User> findByRole(UserRole role);
 }
 
 

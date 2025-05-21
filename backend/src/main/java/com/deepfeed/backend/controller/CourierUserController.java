@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/courier")
@@ -86,6 +87,17 @@ public class CourierUserController {
         return ResponseEntity.ok(acceptedOrder);
     }
 
+    // Reject an order
+    @PatchMapping("/{courierId}/orders/{orderId}/reject")
+    public ResponseEntity<Order> rejectOrder(@PathVariable Long courierId, @PathVariable Long orderId) {
+        try {
+            Order rejectedOrder = courierService.rejectOrder(courierId, orderId);
+            return ResponseEntity.ok(rejectedOrder);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(null);
+        }
+    }
+
     // Update order status (PICKED_UP, DELIVERED, etc.)
     @PutMapping("/{courierId}/orders/{orderId}/status")
     public ResponseEntity<Order> updateOrderStatus(@PathVariable Long courierId,
@@ -119,28 +131,72 @@ public class CourierUserController {
     // Get courier's current orders
     @GetMapping("/{courierId}/orders/current")
     public ResponseEntity<List<Order>> getCurrentOrders(@PathVariable Long courierId) {
-        Optional<Courier> courierOptional = courierService.getCourierById(courierId);
-        if (courierOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        try {
+            Optional<Courier> courierOptional = courierService.getCourierById(courierId);
+            if (courierOptional.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            
+            Courier courier = courierOptional.get();
+            Set<Restaurant> registeredRestaurants = courier.getRegisteredRestaurants();
+            if (registeredRestaurants.isEmpty()) {
+                return ResponseEntity.ok(List.of()); // Return empty list if no registered restaurants
+            }
+            
+            // Get restaurant IDs
+            List<Long> restaurantIds = registeredRestaurants.stream()
+                    .map(Restaurant::getId)
+                    .toList();
+                    
+            List<OrderStatus> currentStatuses = List.of(OrderStatus.ASSIGNED_TO_COURIER, OrderStatus.PICKED_UP);
+            
+            // Find orders that are assigned to this courier AND from restaurants the courier is registered with
+            List<Order> currentOrders = orderService.getOrdersByCourierAndOrderStatuses(courierId, currentStatuses);
+            
+            // Filter to only include orders from restaurants the courier is registered with
+            List<Order> filteredOrders = currentOrders.stream()
+                    .filter(order -> restaurantIds.contains(order.getRestaurant().getId()))
+                    .toList();
+    
+            return ResponseEntity.ok(filteredOrders);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
         }
-
-        List<OrderStatus> currentStatuses = List.of(OrderStatus.ASSIGNED_TO_COURIER, OrderStatus.PICKED_UP);
-        List<Order> currentOrders = orderService.getOrdersByCourierAndOrderStatuses(courierId, currentStatuses);
-
-        return ResponseEntity.ok(currentOrders);
     }
 
     @GetMapping("/{courierId}/orders/history")
     public ResponseEntity<List<Order>> getOrderHistory(@PathVariable Long courierId) {
-        Optional<Courier> courierOptional = courierService.getCourierById(courierId);
-        if (courierOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        try {
+            Optional<Courier> courierOptional = courierService.getCourierById(courierId);
+            if (courierOptional.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            
+            Courier courier = courierOptional.get();
+            Set<Restaurant> registeredRestaurants = courier.getRegisteredRestaurants();
+            if (registeredRestaurants.isEmpty()) {
+                return ResponseEntity.ok(List.of()); // Return empty list if no registered restaurants
+            }
+            
+            // Get restaurant IDs
+            List<Long> restaurantIds = registeredRestaurants.stream()
+                    .map(Restaurant::getId)
+                    .toList();
+    
+            List<OrderStatus> historyStatuses = List.of(OrderStatus.DELIVERED);
+            
+            // Find delivered orders assigned to this courier
+            List<Order> orderHistory = orderService.getOrdersByCourierAndOrderStatuses(courierId, historyStatuses);
+            
+            // Filter to only include orders from restaurants the courier is registered with
+            List<Order> filteredHistory = orderHistory.stream()
+                    .filter(order -> restaurantIds.contains(order.getRestaurant().getId()))
+                    .toList();
+    
+            return ResponseEntity.ok(filteredHistory);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
         }
-
-        List<OrderStatus> historyStatuses = List.of(OrderStatus.DELIVERED);
-        List<Order> orderHistory = orderService.getOrdersByCourierAndOrderStatuses(courierId, historyStatuses);
-
-        return ResponseEntity.ok(orderHistory);
     }
 
 
@@ -151,11 +207,25 @@ public class CourierUserController {
         if (restaurantOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
+        
+        // Check if courier already registered to this restaurant
+        Optional<Courier> courierOptional = courierService.getCourierById(courierId);
+        if (courierOptional.isPresent()) {
+            Courier courier = courierOptional.get();
+            if (courier.getRegisteredRestaurants().contains(restaurantOptional.get())) {
+                return ResponseEntity.ok("Courier is already registered to this restaurant.");
+            }
+            
+            // Check if courier has reached the limit
+            if (courier.getRegisteredRestaurants().size() >= 10) {
+                return ResponseEntity.badRequest().body("Courier has reached the maximum number of restaurant registrations (10).");
+            }
+        }
 
         boolean registered = courierService.registerToRestaurant(courierId, restaurantOptional.get());
 
         if (!registered) {
-            return ResponseEntity.badRequest().body("Courier already registered to 5 restaurants or invalid data.");
+            return ResponseEntity.badRequest().body("Failed to register courier to restaurant. Please try again.");
         }
 
         return ResponseEntity.ok("Courier registered to restaurant successfully.");

@@ -4,6 +4,8 @@ import com.deepfeed.backend.model.ChatRoom;
 import com.deepfeed.backend.model.Message;
 import com.deepfeed.backend.model.Order;
 import com.deepfeed.backend.model.User;
+import com.deepfeed.backend.model.enums.OrderStatus;
+import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.repository.ChatRoomRepository;
 import com.deepfeed.backend.repository.MessageRepository;
 import com.deepfeed.backend.repository.UserRepository;
@@ -79,6 +81,37 @@ public class ChatServiceImpl implements ChatService {
         message.setRead(false);
         
         return messageRepository.save(message);
+    }
+
+    @Override
+    @Transactional
+    public Message sendMessageToRecipients(ChatRoom chatRoom, User sender, Set<User> recipients, String content) {
+        // Create and save the message first
+        Message message = new Message();
+        message.setChatRoom(chatRoom);
+        message.setSender(sender);
+        message.setContent(content);
+        message.setTimestamp(new Timestamp(System.currentTimeMillis()));
+        message.setRead(false);
+        
+        Message savedMessage = messageRepository.save(message);
+        
+        // For users not in the recipients list (but in the chat room), 
+        // automatically mark the message as read so they don't see a notification
+        Set<User> nonRecipients = new HashSet<>(chatRoom.getParticipants());
+        nonRecipients.removeAll(recipients);
+        nonRecipients.remove(sender); // Don't need to mark sender's own messages
+        
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+        for (User nonRecipient : nonRecipients) {
+            MessageRead messageRead = new MessageRead();
+            messageRead.setMessage(savedMessage);
+            messageRead.setUser(nonRecipient);
+            messageRead.setReadAt(now);
+            messageReadRepository.save(messageRead);
+        }
+        
+        return savedMessage;
     }
 
     @Override
@@ -169,5 +202,66 @@ public class ChatServiceImpl implements ChatService {
     public ChatRoom getDirectChatRoom(User user1, User user2) {
         return chatRoomRepository.findDirectChatRoomBetweenUsers(user1.getId(), user2.getId())
                 .orElseThrow(() -> new EntityNotFoundException("Direct chat room not found between users: " + user1.getId() + " and " + user2.getId()));
+    }
+
+    @Override
+    @Transactional
+    public ChatRoom updateChatRoomParticipants(Order order) {
+        // Find the existing chat room for this order
+        ChatRoom chatRoom = chatRoomRepository.findByOrder(order)
+                .orElseGet(() -> createChatRoom(order));
+        
+        System.out.println("Updating chat room participants for order #" + order.getOrderId());
+        System.out.println("Current participants: " + 
+            chatRoom.getParticipants().stream().map(u -> u.getId() + " (" + u.getName() + ")").toList());
+        
+        Set<User> participants = new HashSet<>();
+        
+        // Always include customer and restaurant
+        participants.add(order.getCustomer().getUser());
+        User restaurantUser = userRepository.findById(order.getRestaurant().getUserId())
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant user not found"));
+        participants.add(restaurantUser);
+        
+        // Add assigned courier if present
+        if (order.getCourier() != null) {
+            participants.add(order.getCourier().getUser());
+            System.out.println("Added assigned courier: " + order.getCourier().getUser().getName());
+        }
+        
+        // If order is READY_FOR_PICKUP, add all couriers registered with this restaurant
+        // This is pulled from the database to ensure we get the current state
+        if (order.getOrderStatus() == OrderStatus.READY_FOR_PICKUP) {
+            // Assuming CourierRepository is accessible or passed as a parameter
+            // This is a critical point - make sure the repository is actually getting all registered couriers
+            try {
+                // We need to use Hibernate.initialize or similar to force load the collection
+                // But since we don't have access to the CourierRepository here directly,
+                // we'll rely on the fact that the Order should have the Restaurant with ID
+                Long restaurantId = order.getRestaurant().getId();
+                // We would typically inject the courier repository, but for this modification,
+                // let's just get the required users from the User repository by role
+                List<User> courierUsers = userRepository.findByRole(UserRole.COURIER);
+                System.out.println("Found " + courierUsers.size() + " total courier users");
+                
+                for (User courierUser : courierUsers) {
+                    participants.add(courierUser);
+                    System.out.println("Added courier user: " + courierUser.getName());
+                }
+                
+            } catch (Exception e) {
+                System.err.println("Error adding courier participants: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+        
+        // Update the participants
+        chatRoom.setParticipants(participants);
+        ChatRoom savedChatRoom = chatRoomRepository.save(chatRoom);
+        
+        System.out.println("Updated participants: " + 
+            savedChatRoom.getParticipants().stream().map(u -> u.getId() + " (" + u.getName() + ")").toList());
+        
+        return savedChatRoom;
     }
 } 

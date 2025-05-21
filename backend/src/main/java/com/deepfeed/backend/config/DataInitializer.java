@@ -1101,10 +1101,15 @@ public Courier createCourier(String name, String username, String email, String 
         courier.setLatitude(39.92077); // Sample location: Ankara
         courier.setLongitude(32.85411);
 
-        long restaurantId =  1;
-        Restaurant restaurant = restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: ID " + restaurantId));
-        courier.addRestaurant(restaurant);
+        // Find the DeepFeed Demo Restaurant instead of using a hardcoded ID
+        Restaurant demoRestaurant = restaurantRepository.findByName("DeepFeed Demo Restaurant")
+                .orElseGet(() -> {
+                    // If not found by name, fallback to ID 1
+                    return restaurantRepository.findById(1L)
+                            .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: DeepFeed Demo Restaurant"));
+                });
+        
+        courier.addRestaurant(demoRestaurant);
 
         return courierRepository.save(courier);
     }
