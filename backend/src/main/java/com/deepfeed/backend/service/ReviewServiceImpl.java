@@ -61,6 +61,7 @@ public class ReviewServiceImpl implements ReviewService {
         review.setRating(rating);
         review.setComment(comment);
         review.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        review.setReviewType("RESTAURANT");
         
         Review savedReview = reviewRepository.save(review);
         
@@ -128,6 +129,7 @@ public class ReviewServiceImpl implements ReviewService {
         review.setRating(rating);
         review.setComment(comment);
         review.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        review.setReviewType("COURIER");
         
         Review savedReview = reviewRepository.save(review);
         
@@ -163,12 +165,32 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Override
     public List<Review> getRestaurantReviews(Long restaurantId) {
-        return reviewRepository.findByRestaurantId(restaurantId);
+        System.out.println("Service: Fetching reviews for restaurant ID: " + restaurantId);
+        List<Review> reviews = reviewRepository.findByRestaurantId(restaurantId);
+        System.out.println("Service: Found " + reviews.size() + " reviews");
+        if (reviews.isEmpty()) {
+            System.out.println("No reviews found for restaurant ID: " + restaurantId);
+        } else {
+            for (Review review : reviews) {
+                System.out.println("Review ID: " + review.getId() + ", Rating: " + review.getRating() + ", Comment: " + review.getComment());
+            }
+        }
+        return reviews;
     }
 
     @Override
     public List<Review> getCourierReviews(Long courierId) {
-        return reviewRepository.findByCourierId(courierId);
+        System.out.println("Service: Fetching reviews for courier ID: " + courierId);
+        List<Review> reviews = reviewRepository.findByCourierId(courierId);
+        System.out.println("Service: Found " + reviews.size() + " reviews");
+        if (reviews.isEmpty()) {
+            System.out.println("No reviews found for courier ID: " + courierId);
+        } else {
+            for (Review review : reviews) {
+                System.out.println("Review ID: " + review.getId() + ", Rating: " + review.getRating() + ", Comment: " + review.getComment());
+            }
+        }
+        return reviews;
     }
 
     @Override

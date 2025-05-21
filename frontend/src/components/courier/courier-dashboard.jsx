@@ -603,6 +603,24 @@ const CourierDashboard = () => {
                 )}
               </Card.Body>
             </Card>
+
+            {/* New Reviews Card */}
+            <Card className="shadow-sm mt-4">
+              <Card.Body>
+                <Card.Title className="d-flex justify-content-between align-items-center">
+                  <span>My Reviews</span>
+                  <Badge bg="info" pill>{courier.reviewCount || 0}</Badge>
+                </Card.Title>
+                <div className="d-flex align-items-center mb-3">
+                  <FaStar className="text-warning me-1" size={22} />
+                  <span className="fw-bold fs-5">{courier.averageRating?.toFixed(1) || 'N/A'}</span>
+                  <span className="text-muted ms-2">based on {courier.reviewCount || 0} reviews</span>
+                </div>
+                <Link to="/courier-reviews" className="btn btn-outline-primary w-100">
+                  View All Reviews
+                </Link>
+              </Card.Body>
+            </Card>
           </Col>
         </Row>
 

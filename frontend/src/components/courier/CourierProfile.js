@@ -3,14 +3,12 @@ import { Container, Spinner, Alert, Card, Tab, Tabs } from 'react-bootstrap';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import CourierHeader from './CourierHeader';
-import ReviewsList from '../customer/ReviewsList';
+import CourierReviews from './CourierReviews';
 
 const CourierProfile = () => {
     const { id } = useParams();
     const [courier, setCourier] = useState(null);
-    const [reviews, setReviews] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [reviewsLoading, setReviewsLoading] = useState(true);
     const [error, setError] = useState(null);
 
     // Load courier data
@@ -31,24 +29,7 @@ const CourierProfile = () => {
         fetchData();
     }, [id]);
 
-    // Load courier reviews
-    useEffect(() => {
-        const fetchReviews = async () => {
-            try {
-                setReviewsLoading(true);
-                const response = await axios.get(`/api/reviews/courier/${id}`);
-                setReviews(response.data);
-            } catch (err) {
-                console.error('Error fetching courier reviews:', err);
-                // Don't set an error state, just show empty reviews
-                setReviews([]);
-            } finally {
-                setReviewsLoading(false);
-            }
-        };
-
-        fetchReviews();
-    }, [id]);
+        // We no longer need to load reviews here as CourierReviews component handles that
 
     if (loading) {
         return (
@@ -73,19 +54,7 @@ const CourierProfile = () => {
 
             <Tabs defaultActiveKey="reviews" id="courier-tabs" className="mb-4">
                 <Tab eventKey="reviews" title="Reviews">
-                    <h2 className="reviews-title mb-4">Customer Reviews</h2>
-                    {reviewsLoading ? (
-                        <div className="text-center py-4">
-                            <Spinner animation="border" />
-                            <p className="mt-2">Loading reviews...</p>
-                        </div>
-                    ) : (
-                        <ReviewsList 
-                            reviews={reviews} 
-                            entityType="courier" 
-                            reviewCount={courier?.reviewCount}
-                        />
-                    )}
+                    <CourierReviews courierId={id} />
                 </Tab>
             </Tabs>
         </Container>

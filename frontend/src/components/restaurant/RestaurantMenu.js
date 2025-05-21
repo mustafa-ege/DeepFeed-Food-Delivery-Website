@@ -5,7 +5,7 @@ import { useCart } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
 import { FaFireAlt, FaShoppingCart } from 'react-icons/fa';
 import RestaurantHeader from './RestaurantHeader';
-import ReviewsList from '../customer/ReviewsList';
+import RestaurantReviews from './RestaurantReviews';
 import axios from 'axios';
 
 const RestaurantMenu = () => {
@@ -17,9 +17,7 @@ const RestaurantMenu = () => {
 
     const [menuItems, setMenuItems] = useState([]);
     const [restaurant, setRestaurant] = useState(null);
-    const [reviews, setReviews] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [reviewsLoading, setReviewsLoading] = useState(true);
     const [error, setError] = useState(null);
     const [addingItemId, setAddingItemId] = useState(null);
 
@@ -52,24 +50,7 @@ const RestaurantMenu = () => {
         fetchData();
     }, [id]);
 
-    // Load restaurant reviews
-    useEffect(() => {
-        const fetchReviews = async () => {
-            try {
-                setReviewsLoading(true);
-                const response = await axios.get(`/api/reviews/restaurant/${id}`);
-                setReviews(response.data);
-            } catch (err) {
-                console.error('Error fetching restaurant reviews:', err);
-                // Don't set an error state, just show empty reviews
-                setReviews([]);
-            } finally {
-                setReviewsLoading(false);
-            }
-        };
-
-        fetchReviews();
-    }, [id]);
+    // We no longer need this useEffect since reviews are handled by RestaurantReviews component
 
     const handleAddToCart = async (item) => {
         if (!currentUser) {
@@ -221,22 +202,11 @@ const RestaurantMenu = () => {
                         ))
                     )}
                 </Tab>
+                
                 <Tab eventKey="reviews" title="Reviews">
-                    <h2 className="reviews-title mb-4">Customer Reviews</h2>
-                    {reviewsLoading ? (
-                        <div className="text-center py-4">
-                            <Spinner animation="border" />
-                            <p className="mt-2">Loading reviews...</p>
-                        </div>
-                    ) : (
-                        <ReviewsList 
-                            reviews={reviews} 
-                            entityType="restaurant" 
-                            reviewCount={restaurant?.reviewCount}
-                        />
-                    )}
+                    <RestaurantReviews restaurantId={id} />
                 </Tab>
-            </Tabs>
+        </Tabs>
 
             {/* Login Modal */}
             <Modal show={showLoginModal} onHide={() => setShowLoginModal(false)}>
@@ -248,10 +218,10 @@ const RestaurantMenu = () => {
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowLoginModal(false)}>
-                        Close
+                        Cancel
                     </Button>
                     <Button variant="primary" onClick={handleLoginRedirect}>
-                        Go to Login
+                        Login
                     </Button>
                 </Modal.Footer>
             </Modal>

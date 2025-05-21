@@ -58,12 +58,18 @@ public class ReviewController {
 
     @GetMapping("/restaurant/{restaurantId}")
     public ResponseEntity<List<Review>> getRestaurantReviews(@PathVariable Long restaurantId) {
-        return ResponseEntity.ok(reviewService.getRestaurantReviews(restaurantId));
+        System.out.println("API: Fetching reviews for restaurant ID: " + restaurantId);
+        List<Review> reviews = reviewService.getRestaurantReviews(restaurantId);
+        System.out.println("Found " + reviews.size() + " reviews for restaurant ID: " + restaurantId);
+        return ResponseEntity.ok(reviews);
     }
 
     @GetMapping("/courier/{courierId}")
     public ResponseEntity<List<Review>> getCourierReviews(@PathVariable Long courierId) {
-        return ResponseEntity.ok(reviewService.getCourierReviews(courierId));
+        System.out.println("API: Fetching reviews for courier ID: " + courierId);
+        List<Review> reviews = reviewService.getCourierReviews(courierId);
+        System.out.println("Found " + reviews.size() + " reviews for courier ID: " + courierId);
+        return ResponseEntity.ok(reviews);
     }
 
     @GetMapping("/customer/{customerId}")

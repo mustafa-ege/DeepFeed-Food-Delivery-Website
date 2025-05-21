@@ -4,6 +4,7 @@ import com.deepfeed.backend.model.*;
 import com.deepfeed.backend.model.enums.*;
 import com.deepfeed.backend.repository.*;
 import com.deepfeed.backend.service.CourierService;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -17,6 +18,7 @@ import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Collections;
 
 @Configuration
 public class DataInitializer {
@@ -45,9 +47,12 @@ public class DataInitializer {
     private OrderRepository orderRepository;
     @Autowired
     private DiscountRepository discountRepository;
-
+    
     @Autowired
     private CourierService courierService;
+    
+    @Autowired
+    private ReviewRepository reviewRepository;
     // Define a constant for the placeholder image (used as fallback)
     private static final String PLACEHOLDER_IMAGE_URL = "uploads/cc83fdd3-2597-44d8-98ca-d2b62a5fa16c.jpg";
 
@@ -154,6 +159,8 @@ public class DataInitializer {
                 customerRepository.deleteAll();
                 courierRepository.deleteAll();
                 discountRepository.deleteAll();
+                orderRepository.deleteAll();
+                reviewRepository.deleteAll();
                 userRepository.deleteAll();
             }
 
@@ -518,8 +525,74 @@ public class DataInitializer {
             // Initialize discounts
             initializeDiscounts();
 
+            // Initialize reviews
+            initializeReviews(customer);
+            
+            // Add some unrated test orders
+            addUnratedTestOrders(customer);
+
             System.out.println("Sample data initialization complete!");
         };
+    }
+
+    private void addUnratedTestOrders(Customer customer) {
+        System.out.println("Creating unrated test orders for review testing...");
+        
+        try {
+            // Get all restaurants
+            List<Restaurant> restaurants = restaurantRepository.findAll();
+            if (restaurants.isEmpty()) {
+                System.err.println("No restaurants found to create test orders");
+                return;
+            }
+            
+            // Get all couriers
+            List<Courier> couriers = courierRepository.findAll();
+            if (couriers.isEmpty()) {
+                System.err.println("No couriers found to create test orders");
+                return;
+            }
+            
+            // Create 5 test orders in DELIVERED status with no reviews
+            for (int i = 0; i < 5; i++) {
+                // Select random restaurant and courier
+                Restaurant restaurant = restaurants.get(i % restaurants.size());
+                Courier courier = couriers.get(i % couriers.size());
+                
+                // Create timestamp for n days ago (1-5 days)
+                Timestamp timestamp = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(i + 1));
+                
+                // Create the delivered order
+                Order testOrder = createMockOrderWithLocation(
+                    customer, 
+                    restaurant, 
+                    "Test order ready for review #" + (i + 1), 
+                    OrderStatus.DELIVERED, 
+                    timestamp, 
+                    courier,
+                    39.92 + (Math.random() * 0.1), 
+                    32.85 + (Math.random() * 0.1)
+                );
+                
+                if (testOrder != null) {
+                    // Set the order as delivered
+                    testOrder.setOrderStatus(OrderStatus.DELIVERED);
+                    testOrder.setPickedUpAt(new Timestamp(timestamp.getTime() + TimeUnit.HOURS.toMillis(1)));
+                    testOrder.setDeliveredAt(new Timestamp(timestamp.getTime() + TimeUnit.HOURS.toMillis(2)));
+                    orderRepository.save(testOrder);
+                    
+                    System.out.println("Created unrated test order #" + testOrder.getOrderId() + 
+                        " for restaurant " + restaurant.getName() + 
+                        " delivered by courier " + courier.getUser().getName());
+                }
+            }
+            
+            System.out.println("Successfully created unrated test orders!");
+            
+        } catch (Exception e) {
+            System.err.println("Error creating unrated test orders: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     // Helper methods to handle null values and exceptions
@@ -1057,46 +1130,357 @@ public class DataInitializer {
         System.out.println("Created 4 sample discounts");
     }
 
+    private void initializeReviews(Customer customer) {
+        System.out.println("Creating sample reviews...");
+        
+        try {
+            // Get delivered orders to attach reviews to
+            List<Order> deliveredOrders = orderRepository.findByOrderStatus(OrderStatus.DELIVERED);
+            
+            if (deliveredOrders.isEmpty()) {
+                // Create a few more delivered orders to attach reviews to
+                Restaurant restaurant1 = restaurantRepository.findById(1L).orElse(null);
+                Restaurant restaurant2 = restaurantRepository.findById(2L).orElse(null);
+                Restaurant restaurant3 = restaurantRepository.findById(3L).orElse(null);
+                
+                Courier courier1 = courierRepository.findById(1L).orElse(null);
+                Courier courier2 = courierRepository.findById(2L).orElse(null);
+                
+                if (restaurant1 != null && customer != null) {
+                    Timestamp threeDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3));
+                    createMockOrder(customer, restaurant1, "Review test order 1", OrderStatus.DELIVERED, threeDaysAgo, courier1);
+                    // Re-fetch delivered orders after creation
+                    deliveredOrders = orderRepository.findByOrderStatus(OrderStatus.DELIVERED);
+                }
+                
+                if (restaurant2 != null && customer != null) {
+                    Timestamp fourDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(4));
+                    createMockOrder(customer, restaurant2, "Review test order 2", OrderStatus.DELIVERED, fourDaysAgo, courier2);
+                    // Re-fetch delivered orders after creation
+                    deliveredOrders = orderRepository.findByOrderStatus(OrderStatus.DELIVERED);
+                }
+                
+                if (restaurant3 != null && customer != null) {
+                    Timestamp fiveDaysAgo = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(5));
+                    createMockOrder(customer, restaurant3, "Review test order 3", OrderStatus.DELIVERED, fiveDaysAgo, courier1);
+                    // Re-fetch delivered orders after creation
+                    deliveredOrders = orderRepository.findByOrderStatus(OrderStatus.DELIVERED);
+                }
+            }
+            
+            // Add reviews for each delivered order
+            for (Order order : deliveredOrders) {
+                if (order.getRestaurant() != null) {
+                    // Check if review already exists
+                    if (!reviewRepository.existsByOrderOrderIdAndRestaurantIsNotNull(order.getOrderId())) {
+                        // Create restaurant review
+                        Review restaurantReview = new Review();
+                        restaurantReview.setCustomer(customer);
+                        restaurantReview.setOrder(order);
+                        restaurantReview.setRestaurant(order.getRestaurant());
+                        
+                        // Random rating between 3 and 5
+                        int rating = 3 + new Random().nextInt(3);
+                        restaurantReview.setRating(rating);
+                        
+                        // Sample comments based on rating
+                        String comment;
+                        if (rating == 5) {
+                            comment = "Excellent food and service! Would order again.";
+                        } else if (rating == 4) {
+                            comment = "Good food, arrived on time. Very satisfied.";
+                        } else {
+                            comment = "Decent food but delivery took a bit longer than expected.";
+                        }
+                        restaurantReview.setComment(comment);
+                        
+                        restaurantReview.setCreatedAt(new Timestamp(System.currentTimeMillis() - TimeUnit.HOURS.toMillis(new Random().nextInt(48))));
+                        restaurantReview.setReviewType("RESTAURANT");
+                        reviewRepository.save(restaurantReview);
+                        
+                        System.out.println("Added " + rating + " star review for " + order.getRestaurant().getName());
+                    }
+                }
+                
+                // Add courier review if courier exists and review doesn't exist yet
+                if (order.getCourier() != null && !reviewRepository.existsByOrderOrderIdAndCourierIsNotNull(order.getOrderId())) {
+                    Review courierReview = new Review();
+                    courierReview.setCustomer(customer);
+                    courierReview.setOrder(order);
+                    courierReview.setCourier(order.getCourier());
+                    
+                    // Random rating between 3 and 5
+                    int rating = 3 + new Random().nextInt(3);
+                    courierReview.setRating(rating);
+                    
+                    // Sample comments based on rating
+                    String comment;
+                    if (rating == 5) {
+                        comment = "Great delivery service! Very friendly courier.";
+                    } else if (rating == 4) {
+                        comment = "Delivery was on time and food was still hot.";
+                    } else {
+                        comment = "Delivery was okay, but the courier could have been more friendly.";
+                    }
+                    courierReview.setComment(comment);
+                    
+                    courierReview.setCreatedAt(new Timestamp(System.currentTimeMillis() - TimeUnit.HOURS.toMillis(new Random().nextInt(48))));
+                    courierReview.setReviewType("COURIER");
+                    reviewRepository.save(courierReview);
+                    
+                    System.out.println("Added " + rating + " star review for courier " + order.getCourier().getUser().getName());
+                }
+            }
+            
+            // Create a few more varied reviews to have a mix of ratings
+            List<Restaurant> restaurants = restaurantRepository.findAll();
+            List<Courier> couriers = courierRepository.findAll();
+            
+            for (Restaurant restaurant : restaurants) {
+                // Skip if this restaurant already has reviews
+                if (reviewRepository.findByRestaurantId(restaurant.getId()).size() >= 2) {
+                    continue;
+                }
+                
+                // Find orders that actually belong to this restaurant
+                List<Order> restaurantOrders = deliveredOrders.stream()
+                    .filter(o -> o.getRestaurant() != null && o.getRestaurant().getId().equals(restaurant.getId()))
+                    .filter(o -> !reviewRepository.existsByOrderOrderIdAndRestaurantIsNotNull(o.getOrderId()))
+                    .toList();
+                
+                if (restaurantOrders.isEmpty()) {
+                    // Create new order for this restaurant if none exists
+                    Timestamp oldTimestamp = new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(new Random().nextInt(20) + 1));
+                    // Use createMockOrderWithLocation which returns an Order
+                    Order newOrder = createMockOrderWithLocation(
+                        customer, 
+                        restaurant, 
+                        "Additional test order for review", 
+                        OrderStatus.DELIVERED, 
+                        oldTimestamp,
+                        null,
+                        39.92 + (Math.random() * 0.1), 
+                        32.85 + (Math.random() * 0.1)
+                    );
+                    if (newOrder != null) {
+                        restaurantOrders = Collections.singletonList(newOrder);
+                    } else {
+                        continue; // Skip if we couldn't create an order
+                    }
+                }
+                
+                // Create 1-2 reviews for this restaurant with its own orders
+                for (int i = 0; i < Math.min(1 + new Random().nextInt(2), restaurantOrders.size()); i++) {
+                    Order order = restaurantOrders.get(i % restaurantOrders.size());
+                    
+                    Review review = new Review();
+                    review.setCustomer(customer);
+                    review.setOrder(order);
+                    review.setRestaurant(restaurant);
+                    
+                    // More varied ratings (1-5)
+                    int rating = 1 + new Random().nextInt(5);
+                    review.setRating(rating);
+                    
+                    String comment;
+                    switch (rating) {
+                        case 1:
+                            comment = "Very disappointing. Food was cold and order was wrong.";
+                            break;
+                        case 2:
+                            comment = "Below average experience. Long wait time and food quality was not great.";
+                            break;
+                        case 3:
+                            comment = "Average. Nothing special but nothing terrible either.";
+                            break;
+                        case 4:
+                            comment = "Very good food and prompt delivery. Would recommend.";
+                            break;
+                        default:
+                            comment = "Absolutely fantastic! One of the best meals I've had. Will definitely order again.";
+                    }
+                    review.setComment(comment);
+                    
+                    review.setCreatedAt(new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(new Random().nextInt(30))));
+                    review.setReviewType("RESTAURANT");
+                    reviewRepository.save(review);
+                    
+                    System.out.println("Added proper " + rating + " star review for " + restaurant.getName() + " with order #" + order.getOrderId());
+                }
+            }
+            
+            for (Courier courier : couriers) {
+                // Skip if this courier already has reviews
+                if (reviewRepository.findByCourierId(courier.getId()).size() >= 2) {
+                    continue;
+                }
+                
+                // Find orders that actually belong to this courier
+                List<Order> courierOrders = deliveredOrders.stream()
+                    .filter(o -> o.getCourier() != null && o.getCourier().getId().equals(courier.getId()))
+                    .filter(o -> !reviewRepository.existsByOrderOrderIdAndCourierIsNotNull(o.getOrderId()))
+                    .toList();
+                
+                if (courierOrders.isEmpty()) {
+                    // Skip couriers with no orders
+                    continue;
+                }
+                
+                // Create 1-2 reviews for this courier with its own orders
+                for (int i = 0; i < Math.min(1 + new Random().nextInt(2), courierOrders.size()); i++) {
+                    Order order = courierOrders.get(i % courierOrders.size());
+                    
+                    Review review = new Review();
+                    review.setCustomer(customer);
+                    review.setOrder(order);
+                    review.setCourier(courier);
+                    
+                    // More varied ratings (1-5)
+                    int rating = 1 + new Random().nextInt(5);
+                    review.setRating(rating);
+                    
+                    String comment;
+                    switch (rating) {
+                        case 1:
+                            comment = "Very bad delivery experience. Food was thrown at the door.";
+                            break;
+                        case 2:
+                            comment = "Not great. Delivery was late and courier wasn't apologetic.";
+                            break;
+                        case 3:
+                            comment = "Acceptable delivery service. Nothing to complain about.";
+                            break;
+                        case 4:
+                            comment = "Good service, friendly courier. Food arrived warm.";
+                            break;
+                        default:
+                            comment = "Exceptional delivery service! Courier went above and beyond.";
+                    }
+                    review.setComment(comment);
+                    
+                    review.setCreatedAt(new Timestamp(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(new Random().nextInt(30))));
+                    review.setReviewType("COURIER");
+                    reviewRepository.save(review);
+                    
+                    System.out.println("Added proper " + rating + " star review for courier " + courier.getUser().getName() + " with order #" + order.getOrderId());
+                }
+            }
+            
+            // Update restaurant and courier ratings
+            for (Restaurant restaurant : restaurants) {
+                updateRestaurantRating(restaurant.getId());
+            }
+            
+            for (Courier courier : couriers) {
+                updateCourierRating(courier.getId());
+            }
+            
+            System.out.println("Created sample reviews complete!");
+            
+        } catch (Exception e) {
+            System.err.println("Error creating sample reviews: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    private void updateRestaurantRating(Long restaurantId) {
+        try {
+            Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                    .orElseThrow(() -> new EntityNotFoundException("Restaurant not found"));
+            
+            List<Review> reviews = reviewRepository.findByRestaurantId(restaurantId);
+            
+            if (reviews.isEmpty()) {
+                return;
+            }
+            
+            float sum = 0;
+            for (Review review : reviews) {
+                sum += review.getRating();
+            }
+            float average = sum / reviews.size();
+            
+            // Round to 1 decimal place
+            float roundedAvg = Math.round(average * 10) / 10f;
+            restaurant.setAverageRating(roundedAvg);
+            restaurant.setReviewCount(reviews.size());
+            
+            restaurantRepository.save(restaurant);
+            
+            System.out.println("Updated " + restaurant.getName() + " rating to " + roundedAvg + " (" + reviews.size() + " reviews)");
+            
+        } catch (Exception e) {
+            System.err.println("Error updating restaurant rating: " + e.getMessage());
+        }
+    }
+    
+    private void updateCourierRating(Long courierId) {
+        try {
+            Courier courier = courierRepository.findById(courierId)
+                    .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
+            
+            List<Review> reviews = reviewRepository.findByCourierId(courierId);
+            
+            if (reviews.isEmpty()) {
+                return;
+            }
+            
+            float sum = 0;
+            for (Review review : reviews) {
+                sum += review.getRating();
+            }
+            float average = sum / reviews.size();
+            
+            // Round to 1 decimal place
+            float roundedAvg = Math.round(average * 10) / 10f;
+            courier.setAverageRating(roundedAvg);
+            courier.setReviewCount(reviews.size());
+            
+            courierRepository.save(courier);
+            
+            System.out.println("Updated courier " + courier.getUser().getName() + " rating to " + roundedAvg + " (" + reviews.size() + " reviews)");
+            
+        } catch (Exception e) {
+            System.err.println("Error updating courier rating: " + e.getMessage());
+        }
+    }
 
-
-
-
-public Courier createCourier(String name, String username, String email, String phoneNumber,
+    public Courier createCourier(String name, String username, String email, String phoneNumber,
                              String vehicleDetails, double latitude, double longitude,
                              Long restaurantId) {
-    String uniqueSuffix = String.valueOf(System.currentTimeMillis());
+        String uniqueSuffix = String.valueOf(System.currentTimeMillis());
 
-    // Fallbacks if values are null or empty
-    name = (name == null || name.isEmpty()) ? "Test Courier " + uniqueSuffix : name;
-    username = (username == null || username.isEmpty()) ? "courier" + uniqueSuffix : username;
-    email = (email == null || email.isEmpty()) ? "courier" + uniqueSuffix + "@deepfeed.com" : email;
-    phoneNumber = (phoneNumber == null || phoneNumber.isEmpty())
-            ? "555-" + uniqueSuffix.substring(uniqueSuffix.length() - 7)
-            : phoneNumber;
+        // Fallbacks if values are null or empty
+        name = (name == null || name.isEmpty()) ? "Test Courier " + uniqueSuffix : name;
+        username = (username == null || username.isEmpty()) ? "courier" + uniqueSuffix : username;
+        email = (email == null || email.isEmpty()) ? "courier" + uniqueSuffix + "@deepfeed.com" : email;
+        phoneNumber = (phoneNumber == null || phoneNumber.isEmpty())
+                ? "555-" + uniqueSuffix.substring(uniqueSuffix.length() - 7)
+                : phoneNumber;
 
-    // Create associated User
-    User courierUser = createUser(name, username, email, "test1234", UserRole.COURIER);
+        // Create associated User
+        User courierUser = createUser(name, username, email, "test1234", UserRole.COURIER);
 
-    Courier courier = new Courier();
-    courier.setUser(courierUser);
-    courier.setPhoneNumber(phoneNumber);
-    courier.setVehicleDetails(vehicleDetails != null ? vehicleDetails : "Electric Scooter");
-    courier.setAverageRating(4.7);
-    
-    // Set review count
-    courier.setReviewCount(58); // Default value for a decent number of reviews
-    
-    courier.setLatitude(latitude);
-    courier.setLongitude(longitude);
-    courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
+        Courier courier = new Courier();
+        courier.setUser(courierUser);
+        courier.setPhoneNumber(phoneNumber);
+        courier.setVehicleDetails(vehicleDetails != null ? vehicleDetails : "Electric Scooter");
+        courier.setAverageRating(4.7);
+        
+        // Set review count
+        courier.setReviewCount(58); // Default value for a decent number of reviews
+        
+        courier.setLatitude(latitude);
+        courier.setLongitude(longitude);
+        courier.setAvailabilityStatus(CourierAvailabilityStatus.AVAILABLE);
 
-    // Assign single restaurant
-    Restaurant restaurant = restaurantRepository.findById(restaurantId)
-            .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: ID " + restaurantId));
-    courier.addRestaurant(restaurant);
+        // Assign single restaurant
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new IllegalArgumentException("Restaurant not found: ID " + restaurantId));
+        courier.addRestaurant(restaurant);
 
-    return courierRepository.save(courier);
-}
+        return courierRepository.save(courier);
+    }
 
 
     public Courier addDefaultCourier() {
