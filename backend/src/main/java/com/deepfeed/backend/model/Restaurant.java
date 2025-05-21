@@ -23,6 +23,7 @@ public class Restaurant {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @EqualsAndHashCode.Include
     private Long id;
 
     @Column(nullable = false)
@@ -46,6 +47,9 @@ public class Restaurant {
     private String status;
 
     private Float averageRating;
+
+    // Add review count field
+    private Integer reviewCount = 0;
 
     private java.sql.Timestamp createdAt;
 
@@ -163,6 +167,14 @@ public class Restaurant {
 
     public void setAverageRating(Float averageRating) {
         this.averageRating = averageRating;
+    }
+
+    public Integer getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(Integer reviewCount) {
+        this.reviewCount = reviewCount;
     }
 
     public java.sql.Timestamp getCreatedAt() {

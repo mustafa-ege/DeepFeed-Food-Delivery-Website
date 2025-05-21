@@ -411,7 +411,7 @@ const ChatScreen = () => {
                                                             <div className="d-flex align-items-center gap-2 mt-1">
                                                                 <span style={{ fontSize: '1.2em' }}>{statusInfo.emoji}</span>
                                                                 <small className="text-muted">
-                                                                    {order.statusNotes ? order.statusNotes : statusInfo.desc}
+                                                                    {statusInfo.desc}
                                                                 </small>
                                                             </div>
                                                         </div>

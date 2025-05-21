@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Container, Row, Col, Card, Button, Alert, Spinner, Badge, Modal } from 'react-bootstrap';
+import { Container, Row, Col, Card, Button, Alert, Spinner, Badge, Modal, Tab, Tabs } from 'react-bootstrap';
 import { useCart } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
 import { FaFireAlt, FaShoppingCart } from 'react-icons/fa';
-import RestaurantHeader from './RestaurantHeader'; // Import the new component
+import RestaurantHeader from './RestaurantHeader';
+import RestaurantReviews from './RestaurantReviews';
+import axios from 'axios';
 
 const RestaurantMenu = () => {
     const { id } = useParams(); // restaurantId
@@ -47,6 +49,8 @@ const RestaurantMenu = () => {
 
         fetchData();
     }, [id]);
+
+    // We no longer need this useEffect since reviews are handled by RestaurantReviews component
 
     const handleAddToCart = async (item) => {
         if (!currentUser) {
@@ -103,98 +107,106 @@ const RestaurantMenu = () => {
                 onBack={() => navigate(-1)}
             />
 
-            <h2 className="menu-title">Menu</h2>
+            <Tabs defaultActiveKey="menu" id="restaurant-tabs" className="mb-4">
+                <Tab eventKey="menu" title="Menu">
+                    <h2 className="menu-title">Menu</h2>
 
-            {cartError && <Alert variant="danger" className="mb-3">{cartError}</Alert>}
+                    {cartError && <Alert variant="danger" className="mb-3">{cartError}</Alert>}
 
-            {Object.keys(groupedItems).length === 0 ? (
-                <p className="text-center mt-4">No menu items available for this restaurant.</p>
-            ) : (
-                Object.entries(groupedItems).map(([category, items]) => (
-                    <div key={category} className="menu-category mb-5">
-                        <h4 className="category-title mb-3">{category}</h4>
-                        <Row xs={1} md={2} lg={3} className="g-4">
-                            {items.map(item => (
-                                <Col key={item.id}>
-                                    <Card className="menu-item-card h-100">
-                                        <div className="menu-item-image">
-                                            {item.imageUrl ? (
-                                                <Card.Img
-                                                    variant="top"
-                                                    src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:8080/${item.imageUrl}`}
-                                                    alt={item.name}
-                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' , maxHeight: '250px'}}
+                    {Object.keys(groupedItems).length === 0 ? (
+                        <p className="text-center mt-4">No menu items available for this restaurant.</p>
+                    ) : (
+                        Object.entries(groupedItems).map(([category, items]) => (
+                            <div key={category} className="menu-category mb-5">
+                                <h4 className="category-title mb-3">{category}</h4>
+                                <Row xs={1} md={2} lg={3} className="g-4">
+                                    {items.map(item => (
+                                        <Col key={item.id}>
+                                            <Card className="menu-item-card h-100">
+                                                <div className="menu-item-image">
+                                                    {item.imageUrl ? (
+                                                        <Card.Img
+                                                            variant="top"
+                                                            src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:8080/${item.imageUrl}`}
+                                                            alt={item.name}
+                                                            style={{ width: '100%', height: '100%', objectFit: 'cover' , maxHeight: '250px'}}
 
-                                                    onError={(e) => {
-                                                        e.target.onerror = null;
-                                                        e.target.src = '/assets/default-food.png';
-                                                    }}
-                                                />
-                                            ) : (
-                                                <img
-                                                    src="/assets/default-food.png"
-                                                    alt="Default food"
-                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                                />
-                                            )}
-                                        </div>
-                                        <Card.Body className="d-flex flex-column">
-                                            <div className="menu-item-header d-flex align-items-center justify-content-between mb-1">
-                                                <Card.Title className="menu-item-title mb-0">{item.name}</Card.Title>
-                                                <div className="menu-item-popular" style={{ minWidth: '60px', textAlign: 'right' }}>
-                                                    {item.isPopular ? (
-                                                        <Badge bg="warning" text="dark" className="popular-badge">Popular</Badge>
+                                                            onError={(e) => {
+                                                                e.target.onerror = null;
+                                                                e.target.src = '/assets/default-food.png';
+                                                            }}
+                                                        />
                                                     ) : (
-                                                        <span style={{ display: 'inline-block', minHeight: '24px' }}></span>
+                                                        <img
+                                                            src="/assets/default-food.png"
+                                                            alt="Default food"
+                                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                        />
                                                     )}
                                                 </div>
-                                            </div>
-                                            <div className="menu-item-price mb-1" style={{ color: 'var(--primary-color)', fontWeight: 600, fontSize: '1.1rem' }}>
-                                                ${item.price.toFixed(2)}
-                                            </div>
-                                            <Card.Text className="menu-item-description flex-grow-1 mb-2">{item.description}</Card.Text>
-                                            <div className="menu-item-details d-flex align-items-center mb-2" style={{ minHeight: '22px' }}>
-                                                <div className="calories d-flex align-items-center">
-                                                    <FaFireAlt className="me-1" />
-                                                    {item.calories ? `${item.calories} cal` : ''}
-                                                </div>
-                                                {item.allergens && (
-                                                    <div className="allergens ms-3">Contains: {item.allergens}</div>
-                                                )}
-                                            </div>
-                                            <Button
-                                                variant="primary"
-                                                onClick={() => handleAddToCart(item)}
-                                                className="add-to-cart-btn mt-auto"
-                                                disabled={addingItemId === item.id || cartLoading}
-                                            >
-                                                {addingItemId === item.id ? (
-                                                    <>
-                                                        <Spinner
-                                                            as="span"
-                                                            animation="border"
-                                                            size="sm"
-                                                            role="status"
-                                                            aria-hidden="true"
-                                                            className="me-2"
-                                                        />
-                                                        Adding...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <FaShoppingCart className="me-2" />
-                                                        Add to Cart
-                                                    </>
-                                                )}
-                                            </Button>
-                                        </Card.Body>
-                                    </Card>
-                                </Col>
-                            ))}
-                        </Row>
-                    </div>
-                ))
-            )}
+                                                <Card.Body className="d-flex flex-column">
+                                                    <div className="menu-item-header d-flex align-items-center justify-content-between mb-1">
+                                                        <Card.Title className="menu-item-title mb-0">{item.name}</Card.Title>
+                                                        <div className="menu-item-popular" style={{ minWidth: '60px', textAlign: 'right' }}>
+                                                            {item.isPopular ? (
+                                                                <Badge bg="warning" text="dark" className="popular-badge">Popular</Badge>
+                                                            ) : (
+                                                                <span style={{ display: 'inline-block', minHeight: '24px' }}></span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <div className="menu-item-price mb-1" style={{ color: 'var(--primary-color)', fontWeight: 600, fontSize: '1.1rem' }}>
+                                                        ${item.price.toFixed(2)}
+                                                    </div>
+                                                    <Card.Text className="menu-item-description flex-grow-1 mb-2">{item.description}</Card.Text>
+                                                    <div className="menu-item-details d-flex align-items-center mb-2" style={{ minHeight: '22px' }}>
+                                                        <div className="calories d-flex align-items-center">
+                                                            <FaFireAlt className="me-1" />
+                                                            {item.calories ? `${item.calories} cal` : ''}
+                                                        </div>
+                                                        {item.allergens && (
+                                                            <div className="allergens ms-3">Contains: {item.allergens}</div>
+                                                        )}
+                                                    </div>
+                                                    <Button
+                                                        variant="primary"
+                                                        onClick={() => handleAddToCart(item)}
+                                                        className="add-to-cart-btn mt-auto"
+                                                        disabled={addingItemId === item.id || cartLoading}
+                                                    >
+                                                        {addingItemId === item.id ? (
+                                                            <>
+                                                                <Spinner
+                                                                    as="span"
+                                                                    animation="border"
+                                                                    size="sm"
+                                                                    role="status"
+                                                                    aria-hidden="true"
+                                                                    className="me-2"
+                                                                />
+                                                                Adding...
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <FaShoppingCart className="me-2" />
+                                                                Add to Cart
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                </Card.Body>
+                                            </Card>
+                                        </Col>
+                                    ))}
+                                </Row>
+                            </div>
+                        ))
+                    )}
+                </Tab>
+                
+                <Tab eventKey="reviews" title="Reviews">
+                    <RestaurantReviews restaurantId={id} />
+                </Tab>
+        </Tabs>
 
             {/* Login Modal */}
             <Modal show={showLoginModal} onHide={() => setShowLoginModal(false)}>
@@ -206,10 +218,10 @@ const RestaurantMenu = () => {
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowLoginModal(false)}>
-                        Close
+                        Cancel
                     </Button>
                     <Button variant="primary" onClick={handleLoginRedirect}>
-                        Go to Login
+                        Login
                     </Button>
                 </Modal.Footer>
             </Modal>

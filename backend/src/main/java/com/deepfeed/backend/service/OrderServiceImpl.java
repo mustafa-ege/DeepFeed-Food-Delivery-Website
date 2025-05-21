@@ -31,6 +31,7 @@ public class OrderServiceImpl implements OrderService {
     private final RestaurantOwnerService restaurantOwnerService;
     private final CourierRepository courierRepository;
     private CourierService courierService;
+    private final OrderStatusNotificationService orderStatusNotificationService;
 
     @Override
     @Transactional
@@ -118,6 +119,11 @@ public class OrderServiceImpl implements OrderService {
             item.getMenuItem().getName();
         }
 
+        // Send notification about the new order
+        orderStatusNotificationService.sendOrderStatusChangeNotification(
+            savedOrder, null, OrderStatus.PENDING, 
+            "New order #" + savedOrder.getOrderId() + " has been placed");
+
         return savedOrder;
 
     }
@@ -151,6 +157,9 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Order not found"));
 
+        // Capture old status for notification
+        OrderStatus oldStatus = order.getOrderStatus();
+        
         order.setOrderStatus(newStatus);
         
         // Set status specific fields
@@ -163,12 +172,16 @@ public class OrderServiceImpl implements OrderService {
                 order.setRejectionReason(notes); // Store rejection reason
                 break;
             case IN_PREPARATION:
-            case READY_FOR_PICKUP:
-                Courier nearestCourier = findNearestCourier(order);
-                if (nearestCourier == null) {
-                    throw new IllegalStateException("No available courier found for this restaurant.");
+                if (notes != null && !notes.isEmpty()) {
+                    order.setStatusNotes(notes);
                 }
-                assignCourier(orderId, nearestCourier.getId());
+                break;
+            case READY_FOR_PICKUP:
+                if (notes != null && !notes.isEmpty()) {
+                    order.setStatusNotes(notes);
+                } else {
+                    order.setStatusNotes("Order is ready for pickup");
+                }
                 break;
             case DELAYED:
                 order.setStatusNotes(notes); // Additional notes for status
@@ -187,8 +200,14 @@ public class OrderServiceImpl implements OrderService {
                     order.setStatusNotes(notes);
                 }
         }
+        
+        // Save the order with updated status
+        Order savedOrder = orderRepository.save(order);
+        
+        // Send notification about the status change
+        orderStatusNotificationService.sendOrderStatusChangeNotification(savedOrder, oldStatus, newStatus, notes);
 
-        return orderRepository.save(order);
+        return savedOrder;
     }
     @Override
     public Courier findNearestCourier(Order order) {
@@ -239,20 +258,40 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public Order handleCourierRejection(Long orderId, Long courierId) {
-
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new EntityNotFoundException("Order not found"));
-
-        Courier rejectedCourier = courierRepository.findById(courierId)
-                .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
-        order.addRejectedCourier(rejectedCourier);
-
-        Courier nearestCourier = findNearestCourier(order);
-        if (nearestCourier == null) {
-            throw new IllegalStateException("No available courier found for this restaurant.");
+        try {
+            Order order = orderRepository.findById(orderId)
+                    .orElseThrow(() -> new EntityNotFoundException("Order not found"));
+    
+            Courier rejectedCourier = courierRepository.findById(courierId)
+                    .orElseThrow(() -> new EntityNotFoundException("Courier not found"));
+            
+            // Make sure courier is added to rejected couriers list
+            if (!order.getRejectedCouriers().contains(rejectedCourier)) {
+                order.addRejectedCourier(rejectedCourier);
+            }
+            
+            // Make sure courier is removed from the order
+            if (order.getCourier() != null && order.getCourier().getId().equals(courierId)) {
+                order.setCourier(null);
+            }
+            
+            // Set order status back to READY_FOR_PICKUP
+            OrderStatus oldStatus = order.getOrderStatus(); 
+            order.setOrderStatus(OrderStatus.READY_FOR_PICKUP);
+            
+            // Save the order
+            Order savedOrder = orderRepository.save(order);
+            
+            // Send notification about the status change
+            String message = "Courier " + rejectedCourier.getUser().getName() + " has rejected this order. Looking for another courier.";
+            orderStatusNotificationService.sendOrderStatusChangeNotification(
+                savedOrder, oldStatus, OrderStatus.READY_FOR_PICKUP, message);
+                
+            return savedOrder;
+        } catch (Exception e) {
+            e.printStackTrace(); // Log the exception
+            throw new RuntimeException("Failed to handle courier rejection: " + e.getMessage(), e);
         }
-
-        return assignCourier(orderId, nearestCourier.getId());
     }
 
 

@@ -38,12 +38,14 @@ const Header = () => {
 
             <Col md="auto">
               <div className="nav-links d-flex align-items-center gap-3">
-                <Link
-                    to="/"
-                    className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}
-                >
-                  Dashboard
-                </Link>
+                {!currentUser && (
+                  <Link
+                      to="/"
+                      className={`nav-link ${location.pathname === '/' ? 'active' : ''}`}
+                  >
+                    Dashboard
+                  </Link>
+                )}
                 
                 {currentUser && (
                   <>
@@ -65,18 +67,36 @@ const Header = () => {
                         >
                           Orders
                         </Link>
+                        <Link
+                          to="/restaurant-reviews"
+                          className={`nav-link ${
+                              location.pathname === '/restaurant-reviews' ? 'active' : ''
+                          }`}
+                        >
+                          Reviews
+                        </Link>
                       </>
                     )}
                     
                     {currentUser.role === 'COURIER' && (
-                      <Link
-                        to="/courier-dashboard"
-                        className={`nav-link ${
-                            location.pathname === '/courier-dashboard' ? 'active' : ''
-                        }`}
-                      >
-                        Courier
-                      </Link>
+                      <>
+                        <Link
+                          to="/courier-dashboard"
+                          className={`nav-link ${
+                              location.pathname === '/courier-dashboard' ? 'active' : ''
+                          }`}
+                        >
+                          Courier
+                        </Link>
+                        <Link
+                          to="/courier-reviews"
+                          className={`nav-link ${
+                              location.pathname === '/courier-reviews' ? 'active' : ''
+                          }`}
+                        >
+                          Reviews
+                        </Link>
+                      </>
                     )}
                     
                     {currentUser.role === 'ADMIN' && (

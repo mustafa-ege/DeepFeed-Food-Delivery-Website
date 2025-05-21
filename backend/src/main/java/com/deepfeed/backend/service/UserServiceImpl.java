@@ -289,5 +289,21 @@ public class UserServiceImpl implements UserService {
         
         return userRepository.save(user);
     }
+
+    @Override
+    public User getSystemUser() {
+        // Look for existing system user or create it if not exists
+        return userRepository.findByUsername("system")
+                .orElseGet(() -> {
+                    User system = new User();
+                    system.setUsername("system");
+                    system.setPasswordHash("not-applicable");
+                    system.setEmail("system@deepfeed.com");
+                    system.setName("System Notifications");
+                    system.setRole(UserRole.ADMIN); // Using ADMIN role for system messages
+                    system.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+                    return userRepository.save(system);
+                });
+    }
 }
 

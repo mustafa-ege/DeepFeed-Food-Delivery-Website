@@ -24,8 +24,10 @@ public interface UserService {
     void deleteUser(Long id);
     boolean existsByUsername(String username);
     boolean existsByEmail(String email);
+    
+    /**
+     * Gets or creates a system user for automated messages like order status updates
+     * @return The system user
+     */
+    User getSystemUser();
 }
-
-
-
-
