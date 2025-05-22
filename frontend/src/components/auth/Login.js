@@ -131,6 +131,15 @@ const Login = () => {
                 required
                 className="auth-input"
               />
+              <div className="text-end mt-1">
+                <Button 
+                  variant="link" 
+                  className="auth-link p-0" 
+                  onClick={() => navigate('/forgot-password')}
+                >
+                  Forgot Password?
+                </Button>
+              </div>
             </Form.Group>
             <div className="d-grid gap-2 mb-2">
               <Button 
