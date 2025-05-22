@@ -60,4 +60,15 @@ public class User {
     // Needs more information status
     private boolean needsMoreInfo = false;
     private String requiredInfoMessage;
+
+    // Password reset fields
+    private String resetToken;
+    private Timestamp resetTokenExpiry;
+    private Timestamp lastPasswordReset;
+    @Column(columnDefinition = "TEXT")
+    private String passwordHistory; // JSON array of last 3 password hashes
+
+    // Password reset attempt tracking
+    private int resetAttempts;
+    private Timestamp lastResetAttempt;
 }

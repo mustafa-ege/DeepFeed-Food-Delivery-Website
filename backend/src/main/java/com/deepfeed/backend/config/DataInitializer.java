@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.mindrot.jbcrypt.BCrypt;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -902,7 +903,7 @@ public class DataInitializer {
             user.setName(name);
             user.setUsername(username);
             user.setEmail(email);
-            user.setPasswordHash(password);
+            user.setPasswordHash(BCrypt.hashpw(password, BCrypt.gensalt()));
             user.setRole(role);
             user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
             // Set all users created by DataInitializer as approved

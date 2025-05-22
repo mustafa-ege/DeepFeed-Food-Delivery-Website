@@ -12,6 +12,7 @@ import com.deepfeed.backend.repository.RestaurantOwnerRepository;
 import com.deepfeed.backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -171,8 +172,7 @@ public class UserServiceImpl implements UserService {
         }
         
         if (updateRequest.getPassword() != null && !updateRequest.getPassword().isEmpty()) {
-            // In a real application, you'd hash the password here
-            user.setPasswordHash(updateRequest.getPassword());
+            user.setPasswordHash(BCrypt.hashpw(updateRequest.getPassword(), BCrypt.gensalt()));
         }
         
         // Update ban status if provided
@@ -226,8 +226,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + id));
         
-        // In a real application, you'd hash the password here
-        user.setPasswordHash(newPassword);
+        user.setPasswordHash(BCrypt.hashpw(newPassword, BCrypt.gensalt()));
         
         return userRepository.save(user);
     }
@@ -255,7 +254,7 @@ public class UserServiceImpl implements UserService {
         return userRepository.findByUsername("admin").orElseGet(() -> {
             User user = new User();
             user.setUsername("admin");
-            user.setPasswordHash("admin123");
+            user.setPasswordHash(BCrypt.hashpw("admin123", BCrypt.gensalt()));
             user.setEmail("admin@deepfeed.com");
             user.setName("Default Admin");
             user.setRole(UserRole.ADMIN);
@@ -304,7 +303,7 @@ public class UserServiceImpl implements UserService {
         newSystemUser.setName("System");
         newSystemUser.setUsername("system");
         newSystemUser.setEmail("system@deepfeed.com");
-        newSystemUser.setPasswordHash("system123"); // In a real app, use a secure random password
+        newSystemUser.setPasswordHash(BCrypt.hashpw("system123", BCrypt.gensalt()));
         newSystemUser.setRole(UserRole.ADMIN);
         newSystemUser.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         newSystemUser.setApproved(true);

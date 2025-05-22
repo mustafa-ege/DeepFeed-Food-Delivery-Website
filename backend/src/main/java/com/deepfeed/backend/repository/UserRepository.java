@@ -20,6 +20,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(String name, String username);
 
     List<User> findByRole(UserRole role);
+
+    Optional<User> findByResetToken(String resetToken);
 }
 
 
