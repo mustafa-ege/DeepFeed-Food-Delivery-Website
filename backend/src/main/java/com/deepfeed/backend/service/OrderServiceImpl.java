@@ -43,7 +43,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress, String paymentIntentId,String specialInstructions) throws StripeException {
+    public Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress, String paymentIntentId,String specialInstructions,Double deliveryFee) throws StripeException {
         if (deliveryAddress == null || deliveryAddress.trim().isEmpty()) {
             throw new IllegalArgumentException("Delivery address is required");
         }
@@ -109,6 +109,10 @@ public class OrderServiceImpl implements OrderService {
         }
 
         savedOrder.setOrderItems(orderItems);
+
+        if (deliveryFee != null) {
+            totalAmount = totalAmount.add(BigDecimal.valueOf(deliveryFee));
+        }
         savedOrder.setTotalAmount(totalAmount);
         savedOrder.setTotalCalories(totalCalories);
         savedOrder = orderRepository.save(savedOrder);

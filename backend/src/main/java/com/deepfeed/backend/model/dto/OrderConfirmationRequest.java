@@ -8,6 +8,7 @@ public class OrderConfirmationRequest {
     public String paymentIntentId;
     public List<CartItemDTO> cart;
     public String specialInstructions;
+    public Double deliveryFee;
 
     public static class CartItemDTO {
         public Long menuItemId;

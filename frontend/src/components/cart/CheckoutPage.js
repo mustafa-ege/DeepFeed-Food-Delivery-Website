@@ -16,8 +16,13 @@ import { Container, Form, Button, Spinner, Alert, Row, Col, Card } from 'react-b
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { FaMapMarkerAlt, FaStickyNote, FaCreditCard, FaReceipt } from 'react-icons/fa';
+import { useLocation } from 'react-router-dom';
+
 
 const CheckoutForm = () => {
+    const location = useLocation(); // <-- Add this
+    const deliveryFee = location.state?.appliedDeliveryFee || 0; // <-- Use passed fee
+
     const { cart, clearCart, loading: cartLoading } = useCart();
     const { currentUser } = useContext(AuthContext);
     const [address, setAddress] = useState('');
@@ -31,6 +36,7 @@ const CheckoutForm = () => {
     const stripe = useStripe();
     const elements = useElements();
     const navigate = useNavigate();
+
 
     const stripeStyle = {
         base: {
@@ -96,8 +102,10 @@ const CheckoutForm = () => {
                 customerId,
                 address,
                 paymentIntentId: result.paymentIntent.id,
-                specialInstructions
+                specialInstructions,
+                deliveryFee //
             });
+
 
             await clearCart();
             navigate(`/order-confirmation/${confirmRes.data.id}`);
@@ -111,7 +119,7 @@ const CheckoutForm = () => {
         }
     };
 
-    const total = (cart?.cartItems.reduce((acc, item) => acc + item.priceAtCart * item.quantity, 0) || 0) + (cart?.deliveryFee || 0);
+    const total = (cart?.cartItems.reduce((acc, item) => acc + item.priceAtCart * item.quantity, 0) || 0) + deliveryFee;
 
     return (
         <>

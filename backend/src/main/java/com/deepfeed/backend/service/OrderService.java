@@ -16,7 +16,7 @@ public interface OrderService {
     /*Order placeOrderFromCart(Long customerId, String deliveryAddress);*/
 
     // Order placement with payment
-    Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress,String paymentIntentId,String specialInstructions) throws StripeException;
+    Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress,String paymentIntentId,String specialInstructions,Double deliveryFee) throws StripeException;
 
     // Gets all orders for a specific customer
     List<Order> getOrdersByCustomer(Long customerId);

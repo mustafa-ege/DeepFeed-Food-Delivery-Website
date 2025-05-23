@@ -54,7 +54,15 @@ const CartSidebar = () => {
         if (!cart || cart.cartItems.length === 0 || !cart.customer?.id) return;
 
         closeCart(); // no need for async wait here
-        navigate('/checkout');
+        navigate('/checkout', {
+            state: {
+                appliedDeliveryFee,
+                subtotal,
+                discountAmount,
+                total
+            }
+        });
+
     };
 
 

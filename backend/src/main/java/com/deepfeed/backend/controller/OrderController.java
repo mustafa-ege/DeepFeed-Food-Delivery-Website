@@ -34,7 +34,8 @@ public class OrderController {
                     request.customerId,
                     request.address,
                     request.paymentIntentId,
-                    request.specialInstructions
+                    request.specialInstructions,
+                    request.deliveryFee
             );
             return ResponseEntity.ok(order);
         } catch (Exception e) {
