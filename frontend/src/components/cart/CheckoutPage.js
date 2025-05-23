@@ -12,9 +12,10 @@ import {
     useElements
 } from '@stripe/react-stripe-js';
 import axios from 'axios';
-import { Container, Form, Button, Spinner, Alert } from 'react-bootstrap';
+import { Container, Form, Button, Spinner, Alert, Row, Col, Card } from 'react-bootstrap';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { FaMapMarkerAlt, FaStickyNote, FaCreditCard, FaReceipt } from 'react-icons/fa';
 
 const CheckoutForm = () => {
     const { cart, clearCart, loading: cartLoading } = useCart();
@@ -27,7 +28,6 @@ const CheckoutForm = () => {
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
     const [cardError, setCardError] = useState('');
-
     const stripe = useStripe();
     const elements = useElements();
     const navigate = useNavigate();
@@ -53,7 +53,7 @@ const CheckoutForm = () => {
                 setCustomerId(res.data.id);
                 setDefaultAddress(res.data.address || '');
                 setAddress(res.data.address || '');
-            } catch (err) {
+            } catch {
                 setError('Failed to load customer information.');
                 toast.error('Could not load your profile info.');
             }
@@ -67,7 +67,7 @@ const CheckoutForm = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (cartLoading) return toast.warn("Cart is still loading.");
+        if (cartLoading) return toast.warn("Cart is loading.");
         if (!stripe || !elements || !customerId) return toast.error("Stripe not ready.");
         if (!cart?.cartItems?.length) return toast.error("Cart is empty.");
 
@@ -76,6 +76,7 @@ const CheckoutForm = () => {
 
         try {
             const amount = (cart.cartItems.reduce((acc, item) => acc + item.priceAtCart * item.quantity, 0) || 0) + (cart.deliveryFee || 0);
+
             const formData = new URLSearchParams();
             formData.append("amount", Math.round(amount));
             formData.append("customerId", customerId);
@@ -110,92 +111,91 @@ const CheckoutForm = () => {
         }
     };
 
-    if (cartLoading) {
-        return (
-            <div className="text-center my-4">
-                <Spinner animation="border" />
-                <p>Loading your cart...</p>
-            </div>
-        );
-    }
+    const total = (cart?.cartItems.reduce((acc, item) => acc + item.priceAtCart * item.quantity, 0) || 0) + (cart?.deliveryFee || 0);
 
     return (
         <>
-            <Form
-                onSubmit={handleSubmit}
-                style={{ maxWidth: '600px', margin: '0 auto', boxShadow: '0 0 12px rgba(0,0,0,0.1)', padding: '2rem', borderRadius: '8px', background: '#fff' }}
-            >
+            <Card style={{ maxWidth: '700px', margin: '0 auto', padding: '2rem', borderRadius: '10px' }}>
                 <h3 className="mb-4">Checkout</h3>
                 {error && <Alert variant="danger">{error}</Alert>}
 
-                <Form.Group className="mb-3" controlId="useDefault">
-                    <Form.Check
-                        type="checkbox"
-                        label="Use my default address"
-                        checked={useDefaultAddress}
-                        onChange={(e) => setUseDefaultAddress(e.target.checked)}
-                    />
-                </Form.Group>
+                <Form onSubmit={handleSubmit}>
+                    <Form.Group className="mb-3" controlId="useDefault">
+                        <Form.Check
+                            type="checkbox"
+                            label="Use My Default Address"
+                            checked={useDefaultAddress}
+                            onChange={(e) => setUseDefaultAddress(e.target.checked)}
+                        />
+                    </Form.Group>
 
-                <Form.Group className="mb-3" controlId="address">
-                    <Form.Label>Delivery Address</Form.Label>
-                    <Form.Control
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Enter delivery address"
-                        disabled={useDefaultAddress}
-                        required
-                    />
-                </Form.Group>
+                    <Form.Group className="mb-3" controlId="address">
+                        <Form.Label><FaMapMarkerAlt className="me-2" />Delivery Address</Form.Label>
+                        <Form.Control
+                            type="text"
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            placeholder="Enter delivery address"
+                            disabled={useDefaultAddress}
+                            required
+                        />
+                    </Form.Group>
 
-                <Form.Group className="mb-3" controlId="specialInstructions">
-                    <Form.Label>Special Instructions</Form.Label>
-                    <Form.Control
-                        as="textarea"
-                        value={specialInstructions}
-                        onChange={(e) => setSpecialInstructions(e.target.value)}
-                        placeholder="e.g., leave at the door"
-                        rows={3}
-                    />
-                </Form.Group>
+                    <Form.Group className="mb-3" controlId="specialInstructions">
+                        <Form.Label><FaStickyNote className="me-2" />Special Instructions</Form.Label>
+                        <Form.Control
+                            as="textarea"
+                            value={specialInstructions}
+                            onChange={(e) => setSpecialInstructions(e.target.value)}
+                            placeholder="e.g., Leave at door"
+                            rows={3}
+                        />
+                    </Form.Group>
 
-                <Form.Group className="mb-3">
-                    <Form.Label>Card Number</Form.Label>
-                    <div className="form-control p-2">
-                        <CardNumberElement options={{ style: stripeStyle }} onChange={(e) => setCardError(e.error?.message || '')} />
-                    </div>
-                </Form.Group>
+                    <Form.Group className="mb-3">
+                        <Form.Label><FaCreditCard className="me-2" />Card Number</Form.Label>
+                        <div className="form-control p-2">
+                            <CardNumberElement options={{ style: stripeStyle }} onChange={(e) => setCardError(e.error?.message || '')} />
+                        </div>
+                    </Form.Group>
 
-                <Form.Group className="mb-3">
-                    <Form.Label>Expiration Date</Form.Label>
-                    <div className="form-control p-2">
-                        <CardExpiryElement options={{ style: stripeStyle }} onChange={(e) => setCardError(e.error?.message || '')} />
-                    </div>
-                </Form.Group>
+                    <Row>
+                        <Col md={6}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>Expiration Date</Form.Label>
+                                <div className="form-control p-2">
+                                    <CardExpiryElement options={{ style: stripeStyle }} onChange={(e) => setCardError(e.error?.message || '')} />
+                                </div>
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group className="mb-3">
+                                <Form.Label>CVC</Form.Label>
+                                <div className="form-control p-2">
+                                    <CardCvcElement options={{ style: stripeStyle }} onChange={(e) => setCardError(e.error?.message || '')} />
+                                </div>
+                            </Form.Group>
+                        </Col>
+                    </Row>
 
-                <Form.Group className="mb-3">
-                    <Form.Label>CVC</Form.Label>
-                    <div className="form-control p-2">
-                        <CardCvcElement options={{ style: stripeStyle }} onChange={(e) => setCardError(e.error?.message || '')} />
-                    </div>
-                </Form.Group>
+                    {cardError && <div className="text-danger small">{cardError}</div>}
 
-                {cardError && <div style={{ color: '#dc3545', marginTop: '0.5rem', fontSize: '0.875rem' }}>{cardError}</div>}
+                    <hr />
+                    <p className="text-end fw-bold">
+                        <FaReceipt className="me-2" />
+                        Total: ${total.toFixed(2)}
+                    </p>
 
-                <p className="text-end fw-bold mt-3">
-                    Total: ${(cart?.cartItems.reduce((acc, item) => acc + item.priceAtCart * item.quantity, 0) + (cart?.deliveryFee || 0)).toFixed(2)}
-                </p>
-
-                <Button
-                    variant="success"
-                    type="submit"
-                    className="mt-3 w-100"
-                    disabled={loading || cartLoading || !stripe || !cart?.cartItems?.length || !!cardError}
-                >
-                    {loading ? <Spinner animation="border" size="sm" /> : 'Pay & Place Order'}
-                </Button>
-            </Form>
+                    <Button
+                        variant="success"
+                        type="submit"
+                        className="mt-3 w-100"
+                        disabled={loading || cartLoading || !stripe || !cart?.cartItems?.length || !!cardError}
+                    >
+                        {loading ? <Spinner animation="border" size="sm" /> : 'Pay & Place Order'}
+                    </Button>
+                </Form>
+            </Card>
 
             <ToastContainer position="top-center" autoClose={5000} />
         </>
@@ -215,7 +215,6 @@ const CheckoutPage = () => {
                 toast.error('Failed to initialize payment system.');
             }
         };
-
         fetchPublicKey();
     }, []);
 
