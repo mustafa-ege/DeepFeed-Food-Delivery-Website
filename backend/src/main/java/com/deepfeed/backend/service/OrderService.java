@@ -13,7 +13,7 @@ public interface OrderService {
     // Places an order using items from the customer's cart
     // Return the order that is created
     // Does not require any paymemt
-    Order placeOrderFromCart(Long customerId, String deliveryAddress);
+    /*Order placeOrderFromCart(Long customerId, String deliveryAddress);*/
 
     // Order placement with payment
     Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress,String paymentIntentId,String specialInstructions) throws StripeException;

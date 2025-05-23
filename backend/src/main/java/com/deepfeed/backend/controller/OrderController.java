@@ -44,7 +44,7 @@ public class OrderController {
 
     // For others that don't require payment logic
     // Used in demo1 and demo2
-    @PostMapping("/place")
+    /*@PostMapping("/place")
     public ResponseEntity<Order> placeOrder(
             @RequestParam Long customerId,
             @RequestParam String deliveryAddress
@@ -60,7 +60,7 @@ public class OrderController {
     @GetMapping("/{orderId}")
     public ResponseEntity<Order> getOrderById(@PathVariable Long orderId) {
         return ResponseEntity.ok(orderService.getOrderById(orderId));
-    }
+    }*/
 
     @PatchMapping("/{orderId}/status")
     public ResponseEntity<Order> updateStatus(

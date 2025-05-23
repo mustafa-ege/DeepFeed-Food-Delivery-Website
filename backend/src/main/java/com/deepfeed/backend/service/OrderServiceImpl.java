@@ -73,7 +73,7 @@ public class OrderServiceImpl implements OrderService {
 
         order.setOrderStatus(OrderStatus.PENDING);
         order.setPaymentStatus(PaymentStatus.PAID);
-        order.setSpecialInstructions(specialInstructions); // TODO
+        order.setSpecialInstructions(specialInstructions);
         order.setDeliveryAddress(deliveryAddress);
         order.setPlacedAt(Timestamp.from(Instant.now()));
 
@@ -147,7 +147,7 @@ public class OrderServiceImpl implements OrderService {
 
 
     // Places order without any payment required
-    @Override
+    /*@Override
     @Transactional
     public Order placeOrderFromCart(Long customerId, String deliveryAddress)
     {
@@ -240,7 +240,7 @@ public class OrderServiceImpl implements OrderService {
 
         return savedOrder;
 
-    }
+    }*/
 
 
     @Override

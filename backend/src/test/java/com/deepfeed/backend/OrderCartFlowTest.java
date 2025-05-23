@@ -90,7 +90,7 @@ public class OrderCartFlowTest {
         item2 = menuItemRepository.save(item2);
     }
 
-    @Test
+    /*@Test
     void testAddItemsAndCheckout() {
         // Use existing customer
         Long customerId = testCustomer.getId();
@@ -127,7 +127,7 @@ public class OrderCartFlowTest {
         Cart clearedCart = cartService.getOrCreateCart(customerId);
         assertEquals(0, clearedCart.getCartItems().size());
         assertTrue(clearedCart.isCheckedOut());
-    }
+    }*/
 
     @Test
     void testRemoveItemAndClearCart() {
@@ -155,14 +155,14 @@ public class OrderCartFlowTest {
                 cartService.addItemToCart(customerId, 9999L, 1, null));
     }
 
-    @Test
+    /*@Test
     void testCheckoutWithEmptyCartThrows() {
         Long customerId = testCustomer.getId();
         cartService.clearCart(customerId);
 
         assertThrows(IllegalStateException.class, () ->
                 orderService.placeOrderFromCart(customerId, "Nowhere St"));
-    }
+    }*/
 
     /*@Test
     void testOrderWithCourier() {
