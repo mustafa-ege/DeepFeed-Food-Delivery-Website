@@ -71,6 +71,19 @@ public class OrderController {
         return ResponseEntity.ok(orderService.updateOrderStatus(orderId, newStatus, notes));
     }
 
+    @PostMapping("/{orderId}/refund")
+    public ResponseEntity<?> refundOrder(@PathVariable Long orderId) {
+        try {
+            // Update order status to REFUNDED
+            Order refundedOrder = orderService.updateOrderStatus(orderId, OrderStatus.REFUNDED, "Order refunded at customer request");
+            return ResponseEntity.ok(refundedOrder);
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Failed to process refund: " + e.getMessage());
+        }
+    }
+
     /**
      * Get all orders for restaurants owned by a specific restaurant owner.
      * 

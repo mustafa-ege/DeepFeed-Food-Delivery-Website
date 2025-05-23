@@ -53,7 +53,7 @@ public class Restaurant {
 
     private java.sql.Timestamp createdAt;
 
-    private Integer trustScore;
+    private Double trustScore;
 
     private Float totalEarning;
 
@@ -185,11 +185,11 @@ public class Restaurant {
         this.createdAt = createdAt;
     }
 
-    public Integer getTrustScore() {
+    public Double getTrustScore() {
         return trustScore;
     }
 
-    public void setTrustScore(Integer trustScore) {
+    public void setTrustScore(Double trustScore) {
         this.trustScore = trustScore;
     }
 

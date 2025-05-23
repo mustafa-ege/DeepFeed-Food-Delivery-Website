@@ -63,17 +63,8 @@ const OrderHistory = () => {
             // Extract orders and review information
             const extractedOrders = ordersWithReviews.map(item => item.order);
             
-            // Apply REFUNDED status to orders that have been refunded previously
-            // (Load from localStorage for persistence between sessions)
-            const refundedOrders = JSON.parse(localStorage.getItem('refundedOrders') || '[]');
-            const ordersWithRefundStatus = extractedOrders.map(order => {
-                if (refundedOrders.includes(order.orderId)) {
-                    return { ...order, orderStatus: 'REFUNDED' };
-                }
-                return order;
-            });
-            
-            setOrders(ordersWithRefundStatus);
+            // Backend now handles refund status properly, no need for localStorage
+            setOrders(extractedOrders);
             
             // Build reviewable orders map
             const reviewableOrdersMap = {};
@@ -173,31 +164,16 @@ const OrderHistory = () => {
         setRefundError(null);
         
         try {
-            // Simulate API call to backend to process refund
-            // In a real app, this would be:
-            // const response = await axios.post(`/api/orders/${orderToRefund.orderId}/refund`);
+            // Make real API call to backend to process refund
+            const response = await axios.post(`/api/orders/${orderToRefund.orderId}/refund`);
             
-            // Simulate network delay
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            // Simulate backend response with updated order status
-            const updatedOrder = { ...orderToRefund, orderStatus: 'REFUNDED' };
-            
-            // Update local state with the "response" from backend
+            // Update local state with the response from backend
+            const updatedOrder = response.data;
             const updatedOrders = orders.map(order => 
                 order.orderId === updatedOrder.orderId ? updatedOrder : order
             );
             
             setOrders(updatedOrders);
-            
-            // Store refunded orders in localStorage just for demo persistence
-            // In a real app, this would be handled by the backend
-            const refundedOrders = JSON.parse(localStorage.getItem('refundedOrders') || '[]');
-            if (!refundedOrders.includes(orderToRefund.orderId)) {
-                refundedOrders.push(orderToRefund.orderId);
-                localStorage.setItem('refundedOrders', JSON.stringify(refundedOrders));
-            }
-            
             setRefundSuccess(true);
             
             // Close the modal after a delay
@@ -208,7 +184,8 @@ const OrderHistory = () => {
             }, 2000);
         } catch (err) {
             console.error('Error requesting refund:', err);
-            setRefundError('Failed to process refund request. Please try again later.');
+            const errorMessage = err.response?.data?.message || err.response?.data || 'Failed to process refund request. Please try again later.';
+            setRefundError(errorMessage);
         } finally {
             setRefundLoading(false);
         }
@@ -432,7 +409,7 @@ const OrderHistory = () => {
                                         </div>
                                     ))}
                                 </td>
-                                <td className="fw-bold">${order.totalAmount}</td>
+                                <td className="fw-bold">${order.totalAmount.toFixed(2)}</td>
                                 <td className="status-column">
                                     <div className="mb-2">
                                         <Badge 
@@ -617,7 +594,7 @@ const OrderHistory = () => {
                                     <p className="mb-0">Order details:</p>
                                     <ul>
                                         <li><strong>Restaurant:</strong> {orderToRefund.restaurant?.name}</li>
-                                        <li><strong>Total Amount:</strong> ${orderToRefund.totalAmount}</li>
+                                        <li><strong>Total Amount:</strong> ${orderToRefund.totalAmount.toFixed(2)}</li>
                                         <li><strong>Order Date:</strong> {new Date(orderToRefund.placedAt).toLocaleString()}</li>
                                     </ul>
                                     
