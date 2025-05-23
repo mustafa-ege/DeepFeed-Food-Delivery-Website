@@ -34,6 +34,7 @@ import CourierReviewsManagement from './components/courier/CourierReviewsManagem
 import CourierProfile from './components/courier/CourierProfile';
 import PaymentError from './components/cart/PaymentError';
 
+import CustomerPage from './components/customer/CustomerPage';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -68,6 +69,13 @@ function AppContent() {
       <CartProvider>
         <Router>
           <div className="app">
+            {/* Background Bubbles */}
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+
             <Header />
             <main className="app-content">
               <Routes>
@@ -271,6 +279,16 @@ function AppContent() {
                               allowedRoles={['CUSTOMER']}
                           />
                       }
+                />
+
+                <Route
+                    path="/customer-page"
+                    element={
+                        <ProtectedRoute
+                            element={<CustomerPage />}
+                            allowedRoles={['CUSTOMER']}
+                        />
+                    }
                 />
                 <Route
                       path="/payment-error"

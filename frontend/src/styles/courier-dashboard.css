@@ -51,6 +51,17 @@
   font-weight: 500;
 }
 
+/* Order number colors */
+.available-orders .stat-item p {
+  color: #4F5D2F !important;
+  font-weight: 600;
+}
+
+.current-orders .stat-item p {
+  color: #568EA3 !important;
+  font-weight: 600;
+}
+
 .status-badge {
   font-size: 0.9rem;
   padding: 8px 15px;
@@ -59,9 +70,25 @@
   color: #2C3E50 !important;
 }
 
-.status-badge.bg-success {
-  background-color: #27AE60 !important;
+.status-badge.bg-primary {
+  background-color: #568EA3 !important;
   color: white !important;
+}
+
+.status-badge.bg-warning {
+  background-color: #F7AF9D !important;
+  color: white !important;
+}
+
+.status-badge.bg-success {
+  background-color: #4F5D2F !important;
+  color: white !important;
+}
+
+.status-badge.bg-info {
+  background-color: #568EA3 !important;
+  color: white !important;
+  opacity: 0.8;
 }
 
 .status-badge.bg-danger {

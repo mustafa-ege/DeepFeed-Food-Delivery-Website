@@ -2,6 +2,7 @@ package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Customer;
 import com.deepfeed.backend.model.User;
+import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.repository.CustomerRepository;
 import com.deepfeed.backend.repository.UserRepository;
 import com.deepfeed.backend.service.CustomerService;
@@ -11,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/customers")
@@ -74,5 +76,54 @@ public class CustomerController {
             @PathVariable Long customerId,
             @RequestParam String newAddress) {
         return ResponseEntity.ok(customerService.updateAddress(customerId, newAddress));
+    }
+
+    // Get customer's favorite restaurants
+    @GetMapping("/{customerId}/favorites")
+    public ResponseEntity<Set<Restaurant>> getFavoriteRestaurants(@PathVariable Long customerId) {
+        try {
+            System.out.println("Getting favorites for customer ID: " + customerId);
+            Set<Restaurant> favorites = customerService.getFavoriteRestaurants(customerId);
+            System.out.println("Found " + favorites.size() + " favorite restaurants");
+            return ResponseEntity.ok(favorites);
+        } catch (Exception e) {
+            System.err.println("Error getting favorites: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    // Add a restaurant to favorites
+    @PostMapping("/{customerId}/favorites/{restaurantId}")
+    public ResponseEntity<Customer> addFavoriteRestaurant(
+            @PathVariable Long customerId,
+            @PathVariable Long restaurantId) {
+        try {
+            System.out.println("Adding restaurant " + restaurantId + " to favorites for customer " + customerId);
+            Customer updatedCustomer = customerService.addFavoriteRestaurant(customerId, restaurantId);
+            System.out.println("Successfully added restaurant to favorites");
+            return ResponseEntity.ok(updatedCustomer);
+        } catch (Exception e) {
+            System.err.println("Error adding favorite: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    // Remove a restaurant from favorites
+    @DeleteMapping("/{customerId}/favorites/{restaurantId}")
+    public ResponseEntity<Customer> removeFavoriteRestaurant(
+            @PathVariable Long customerId,
+            @PathVariable Long restaurantId) {
+        try {
+            System.out.println("Removing restaurant " + restaurantId + " from favorites for customer " + customerId);
+            Customer updatedCustomer = customerService.removeFavoriteRestaurant(customerId, restaurantId);
+            System.out.println("Successfully removed restaurant from favorites");
+            return ResponseEntity.ok(updatedCustomer);
+        } catch (Exception e) {
+            System.err.println("Error removing favorite: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.notFound().build();
+        }
     }
 }

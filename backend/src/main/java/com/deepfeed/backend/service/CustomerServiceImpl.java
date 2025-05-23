@@ -1,14 +1,17 @@
 package com.deepfeed.backend.service;
 
 import com.deepfeed.backend.model.Customer;
+import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.User;
 import com.deepfeed.backend.repository.CustomerRepository;
+import com.deepfeed.backend.repository.RestaurantRepository;
 import com.deepfeed.backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -16,6 +19,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepository customerRepository;
     private final UserRepository userRepository;
+    private final RestaurantRepository restaurantRepository;
 
     @Override
     public Customer getCustomerById(Long customerId) {
@@ -64,6 +68,32 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public Customer createCustomer(Customer customer) {
+        return customerRepository.save(customer);
+    }
+
+    @Override
+    public Set<Restaurant> getFavoriteRestaurants(Long customerId) {
+        Customer customer = getCustomerById(customerId);
+        return customer.getFavoriteRestaurants();
+    }
+
+    @Override
+    public Customer addFavoriteRestaurant(Long customerId, Long restaurantId) {
+        Customer customer = getCustomerById(customerId);
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant not found"));
+        
+        customer.getFavoriteRestaurants().add(restaurant);
+        return customerRepository.save(customer);
+    }
+
+    @Override
+    public Customer removeFavoriteRestaurant(Long customerId, Long restaurantId) {
+        Customer customer = getCustomerById(customerId);
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant not found"));
+        
+        customer.getFavoriteRestaurants().remove(restaurant);
         return customerRepository.save(customer);
     }
 }
