@@ -24,6 +24,8 @@ demo.db
 # === Environment Config (if added later) ===
 .env
 application-local.properties
+application.properties
+backend/src/main/resources/application.properties
 
 # .gitignore
 node_modules/

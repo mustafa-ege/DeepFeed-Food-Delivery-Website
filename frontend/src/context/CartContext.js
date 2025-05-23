@@ -4,7 +4,7 @@ import { AuthContext } from './AuthContext';
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
-    const [cart, setCart] = useState(null);
+    const [cart, setCart] = useState([]); // always starts as an array
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [isCartOpen, setIsCartOpen] = useState(false);

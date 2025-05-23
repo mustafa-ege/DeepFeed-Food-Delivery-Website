@@ -1,5 +1,6 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
+import com.deepfeed.backend.model.dto.OrderConfirmationRequest;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
@@ -13,10 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import com.deepfeed.backend.model.dto.OrderConfirmationRequest;
+import com.stripe.model.PaymentIntent;
+import com.stripe.exception.StripeException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,8 +38,116 @@ public class OrderServiceImpl implements OrderService {
     private final CourierRepository courierRepository;
     private CourierService courierService;
     private final OrderStatusNotificationService orderStatusNotificationService;
+    private final PaymentRepository paymentRepository;
+    private final OrderItemRepository orderItemRepository;
 
     @Override
+    @Transactional
+    public Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress, String paymentIntentId,String specialInstructions) throws StripeException {
+        if (deliveryAddress == null || deliveryAddress.trim().isEmpty()) {
+            throw new IllegalArgumentException("Delivery address is required");
+        }
+
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new EntityNotFoundException("Customer not found"));
+
+        Cart cart = cartRepository.findByCustomerWithItems(customer)
+                .orElseThrow(() -> new IllegalStateException("No active cart"));
+
+        if (cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
+            throw new IllegalStateException("Cart is empty");
+        }
+
+        PaymentIntent intent = PaymentIntent.retrieve(paymentIntentId);
+        if (!"succeeded".equals(intent.getStatus())) {
+            throw new IllegalStateException("Payment not completed");
+        }
+
+        Order order = new Order();
+        order.setCustomer(customer);
+
+        Long restaurantId = cart.getCartItems().get(0).getMenuItem().getRestaurantId();
+        Restaurant restaurant = restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new EntityNotFoundException("Restaurant not found"));
+        order.setRestaurant(restaurant);
+
+        order.setOrderStatus(OrderStatus.PENDING);
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setSpecialInstructions(specialInstructions);
+        order.setDeliveryAddress(deliveryAddress);
+        order.setPlacedAt(Timestamp.from(Instant.now()));
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        int totalCalories = 0;
+
+        List<OrderItem> orderItems = new ArrayList<>();
+
+        //Save early to get order ID
+        Order savedOrder = orderRepository.save(order);
+
+        // Convert cart items to order items
+        for (CartItem cartItem : cart.getCartItems()) {
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(savedOrder);
+            orderItem.setMenuItem(cartItem.getMenuItem());
+            orderItem.setQuantity(cartItem.getQuantity());
+            // USE priceAtCart from CartItem, not MenuItem live price
+            orderItem.setPriceAtOrder(cartItem.getPriceAtCart());
+
+            BigDecimal itemSubtotal = orderItem.getPriceAtOrder()
+                    .multiply(BigDecimal.valueOf(orderItem.getQuantity()));
+            orderItem.setSubtotal(itemSubtotal);
+
+            if (cartItem.getMenuItem() != null && cartItem.getMenuItem().getCalories() != null) {
+                orderItem.setCalories(cartItem.getMenuItem().getCalories());
+                totalCalories += cartItem.getMenuItem().getCalories() * cartItem.getQuantity();
+            }
+
+            totalAmount = totalAmount.add(itemSubtotal);
+            orderItems.add(orderItem);
+            orderItemRepository.save(orderItem);
+        }
+
+        savedOrder.setOrderItems(orderItems);
+        savedOrder.setTotalAmount(totalAmount);
+        savedOrder.setTotalCalories(totalCalories);
+        savedOrder = orderRepository.save(savedOrder);
+
+        Payment payment = new Payment();
+        payment.setOrder(savedOrder);
+        payment.setAmount(BigDecimal.valueOf(intent.getAmount()).divide(BigDecimal.valueOf(100)));
+        payment.setPaymentMethod("card"); // TODO
+        payment.setTransactionId(intent.getId());
+        payment.setStatus(intent.getStatus());
+        payment.setCreatedAt(LocalDateTime.now());
+        paymentRepository.save(payment);
+
+        // Clear the cart after placing the order
+        cartItemRepository.deleteAll(cart.getCartItems());
+        cart.getCartItems().clear();
+        cart.setTotalAmount(BigDecimal.ZERO);
+        cart.setTotalCalories(0);
+        cart.setCheckedOut(true);
+        cartRepository.save(cart);
+
+        savedOrder.getCustomer().getUser().getUsername();
+        savedOrder.getRestaurant().getName();
+        for (OrderItem item : savedOrder.getOrderItems()) {
+            item.getMenuItem().getName();
+        }
+
+        // Send notification about the new order
+        orderStatusNotificationService.sendOrderStatusChangeNotification(
+                savedOrder, null, OrderStatus.PENDING,
+                "New order #" + savedOrder.getOrderId() + " has been placed"
+        );
+
+        return savedOrder;
+    }
+
+
+    // Places order without any payment required
+    /*@Override
     @Transactional
     public Order placeOrderFromCart(Long customerId, String deliveryAddress)
     {
@@ -126,7 +240,7 @@ public class OrderServiceImpl implements OrderService {
 
         return savedOrder;
 
-    }
+    }*/
 
 
     @Override
@@ -378,7 +492,6 @@ public class OrderServiceImpl implements OrderService {
     public List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> statuses) {
         return orderRepository.findByCourierIdAndOrderStatusIn(courierId, statuses);
     }
-
 
 
 

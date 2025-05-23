@@ -32,6 +32,8 @@ import Settings from './components/admin/Settings';
 import RestaurantReviewsManagement from './components/restaurant/RestaurantReviewsManagement';
 import CourierReviewsManagement from './components/courier/CourierReviewsManagement';
 import CourierProfile from './components/courier/CourierProfile';
+import PaymentError from './components/cart/PaymentError';
+
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -270,6 +272,16 @@ function AppContent() {
                           />
                       }
                 />
+                <Route
+                      path="/payment-error"
+                      element={
+                          <ProtectedRoute
+                              element={<PaymentError />}
+                              allowedRoles={['CUSTOMER']}
+                          />
+                      }
+                />
+
 
                 {/* Password Reset Routes */}
                 <Route path="/forgot-password" element={<ForgotPassword />} />

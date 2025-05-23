@@ -33,4 +33,9 @@ public class GlobalExceptionHandler {
                 .body("Missing request parameter: " + ex.getParameterName());
     }
 
+    @ExceptionHandler(com.stripe.exception.StripeException.class)
+    public ResponseEntity<String> handleStripeError(com.stripe.exception.StripeException ex) {
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body("Payment Failed: " + ex.getMessage());
+    }
+
 }
