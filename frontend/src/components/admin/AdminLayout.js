@@ -45,7 +45,7 @@ const AdminLayout = ({ children, title }) => {
     },
     { 
       path: '/admin/settings',
-      name: 'Settings',
+      name: 'System Configurations',
       icon: <FaCog />
     }
   ];
