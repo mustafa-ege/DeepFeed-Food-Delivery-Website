@@ -137,6 +137,14 @@ public class OrderStatusNotificationServiceImpl implements OrderStatusNotificati
                     recipients.add(courierUser);
                 }
                 break;
+                
+            case REFUNDED:
+                // Send to customer and restaurant owner
+                recipients.add(customerUser);
+                if (restaurantUser != null) {
+                    recipients.add(restaurantUser);
+                }
+                break;
         }
         
         return recipients;
@@ -177,6 +185,7 @@ public class OrderStatusNotificationServiceImpl implements OrderStatusNotificati
             case DELAYED -> messageBuilder.append("⏰ Order #").append(order.getOrderId()).append(" has been delayed.");
             case CANCELLED -> messageBuilder.append("🚫 Order #").append(order.getOrderId()).append(" has been cancelled.");
             case PENDING -> messageBuilder.append("⏳ Order #").append(order.getOrderId()).append(" is pending confirmation.");
+            case REFUNDED -> messageBuilder.append("💰 Order #").append(order.getOrderId()).append(" has been refunded.");
         }
         
         // Add notes if provided and they contain valuable information
@@ -207,6 +216,7 @@ public class OrderStatusNotificationServiceImpl implements OrderStatusNotificati
             case DELIVERED -> "Delivered";
             case DELAYED -> "Delayed";
             case CANCELLED -> "Cancelled";
+            case REFUNDED -> "Refunded";
         };
     }
 } 

@@ -192,9 +192,9 @@ const RestaurantSelection = () => {
 
     // Function to determine trust score label/badge
     const getTrustScoreBadge = (score) => {
-        if (score >= 8) return { label: "Highly Trusted", color: "success" };
-        if (score >= 6) return { label: "Trusted", color: "info" };
-        if (score >= 4) return { label: "Moderately Trusted", color: "primary" };
+        if (score >= 7.0) return { label: "Highly Trusted", color: "success" };
+        if (score >= 5.0) return { label: "Trusted", color: "info" };
+        if (score >= 3.0) return { label: "Moderately Trusted", color: "primary" };
         if (score > 0) return { label: "Building Trust", color: "warning" };
         return { label: "Not Enough Ratings", color: "secondary" };
     };
@@ -689,9 +689,9 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
 
     // Get trust score badge color
     const getTrustBadgeColor = (score) => {
-        if (score >= 8) return "success";
-        if (score >= 6) return "primary";
-        if (score >= 4) return "warning";
+        if (score >= 7.0) return "success";
+        if (score >= 5.0) return "primary";
+        if (score >= 3.0) return "warning";
         return "danger";
     };
 
@@ -728,7 +728,7 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                                 placement="top"
                                 overlay={
                                     <Tooltip id={`trust-tooltip-${restaurant.id}`}>
-                                        Trust Score: {trustScore}/10
+                                        Trust Score: {trustScore.toFixed(1)}/10
                                         <br />
                                         Based on {restaurant.numberOfReviews} reviews
                                     </Tooltip>
@@ -736,7 +736,7 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                             >
                                 <Badge bg={getTrustBadgeColor(trustScore)} className="trust-label">
                                     <FontAwesomeIcon icon={faShieldAlt} className="me-1" />
-                                    {trustScore}/10
+                                    {trustScore.toFixed(1)}/10
                                 </Badge>
                             </OverlayTrigger>
                         </div>

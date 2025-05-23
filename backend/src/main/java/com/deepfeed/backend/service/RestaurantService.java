@@ -3,8 +3,10 @@ package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.MenuItem;
 import com.deepfeed.backend.model.Restaurant;
 import com.deepfeed.backend.model.RestaurantOwner;
+import com.deepfeed.backend.model.Review;
 import com.deepfeed.backend.repository.MenuItemRepository;
 import com.deepfeed.backend.repository.RestaurantRepository;
+import com.deepfeed.backend.repository.ReviewRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,9 @@ public class RestaurantService {
     @Autowired
     private RestaurantOwnerService ownerService;
 
+    @Autowired
+    private ReviewRepository reviewRepository;
+
     // Create a new restaurant
     public Restaurant addRestaurant(Restaurant restaurant) {
         // Ensure required fields have values to prevent constraint violations
@@ -36,6 +41,41 @@ public class RestaurantService {
         }
         
         return restaurantRepository.save(restaurant);
+    }
+
+    /**
+     * Calculate trust score using an improved formula that balances quality and quantity:
+     * Trust Score = Base Score + Review Bonus
+     * Where:
+     * - Base Score = (Average Rating / 5) * 6  (maps 1-5 stars to 1.2-6.0 base points)
+     * - Review Bonus = min(log10(reviews) * 2, 4)  (adds 0-4 bonus points based on review count)
+     * - Final score is capped at 10.0
+     * 
+     * This gives restaurants with higher ratings a solid foundation, while providing
+     * meaningful bonuses for having more reviews without making it excessive.
+     * 
+     * @param averageRating The average rating of the restaurant (1-5 scale)
+     * @param reviewCount The number of reviews for the restaurant
+     * @return The calculated trust score (0-10 scale)
+     */
+    private double calculateTrustScore(double averageRating, int reviewCount) {
+        if (reviewCount <= 0) {
+            return 0.0; // No reviews means no trust score
+        }
+        
+        // Base score from rating quality (1-5 stars mapped to 1.2-6.0 points)
+        double baseScore = (averageRating / 5.0) * 6.0;
+        
+        // Review bonus based on logarithm of review count
+        // Using log10 to make the scaling more reasonable
+        // Cap the bonus at 4 points maximum
+        double reviewBonus = Math.min(Math.log10(reviewCount) * 2.0, 4.0);
+        
+        // Combine base score and review bonus
+        double finalScore = baseScore + reviewBonus;
+        
+        // Cap at 10.0 and ensure minimum of 0.0
+        return Math.max(0.0, Math.min(finalScore, 10.0));
     }
 
     public List<Restaurant> getAllRestaurants() {
@@ -75,6 +115,32 @@ public class RestaurantService {
             if (tags.contains("gluten-free")) availableTags.add("Gluten-Free");
 
             r.setAvailableTags(availableTags);
+
+            // Calculate dynamic trust score based on actual reviews
+            List<Review> restaurantReviews = reviewRepository.findByRestaurantId(r.getId());
+            int reviewCount = restaurantReviews.size();
+            
+            // Update review count
+            r.setReviewCount(reviewCount);
+            
+            if (reviewCount > 0) {
+                // Calculate average rating from reviews
+                double averageRating = restaurantReviews.stream()
+                        .mapToDouble(Review::getRating)
+                        .average()
+                        .orElse(0.0);
+                
+                // Update average rating
+                r.setAverageRating((float) averageRating);
+                
+                // Calculate and set dynamic trust score
+                double trustScore = calculateTrustScore(averageRating, reviewCount);
+                r.setTrustScore(trustScore);
+            } else {
+                // No reviews - set defaults
+                r.setAverageRating(0.0f);
+                r.setTrustScore(0.0);
+            }
         }
 
         return restaurants;
