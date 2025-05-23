@@ -27,9 +27,13 @@
 
 /* Fixed-width status badge */
 .status-badge {
-    width: 140px;
-    display: inline-block;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    font-weight: 500;
+    border-radius: 4px;
+    text-transform: capitalize;
 }
 
 /* Actions column styles */
@@ -54,59 +58,70 @@
 }
 
 /* Custom badge colors for different statuses */
-.badge-pending {
-    background-color: #ff9800 !important; /* Orange */
-    color: white !important;
+.status-badge.badge-pending {
+    background-color: white !important;
+    color: #2c3e50 !important;
+    border: none !important;
 }
 
-.badge-confirmed {
-    background-color: #2196F3 !important; /* Blue */
+.status-badge.badge-confirmed {
+    background-color: #568EA3 !important;
     color: white !important;
+    border: none !important;
 }
 
-.badge-in-preparation {
-    background-color: #673AB7 !important; /* Deep Purple */
-    color: white !important;
+.status-badge.badge-in-preparation {
+    background-color: #F7AF9D !important;
+    color: #2c3e50 !important;
+    border: none !important;
 }
 
-.badge-ready-for-pickup {
-    background-color: #4CAF50 !important; /* Green */
+.status-badge.badge-ready-for-pickup {
+    background-color: #A2E3C4 !important;
     color: white !important;
+    border: none !important;
 }
 
-.badge-delayed {
-    background-color: #FF5722 !important; /* Deep Orange */
-    color: white !important;
+.status-badge.badge-delayed {
+    background-color: #F7AF9D !important;
+    color: #2c3e50 !important;
+    border: none !important;
 }
 
-.badge-assigned {
-    background-color: #00BCD4 !important; /* Cyan */
+.status-badge.badge-assigned {
+    background-color: #568EA3 !important;
     color: white !important;
+    border: none !important;
 }
 
-.badge-picked-up {
-    background-color: #3F51B5 !important; /* Indigo */
+.status-badge.badge-picked-up {
+    background-color: #4F5D2F !important;
     color: white !important;
+    border: none !important;
 }
 
-.badge-delivered {
-    background-color: #8BC34A !important; /* Light Green */
+.status-badge.badge-delivered {
+    background-color: #4F5D2F !important;
     color: white !important;
+    border: none !important;
 }
 
-.badge-cancelled {
-    background-color: #F44336 !important; /* Red */
+.status-badge.badge-cancelled {
+    background-color: #C44536 !important;
     color: white !important;
+    border: none !important;
 }
 
-.badge-rejected {
-    background-color: #d32f2f !important; /* Dark Red */
+.status-badge.badge-rejected {
+    background-color: #d32f2f !important;
     color: white !important;
+    border: none !important;
 }
 
-.badge-refunded {
-    background-color: #607D8B !important; /* Blue Grey */
+.status-badge.badge-refunded {
+    background-color: #607D8B !important;
     color: white !important;
+    border: none !important;
 }
 
 .review-actions {
@@ -152,4 +167,16 @@ tr.new-order {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+/* Rate Courier button styles */
+.action-button.variant-info {
+    background-color: #568EA3 !important;
+    color: white !important;
+    border: none !important;
+}
+
+.action-button.variant-info:hover {
+    background-color: #4F5D2F !important;
+    color: white !important;
 } 

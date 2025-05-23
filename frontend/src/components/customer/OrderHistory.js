@@ -420,7 +420,7 @@ const OrderHistory = () => {
                                         <Badge 
                                             className={`px-3 py-2 status-badge ${getStatusBadgeClass(order.orderStatus)}`}
                                         >
-                                            {order.orderStatus}
+                                            {order.orderStatus === 'READY_FOR_PICKUP' ? 'Being Delivered' : order.orderStatus}
                                         </Badge>
                                     </div>
                                     

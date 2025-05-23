@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Form, Button, Badge, OverlayTrigger, Tooltip } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import '../../styles/RestaurantSelection.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -14,8 +15,11 @@ import {
     faStar,
     faTimesCircle,
     faInfoCircle,
-    faShieldAlt
+    faShieldAlt,
+    faHeart,
+    faHeartBroken
 } from '@fortawesome/free-solid-svg-icons';
+import axios from 'axios';
 
 const tagIcons = {
     "Vegan": faLeaf,
@@ -603,6 +607,83 @@ const RestaurantSelection = () => {
 };
 
 const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge }) => {
+    const { currentUser } = useAuth();
+    const [isFavorite, setIsFavorite] = useState(false);
+    const [favoriteLoading, setFavoriteLoading] = useState(false);
+
+    // Debug logs
+    console.log('RestaurantCard - Current User:', currentUser);
+    console.log('RestaurantCard - Is Customer?', currentUser?.role === 'CUSTOMER');
+    console.log('RestaurantCard - Restaurant ID:', restaurant.id);
+
+    useEffect(() => {
+        const checkFavoriteStatus = async () => {
+            if (!currentUser || currentUser.role !== 'CUSTOMER') {
+                console.log('Not a customer, skipping favorite check');
+                return;
+            }
+            
+            try {
+                console.log('Checking favorite status for restaurant:', restaurant.id);
+                // First get the customer by user ID
+                const customerResponse = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
+                const customer = customerResponse.data;
+                console.log('Found customer:', customer);
+                
+                // Then get their favorites
+                const favoritesResponse = await axios.get(`/api/customers/${customer.id}/favorites`);
+                console.log('Favorites response:', favoritesResponse.data);
+                
+                const isRestaurantFavorite = favoritesResponse.data.some(fav => fav.id === restaurant.id);
+                console.log('Is restaurant favorite:', isRestaurantFavorite);
+                setIsFavorite(isRestaurantFavorite);
+            } catch (error) {
+                console.error('Error checking favorite status:', error);
+            }
+        };
+        
+        checkFavoriteStatus();
+    }, [currentUser, restaurant.id]);
+
+    const handleFavoriteClick = async (e) => {
+        e.stopPropagation(); // Prevent restaurant selection when clicking favorite
+        if (!currentUser || currentUser.role !== 'CUSTOMER' || favoriteLoading) {
+            console.log('Cannot toggle favorite:', { 
+                hasUser: !!currentUser, 
+                isCustomer: currentUser?.role === 'CUSTOMER',
+                isLoading: favoriteLoading 
+            });
+            return;
+        }
+        
+        setFavoriteLoading(true);
+        try {
+            console.log('Toggling favorite for restaurant:', restaurant.id);
+            // First get the customer by user ID
+            const customerResponse = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
+            const customer = customerResponse.data;
+            console.log('Found customer:', customer);
+            
+            if (isFavorite) {
+                console.log('Removing from favorites...');
+                const response = await axios.delete(`/api/customers/${customer.id}/favorites/${restaurant.id}`);
+                console.log('Remove response:', response.data);
+            } else {
+                console.log('Adding to favorites...');
+                const response = await axios.post(`/api/customers/${customer.id}/favorites/${restaurant.id}`);
+                console.log('Add response:', response.data);
+            }
+            
+            setIsFavorite(!isFavorite);
+        } catch (error) {
+            console.error('Error toggling favorite:', error);
+            // Show error to user
+            alert('Failed to update favorites. Please try again.');
+        } finally {
+            setFavoriteLoading(false);
+        }
+    };
+
     const { trustScore = 0, averageRating } = restaurant;
     const trustScoreInfo = getTrustScoreBadge(trustScore);
 
@@ -623,7 +704,7 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                         src={restaurant.imageUrl.startsWith('http') ? restaurant.imageUrl : `http://localhost:8080/${restaurant.imageUrl}`}
                         alt={restaurant.name}
                         onError={(e) => {
-                            console.error(`Failed to load image for ${restaurant.name}. URL: ${e.target.src}`);
+                            e.target.onerror = null;
                             e.target.src = '/images/placeholder-restaurant.jpg';
                         }}
                     />
@@ -699,7 +780,24 @@ const RestaurantCard = ({ restaurant, handleRestaurantSelect, getTrustScoreBadge
                 )}
             </Card.Body>
             <Card.Footer>
-                <Button variant="success" className="w-100">Select Restaurant</Button>
+                <div className="d-flex justify-content-between align-items-center">
+                    <Button variant="success" className="flex-grow-1 me-2">Select Restaurant</Button>
+                    {currentUser?.role === 'CUSTOMER' && (
+                        <Button
+                            variant={isFavorite ? "danger" : "outline-danger"}
+                            className="favorite-btn"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleFavoriteClick(e);
+                            }}
+                            disabled={favoriteLoading}
+                        >
+                            <FontAwesomeIcon
+                                icon={isFavorite ? faHeart : faHeartBroken}
+                            />
+                        </Button>
+                    )}
+                </div>
             </Card.Footer>
         </Card>
     );
