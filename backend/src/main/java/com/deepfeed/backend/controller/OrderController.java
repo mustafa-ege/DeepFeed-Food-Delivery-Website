@@ -1,6 +1,7 @@
 package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.dto.OrderConfirmationRequest;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.service.OrderService;
 import jakarta.persistence.EntityNotFoundException;
@@ -26,7 +27,24 @@ public class OrderController {
     @Autowired
     private ReviewRepository reviewRepository;
 
-    @PostMapping("/place")
+    @PostMapping("/place-paid")
+    public ResponseEntity<?> placePaidOrder(@RequestBody OrderConfirmationRequest request) {
+        try {
+            Order order = orderService.confirmPaidOrderFromCart(
+                    request.customerId,
+                    request.address,
+                    request.paymentIntentId,
+                    request.specialInstructions
+            );
+            return ResponseEntity.ok(order);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    // For others that don't require payment logic
+    // Used in demo1 and demo2
+    /*@PostMapping("/place")
     public ResponseEntity<Order> placeOrder(
             @RequestParam Long customerId,
             @RequestParam String deliveryAddress
@@ -42,7 +60,7 @@ public class OrderController {
     @GetMapping("/{orderId}")
     public ResponseEntity<Order> getOrderById(@PathVariable Long orderId) {
         return ResponseEntity.ok(orderService.getOrderById(orderId));
-    }
+    }*/
 
     @PatchMapping("/{orderId}/status")
     public ResponseEntity<Order> updateStatus(
@@ -115,5 +133,4 @@ public class OrderController {
             return ResponseEntity.internalServerError().build();
         }
     }
-
 }

@@ -59,7 +59,7 @@ public class CartController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/checkout")
+    /*@PostMapping("/checkout")
     public ResponseEntity<Map<String, Object>> checkoutCart(
             @RequestParam Long customerId,
             @RequestParam String deliveryAddress
@@ -76,6 +76,6 @@ public class CartController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
 
-    }
+    }*/
 
 }
