@@ -2,132 +2,121 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
+import { loadStripe } from '@stripe/stripe-js';
+import {
+    Elements,
+    CardElement,
+    useStripe,
+    useElements
+} from '@stripe/react-stripe-js';
 import axios from 'axios';
 import { Container, Form, Button, Spinner, Alert } from 'react-bootstrap';
 
-const CheckoutPage = () => {
-    const { cart, clearCart } = useCart();
-    const { currentUser, loading: authLoading } = useContext(AuthContext); // 🆕
-    const [address, setAddress] = useState('');
-    const [loading, setLoading] = useState(true); // Local loading for customer fetch
-    const [error, setError] = useState(null);
-    const [customerId, setCustomerId] = useState(null);
+const stripePromise = loadStripe(process.env.REACT_APP_STRIPE_PUBLIC_KEY); // from your .env
 
+const CheckoutForm = () => {
+    const { cart, clearCart } = useCart();
+    const { currentUser } = useContext(AuthContext);
+    const [address, setAddress] = useState('');
+    const [customerId, setCustomerId] = useState(null);
+    const [error, setError] = useState(null);
+    const [loading, setLoading] = useState(false);
+
+    const stripe = useStripe();
+    const elements = useElements();
     const navigate = useNavigate();
 
     useEffect(() => {
-        if (authLoading) return; // Wait for auth first
-
-        const fetchCustomerId = async () => {
-            if (!currentUser?.userId) {
-                console.log('No current user');
-                setLoading(false);
-                return;
-            }
-
+        const fetchCustomer = async () => {
             try {
-                const response = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
-                setCustomerId(response.data.id);
+                const res = await axios.get(`/api/customers/by-user/${currentUser.userId}`);
+                setCustomerId(res.data.id);
             } catch (err) {
-                console.error('Failed to fetch customer ID:', err);
-            } finally {
-                setLoading(false);
+                setError('Failed to load customer information.');
             }
         };
-
-        fetchCustomerId();
-    }, [currentUser, authLoading]);
+        if (currentUser?.userId) fetchCustomer();
+    }, [currentUser]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
-        if (!address.trim()) {
-            setError('Please enter a delivery address.');
-            return;
-        }
-
-        if (!customerId) {
-            setError('Customer information not loaded. Please try again.');
-            return;
-        }
+        if (!stripe || !elements || !customerId) return;
 
         setLoading(true);
         setError(null);
 
         try {
-            const encodedAddress = encodeURIComponent(address);
-
-            console.log(`[CheckoutPage] Sending checkout request: customerId=${customerId}, address=${address}`);
-            console.log(cart);
-            const response = await fetch(`/api/cart/checkout?customerId=${customerId}&deliveryAddress=${encodedAddress}`, {
-                method: 'POST',
+            // 1. Create payment intent
+            const amount = cart.reduce((acc, item) => acc + item.price * item.quantity, 0) * 100; // convert to cents
+            const { data } = await axios.post('/api/payment/create-payment-intent', {
+                amount: Math.round(amount),
+                currency: 'usd',
+                paymentMethodType: 'card',
             });
 
-            if (!response.ok) {
-                const errorText = await response.text();
-                console.error('[CheckoutPage] Checkout failed with status:', response.status, 'Message:', errorText);
-                throw new Error('Checkout failed!');
+            const clientSecret = data.clientSecret;
+
+            // 2. Confirm payment
+            const result = await stripe.confirmCardPayment(clientSecret, {
+                payment_method: {
+                    card: elements.getElement(CardElement),
+                }
+            });
+
+            if (result.error) {
+                throw new Error(result.error.message);
             }
 
-            const data = await response.json();
-            console.log(`[CheckoutPage] ✅ Order placed successfully! Order ID: ${data.id}`);
+            // 3. Payment succeeded → confirm order
+            const confirmRes = await axios.post('/api/orders/confirm', {
+                customerId,
+                address,
+                cart,
+                paymentIntentId: result.paymentIntent.id
+            });
 
-            // Clear cart and redirect to confirmation page
             await clearCart();
-
-            // Then redirect to order confirmation
-            navigate(`/order-confirmation/${data.id}`);
+            navigate(`/order-confirmation/${confirmRes.data.id}`);
         } catch (err) {
-            console.error('[CheckoutPage] ❌ Checkout failed:', err);
-            setError('Checkout failed. Please try again.');
+            console.error(err);
+            setError(err.message || 'Payment failed.');
         } finally {
             setLoading(false);
         }
     };
 
-
-    if (loading) {
-        return (
-            <Container className="text-center mt-5">
-                <Spinner animation="border" />
-                <p>Loading checkout page...</p>
-            </Container>
-        );
-    }
-
-    if (!currentUser) {
-        console.warn('[CheckoutPage] No currentUser, showing login warning.');
-        return (
-            <Container className="text-center mt-5">
-                <p>Please log in to checkout.</p>
-            </Container>
-        );
-    }
-
     return (
-        <Container className="mt-5">
-            <h2>Checkout</h2>
-
+        <Form onSubmit={handleSubmit}>
             {error && <Alert variant="danger">{error}</Alert>}
+            <Form.Group className="mb-3" controlId="address">
+                <Form.Label>Delivery Address</Form.Label>
+                <Form.Control
+                    type="text"
+                    placeholder="Enter your address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    required
+                />
+            </Form.Group>
 
-            <Form onSubmit={handleSubmit}>
-                <Form.Group className="mb-3" controlId="address">
-                    <Form.Label>Delivery Address</Form.Label>
-                    <Form.Control
-                        type="text"
-                        placeholder="Enter your address"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        required
-                    />
-                </Form.Group>
+            <Form.Group className="mb-3">
+                <CardElement />
+            </Form.Group>
 
-                <Button variant="primary" type="submit" disabled={loading}>
-                    {loading ? <Spinner animation="border" size="sm" /> : 'Place Order'}
-                </Button>
-            </Form>
-        </Container>
+            <Button variant="primary" type="submit" disabled={loading || !stripe}>
+                {loading ? <Spinner animation="border" size="sm" /> : 'Pay & Place Order'}
+            </Button>
+        </Form>
     );
 };
+
+const CheckoutPage = () => (
+    <Container className="mt-5">
+        <h2>Checkout</h2>
+        <Elements stripe={stripePromise}>
+            <CheckoutForm />
+        </Elements>
+    </Container>
+);
 
 export default CheckoutPage;

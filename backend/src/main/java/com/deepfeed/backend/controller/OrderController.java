@@ -1,6 +1,7 @@
 package com.deepfeed.backend.controller;
 
 import com.deepfeed.backend.model.Order;
+import com.deepfeed.backend.model.dto.OrderConfirmationRequest;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.service.OrderService;
 import jakarta.persistence.EntityNotFoundException;
@@ -115,5 +116,17 @@ public class OrderController {
             return ResponseEntity.internalServerError().build();
         }
     }
+
+    @PostMapping("/orders/confirm")
+    public ResponseEntity<?> confirmOrder(@RequestBody OrderConfirmationRequest request) {
+        try {
+            Order order = orderService.confirmOrderAfterPayment(request);
+            return ResponseEntity.ok(order);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+
 
 }

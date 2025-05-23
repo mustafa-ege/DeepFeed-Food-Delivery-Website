@@ -1,5 +1,6 @@
 package com.deepfeed.backend.service;
 import com.deepfeed.backend.model.*;
+import com.deepfeed.backend.model.dto.OrderConfirmationRequest;
 import com.deepfeed.backend.model.enums.CourierAvailabilityStatus;
 import com.deepfeed.backend.model.enums.OrderStatus;
 import com.deepfeed.backend.model.enums.PaymentStatus;
@@ -13,10 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import com.deepfeed.backend.model.dto.OrderConfirmationRequest;
+import com.stripe.model.PaymentIntent;
+import com.stripe.exception.StripeException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +38,8 @@ public class OrderServiceImpl implements OrderService {
     private final CourierRepository courierRepository;
     private CourierService courierService;
     private final OrderStatusNotificationService orderStatusNotificationService;
+    private final PaymentRepository paymentRepository;
+    private final OrderItemRepository orderItemRepository;
 
     @Override
     @Transactional
@@ -378,6 +386,57 @@ public class OrderServiceImpl implements OrderService {
     public List<Order> getOrdersByCourierAndOrderStatuses(Long courierId, List<OrderStatus> statuses) {
         return orderRepository.findByCourierIdAndOrderStatusIn(courierId, statuses);
     }
+
+    @Override
+    public Order confirmOrderAfterPayment(OrderConfirmationRequest request) throws StripeException {
+        PaymentIntent intent = PaymentIntent.retrieve(request.paymentIntentId);
+
+        if (!"succeeded".equals(intent.getStatus())) {
+            throw new IllegalStateException("Payment not completed.");
+        }
+
+        Order order = new Order();
+        order.getCustomer().setId(request.customerId);
+        order.setTotalAmount(BigDecimal.valueOf(intent.getAmount()).divide(BigDecimal.valueOf(100)));
+        order.setDeliveryAddress(request.address);
+        order.setPaymentStatus("Paid");
+        order.setPlacedAt(LocalDateTime.now());
+        order.setOrderStatus("Confirmed");
+        orderRepository.save(order);
+
+        for (OrderConfirmationRequest.CartItemDTO item : request.cart) {
+            MenuItem menuItem = menuItemRepository.findById(item.menuItemId)
+                    .orElseThrow(() -> new RuntimeException("Menu item not found: " + item.menuItemId));
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(order);
+            orderItem.setMenuItem(menuItem);
+            orderItem.setQuantity(item.quantity);
+
+            BigDecimal price = menuItem.getPrice();
+            orderItem.setPriceAtOrder(price);
+
+            BigDecimal subtotal = price.multiply(BigDecimal.valueOf(item.quantity));
+            orderItem.setSubtotal(subtotal);
+
+            orderItem.setCalories(menuItem.getCalories());
+
+            orderItemRepository.save(orderItem);
+        }
+
+
+        Payment payment = new Payment();
+        payment.setOrder(order);
+        payment.setAmount(BigDecimal.valueOf(intent.getAmount()).divide(BigDecimal.valueOf(100)));
+        payment.setPaymentMethod("card");
+        payment.setTransactionId(intent.getId());
+        payment.setStatus(intent.getStatus());
+        payment.setCreatedAt(LocalDateTime.now());
+        paymentRepository.save(payment);
+
+        return order;
+    }
+
 
 
 
