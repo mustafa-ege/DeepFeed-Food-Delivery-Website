@@ -43,7 +43,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress, String paymentIntentId) throws StripeException {
+    public Order confirmPaidOrderFromCart(Long customerId, String deliveryAddress, String paymentIntentId,String specialInstructions) throws StripeException {
         if (deliveryAddress == null || deliveryAddress.trim().isEmpty()) {
             throw new IllegalArgumentException("Delivery address is required");
         }
@@ -73,7 +73,7 @@ public class OrderServiceImpl implements OrderService {
 
         order.setOrderStatus(OrderStatus.PENDING);
         order.setPaymentStatus(PaymentStatus.PAID);
-        order.setSpecialInstructions(null); // TODO
+        order.setSpecialInstructions(specialInstructions); // TODO
         order.setDeliveryAddress(deliveryAddress);
         order.setPlacedAt(Timestamp.from(Instant.now()));
 

@@ -33,7 +33,8 @@ public class OrderController {
             Order order = orderService.confirmPaidOrderFromCart(
                     request.customerId,
                     request.address,
-                    request.paymentIntentId
+                    request.paymentIntentId,
+                    request.specialInstructions
             );
             return ResponseEntity.ok(order);
         } catch (Exception e) {
