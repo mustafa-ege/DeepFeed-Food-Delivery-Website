@@ -203,25 +203,25 @@ public class DataInitializer {
             if (owner3 == null) return;
 
             // Create a low trust score restaurant for owner3
-            Restaurant lowTrustRestaurant = createRestaurant(ownerUser3.getId(), "Budget Bites", "789 Low Trust St, Foodville", "Fast Food,American", 0.0f, 2);
+            Restaurant lowTrustRestaurant = createRestaurant(ownerUser3.getId(), "Budget Bites", "789 Low Trust St, Foodville", "Fast Food,American", 0.0f, 2.0);
             if (lowTrustRestaurant == null) return;
 
             // Add the low trust restaurant to owner3's list
             addRestaurantToOwner(owner3, lowTrustRestaurant.getId());
 
             // Create restaurants for the first owner
-            Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville", "American,Burgers", 3.8f, 8);
+            Restaurant restaurant = createRestaurant(ownerUser.getId(), "DeepFeed Demo Restaurant", "123 Restaurant St, Foodville", "American,Burgers", 3.8f, 8.0);
             if (restaurant == null) return;
 
-            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara", "Mediterranean", 3.2f, 7);
+            Restaurant restaurant3 = createRestaurant(ownerUser.getId(), "Hacettepe University Cafeteria", "Hacettepe University Campus, Ankara", "Mediterranean", 3.2f, 7.0);
             if (restaurant3 == null) return;
 
             // Create a new Asian restaurant for the default owner
-            Restaurant asianRestaurant = createRestaurant(ownerUser.getId(), "Asian Fusion Delight", "456 Main Street, Foodville", "Asian,Japanese,Korean,Thai", 4.2f, 9);
+            Restaurant asianRestaurant = createRestaurant(ownerUser.getId(), "Asian Fusion Delight", "456 Main Street, Foodville", "Asian,Japanese,Korean,Thai", 4.2f, 9.0);
             if (asianRestaurant == null) return;
 
             // Create a second restaurant for owner2
-            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian", 4.9f, 6);
+            Restaurant restaurant2 = createRestaurant(ownerUser2.getId(), "Second Owner's Restaurant", "456 Restaurant St, Foodville", "East Asian", 4.9f, 6.0);
             if (restaurant2 == null) return;
 
             // Add the restaurants to the first owner's list
@@ -944,7 +944,7 @@ public class DataInitializer {
         return createRestaurant(userId, name, address, cuisineType, null, null);
     }
 
-    private Restaurant createRestaurant(Long userId, String name, String address, String cuisineType, Float averageRating, Integer trustScore) {
+    private Restaurant createRestaurant(Long userId, String name, String address, String cuisineType, Float averageRating, Double trustScore) {
         try {
             Restaurant restaurant = new Restaurant();
             restaurant.setName(name);

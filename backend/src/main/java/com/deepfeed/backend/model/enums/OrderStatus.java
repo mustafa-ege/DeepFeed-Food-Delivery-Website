@@ -10,5 +10,6 @@ public enum OrderStatus {
     ASSIGNED_TO_COURIER,// Courier has been assigned but not picked up yet
     PICKED_UP,          // Courier picked up the order
     DELIVERED,          // Delivered to the customer
-    CANCELLED           // Cancelled by customer or restaurant
+    CANCELLED,          // Cancelled by customer or restaurant
+    REFUNDED            // Order has been refunded to the customer
 }
