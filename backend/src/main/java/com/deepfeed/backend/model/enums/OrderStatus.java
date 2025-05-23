@@ -1,7 +1,7 @@
 package com.deepfeed.backend.model.enums;
 
 public enum OrderStatus {
-    PENDING, // Order placed by customer, not yet reviewed
+    PENDING, // Order placed by customer, not yet paid
     CONFIRMED,          // Accepted by the restaurant
     REJECTED,           // Rejected by the restaurant
     IN_PREPARATION,     // Restaurant is preparing the order

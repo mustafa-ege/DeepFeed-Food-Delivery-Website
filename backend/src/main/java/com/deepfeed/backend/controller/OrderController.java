@@ -27,6 +27,22 @@ public class OrderController {
     @Autowired
     private ReviewRepository reviewRepository;
 
+    @PostMapping("/place-paid")
+    public ResponseEntity<?> placePaidOrder(@RequestBody OrderConfirmationRequest request) {
+        try {
+            Order order = orderService.confirmPaidOrderFromCart(
+                    request.customerId,
+                    request.address,
+                    request.paymentIntentId
+            );
+            return ResponseEntity.ok(order);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    // For others that don't require payment logic
+    // Used in demo1 and demo2
     @PostMapping("/place")
     public ResponseEntity<Order> placeOrder(
             @RequestParam Long customerId,
@@ -116,17 +132,4 @@ public class OrderController {
             return ResponseEntity.internalServerError().build();
         }
     }
-
-    @PostMapping("/orders/confirm")
-    public ResponseEntity<?> confirmOrder(@RequestBody OrderConfirmationRequest request) {
-        try {
-            Order order = orderService.confirmOrderAfterPayment(request);
-            return ResponseEntity.ok(order);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
-    }
-
-
-
 }

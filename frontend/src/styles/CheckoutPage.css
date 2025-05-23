@@ -1,3 +1,4 @@
+/* Checkout step navigation bar */
 .checkout-steps {
     display: flex;
     justify-content: space-between;
@@ -24,6 +25,7 @@
     border-radius: 20px;
     border: 2px solid #e9ecef;
     color: #6c757d;
+    font-size: 0.95rem;
 }
 
 .step.active {
@@ -32,16 +34,19 @@
     font-weight: bold;
 }
 
+/* Payment form container */
 .payment-form {
     max-width: 600px;
     margin: 0 auto;
 }
 
+/* Card input styling */
 .card-details {
     background: #f8f9fa;
     padding: 1.5rem;
     border-radius: 8px;
     margin-bottom: 1.5rem;
+    border: 1px solid #dee2e6;
 }
 
 .card-icons {
@@ -61,6 +66,7 @@
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
+/* Form elements */
 .form-label {
     font-weight: 500;
     color: #495057;
@@ -75,10 +81,11 @@
     width: 100%;
     padding: 0.75rem;
     font-weight: 600;
+    font-size: 1rem;
 }
 
 .error-message {
     color: #dc3545;
     font-size: 0.875rem;
     margin-top: 0.25rem;
-} 
+}

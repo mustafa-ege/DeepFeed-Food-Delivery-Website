@@ -20,6 +20,7 @@ public class PaymentController {
 
     @Value("${stripe.secret.key}")
     private String stripeSecretKey;
+
     @PostConstruct
     public void init() {
         Stripe.apiKey = stripeSecretKey;
