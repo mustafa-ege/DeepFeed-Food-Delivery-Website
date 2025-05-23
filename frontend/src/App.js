@@ -44,6 +44,8 @@ import OrderManagement from './components/restaurant/OrderManagement';
 import CheckoutPage from './components/cart/CheckoutPage';
 import OrderHistory from './components/customer/OrderHistory';
 import OrderConfirmation from './components/cart/OrderConfirmation';
+import ForgotPassword from './components/auth/ForgotPassword';
+import ResetPassword from './components/auth/ResetPassword';
 
 function AppContent() {
     const { loading, hasRole } = useContext(AuthContext);
@@ -280,6 +282,10 @@ function AppContent() {
                       }
                 />
 
+
+                {/* Password Reset Routes */}
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
 
               </Routes>
             </main>

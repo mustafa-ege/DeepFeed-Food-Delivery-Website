@@ -9,6 +9,8 @@ import com.deepfeed.backend.model.enums.UserRole;
 import com.deepfeed.backend.model.dto.AuthRequest;
 import com.deepfeed.backend.model.dto.AuthResponse;
 import com.deepfeed.backend.model.dto.SignupRequest;
+import com.deepfeed.backend.model.dto.PasswordResetRequest;
+import com.deepfeed.backend.model.dto.PasswordResetConfirm;
 import com.deepfeed.backend.service.AuthService;
 import com.deepfeed.backend.service.CourierService;
 import com.deepfeed.backend.service.CustomerService;
@@ -20,6 +22,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -99,5 +103,26 @@ public class AuthController {
     @PostMapping("/login/default-courier")
     public ResponseEntity<AuthResponse> loginAsDefaultCourier() {
         return ResponseEntity.ok(authService.loginAsDefaultUser(UserRole.COURIER));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<AuthResponse> forgotPassword(@Valid @RequestBody PasswordResetRequest request) {
+        return ResponseEntity.ok(authService.initiatePasswordReset(request.getUsername(), request.getEmail()));
+    }
+
+    @GetMapping("/validate-reset-token/{token}")
+    public ResponseEntity<AuthResponse> validateResetToken(@PathVariable String token) {
+        return ResponseEntity.ok(authService.validateResetToken(token));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<AuthResponse> resetPassword(@Valid @RequestBody PasswordResetConfirm request) {
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            return ResponseEntity.badRequest().body(AuthResponse.builder()
+                    .success(false)
+                    .message("Passwords do not match")
+                    .build());
+        }
+        return ResponseEntity.ok(authService.resetPassword(request.getToken(), request.getNewPassword()));
     }
 } 

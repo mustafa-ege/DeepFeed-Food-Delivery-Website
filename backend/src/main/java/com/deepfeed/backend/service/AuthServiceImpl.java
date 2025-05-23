@@ -11,6 +11,14 @@ import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.mindrot.jbcrypt.BCrypt;
+import org.springframework.beans.factory.annotation.Value;
+import java.util.UUID;
+import java.util.List;
+import java.util.ArrayList;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.mail.MessagingException;
 
 import java.sql.Timestamp;
 import java.util.HashMap;
@@ -27,6 +35,14 @@ public class AuthServiceImpl implements AuthService {
     private final RestaurantOwnerRepository restaurantOwnerRepository;
     private final CourierRepository courierRepository;
     private final Map<UserRole, String> defaultUsernames = new HashMap<>();
+    private final EmailService emailService;
+    private final ObjectMapper objectMapper;
+    
+    @Value("${app.password-reset.token-expiry-hours:1}")
+    private int tokenExpiryHours;
+
+    @Value("${app.password-reset.max-attempts-per-hour:3}")
+    private int maxAttemptsPerHour;
     
     // Default default users
     {
@@ -50,8 +66,8 @@ public class AuthServiceImpl implements AuthService {
         
         User user = optionalUser.get();
         
-        // In a real app, you would use a password encoder
-        if (!Objects.equals(user.getPasswordHash(), request.getPassword())) {
+        // Verify password using BCrypt
+        if (!BCrypt.checkpw(request.getPassword(), user.getPasswordHash())) {
             return AuthResponse.builder()
                     .success(false)
                     .message("Invalid username or password")
@@ -212,7 +228,7 @@ public class AuthServiceImpl implements AuthService {
         user.setName(request.getName());
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
-        user.setPasswordHash(request.getPassword()); // In a real app, you would hash the password
+        user.setPasswordHash(BCrypt.hashpw(request.getPassword(), BCrypt.gensalt()));
         user.setRole(request.getRole());
         user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         
@@ -301,7 +317,8 @@ public class AuthServiceImpl implements AuthService {
         user.setName(defaultName);
         user.setUsername(defaultUsername);
         user.setEmail(defaultEmail);
-        user.setPasswordHash(defaultUsername + "123"); // Simple password for demo
+        // Hash the default password
+        user.setPasswordHash(BCrypt.hashpw(defaultUsername + "123", BCrypt.gensalt()));
         user.setRole(role);
         user.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         user.setApproved(true); // Default users are automatically approved
@@ -334,5 +351,162 @@ public class AuthServiceImpl implements AuthService {
         user.setApproved(false); // Ensure they're not approved until they provide info
         
         userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse initiatePasswordReset(String username, String email) {
+        Optional<User> optionalUser = userRepository.findByUsername(username);
+        
+        // Check if user exists with the given username
+        if (optionalUser.isEmpty()) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Username and email do not match.")
+                    .build();
+        }
+
+        User user = optionalUser.get();
+        
+        // Verify that the email matches the username
+        if (!user.getEmail().equalsIgnoreCase(email)) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Username and email do not match.")
+                    .build();
+        }
+
+        // Check rate limiting
+        if (user.getLastResetAttempt() != null) {
+            long hoursSinceLastAttempt = (System.currentTimeMillis() - user.getLastResetAttempt().getTime()) / (60 * 60 * 1000);
+            if (hoursSinceLastAttempt < 1 && user.getResetAttempts() >= maxAttemptsPerHour) {
+                return AuthResponse.builder()
+                        .success(false)
+                        .message("Too many reset attempts. Please try again later.")
+                        .build();
+            }
+        }
+
+        // Generate reset token
+        String resetToken = UUID.randomUUID().toString() + "_" + System.currentTimeMillis();
+        Timestamp expiryTime = new Timestamp(System.currentTimeMillis() + (tokenExpiryHours * 60 * 60 * 1000));
+
+        // Update user
+        user.setResetToken(resetToken);
+        user.setResetTokenExpiry(expiryTime);
+        user.setResetAttempts(user.getResetAttempts() + 1);
+        user.setLastResetAttempt(new Timestamp(System.currentTimeMillis()));
+        userRepository.save(user);
+
+        // Send email
+        try {
+            emailService.sendPasswordResetEmail(user.getEmail(), resetToken, user.getName());
+        } catch (MessagingException e) {
+            // Log the error but don't expose it to the user
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Failed to send reset email. Please try again later.")
+                    .build();
+        }
+
+        return AuthResponse.builder()
+                .success(true)
+                .message("Password reset instructions have been sent to your email.")
+                .build();
+    }
+
+    @Override
+    public AuthResponse validateResetToken(String token) {
+        Optional<User> optionalUser = userRepository.findByResetToken(token);
+        
+        if (optionalUser.isEmpty()) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Invalid or expired reset token.")
+                    .build();
+        }
+
+        User user = optionalUser.get();
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+        if (user.getResetTokenExpiry().before(now)) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Reset token has expired.")
+                    .build();
+        }
+
+        return AuthResponse.builder()
+                .success(true)
+                .message("Token is valid.")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse resetPassword(String token, String newPassword) {
+        Optional<User> optionalUser = userRepository.findByResetToken(token);
+        
+        if (optionalUser.isEmpty()) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Invalid or expired reset token.")
+                    .build();
+        }
+
+        User user = optionalUser.get();
+        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+        if (user.getResetTokenExpiry().before(now)) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("Reset token has expired.")
+                    .build();
+        }
+
+        // Check password history
+        try {
+            List<String> passwordHistory = user.getPasswordHistory() != null ?
+                    objectMapper.readValue(user.getPasswordHistory(), new TypeReference<List<String>>() {}) :
+                    new ArrayList<>();
+
+            // Check if new password matches any of the last 3 passwords
+            for (String oldHash : passwordHistory) {
+                if (BCrypt.checkpw(newPassword, oldHash)) {
+                    return AuthResponse.builder()
+                            .success(false)
+                            .message("New password cannot be the same as any of your last 3 passwords.")
+                            .build();
+                }
+            }
+
+            // Hash the new password
+            String hashedPassword = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+
+            // Update password history
+            passwordHistory.add(0, hashedPassword);
+            if (passwordHistory.size() > 3) {
+                passwordHistory = passwordHistory.subList(0, 3);
+            }
+
+            // Update user
+            user.setPasswordHash(hashedPassword);
+            user.setPasswordHistory(objectMapper.writeValueAsString(passwordHistory));
+            user.setLastPasswordReset(now);
+            user.setResetToken(null);
+            user.setResetTokenExpiry(null);
+            userRepository.save(user);
+
+            return AuthResponse.builder()
+                    .success(true)
+                    .message("Password has been reset successfully.")
+                    .build();
+
+        } catch (Exception e) {
+            return AuthResponse.builder()
+                    .success(false)
+                    .message("An error occurred while resetting your password. Please try again.")
+                    .build();
+        }
     }
 } 
