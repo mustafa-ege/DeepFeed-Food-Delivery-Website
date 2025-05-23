@@ -31,9 +31,14 @@
     align-items: center;
     justify-content: center;
     padding: 0.5rem 1rem;
-    font-weight: 500;
+    font-weight: 700 !important;
     border-radius: 4px;
     text-transform: capitalize;
+    gap: 6px;
+}
+
+.status-badge i {
+    font-size: 0.9em;
 }
 
 /* Actions column styles */
@@ -59,69 +64,69 @@
 
 /* Custom badge colors for different statuses */
 .status-badge.badge-pending {
-    background-color: white !important;
-    color: #2c3e50 !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #D7816A !important;
+    border: 1px solid #D7816A !important;
 }
 
 .status-badge.badge-confirmed {
-    background-color: #568EA3 !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #568EA3 !important;
+    border: 1px solid #568EA3 !important;
 }
 
 .status-badge.badge-in-preparation {
-    background-color: #F7AF9D !important;
-    color: #2c3e50 !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #43291F !important;
+    border: 1px solid #43291F !important;
 }
 
 .status-badge.badge-ready-for-pickup {
-    background-color: #A2E3C4 !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #355e00 !important;
+    border: 1px solid #355e00 !important;
 }
 
 .status-badge.badge-delayed {
-    background-color: #F7AF9D !important;
-    color: #2c3e50 !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #750000 !important;
+    border: 1px solid #750000 !important;
 }
 
 .status-badge.badge-assigned {
-    background-color: #568EA3 !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #197278 !important;
+    border: 1px solid #197278 !important;
 }
 
 .status-badge.badge-picked-up {
-    background-color: #4F5D2F !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #197278 !important;
+    border: 1px solid #197278 !important;
 }
 
 .status-badge.badge-delivered {
-    background-color: #4F5D2F !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #306B34 !important;
+    border: 1px solid #306B34 !important;
 }
 
 .status-badge.badge-cancelled {
-    background-color: #C44536 !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #C44536 !important;
+    border: 1px solid #C44536 !important;
 }
 
 .status-badge.badge-rejected {
-    background-color: #d32f2f !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #d32f2f !important;
+    border: 1px solid #d32f2f !important;
 }
 
 .status-badge.badge-refunded {
-    background-color: #607D8B !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #607D8B !important;
+    border: 1px solid #607D8B !important;
 }
 
 .review-actions {
@@ -171,9 +176,9 @@ tr.new-order {
 
 /* Rate Courier button styles */
 .action-button.variant-info {
-    background-color: #568EA3 !important;
-    color: white !important;
-    border: none !important;
+    background-color: transparent !important;
+    color: #C44536 !important;
+    border: 1px solid #C44536 !important;
 }
 
 .action-button.variant-info:hover {

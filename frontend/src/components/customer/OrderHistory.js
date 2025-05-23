@@ -3,7 +3,7 @@ import { Container, Card, Table, Badge, Spinner, Alert, Button, Modal } from 're
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
 import ReviewForm from './ReviewForm';
-import { FaStar, FaEdit, FaUtensils, FaMotorcycle, FaClock, FaMoneyBillWave, FaExclamationTriangle } from 'react-icons/fa';
+import { FaStar, FaEdit, FaUtensils, FaMotorcycle, FaClock, FaMoneyBillWave, FaExclamationTriangle, FaTimes, FaUtensils as FaCooking, FaCheck } from 'react-icons/fa';
 import { useSettings } from '../../context/SettingsContext';
 import { canRequestRefund, canLeaveRating } from '../../utils/timeUtils';
 import './OrderHistory.css';
@@ -232,6 +232,24 @@ const OrderHistory = () => {
         }
     };
 
+    // Get icon for status badge
+    const getStatusIcon = (status) => {
+        switch (status) {
+            case 'PENDING': return <FaClock />;
+            case 'CONFIRMED': return <FaCheck />;
+            case 'REJECTED': return <FaTimes />;
+            case 'IN_PREPARATION': return <FaCooking />;
+            case 'READY_FOR_PICKUP': return <FaMotorcycle />;
+            case 'DELAYED': return <FaClock />;
+            case 'ASSIGNED_TO_COURIER': return <FaMotorcycle />;
+            case 'PICKED_UP': return <FaMotorcycle />;
+            case 'DELIVERED': return <FaUtensils />;
+            case 'CANCELLED': return <FaTimes />;
+            case 'REFUNDED': return <FaMoneyBillWave />;
+            default: return null;
+        }
+    };
+
     // Calculate time in current status phase
     const getStatusPhaseTime = (order) => {
         // Different status types use different timestamp references
@@ -420,7 +438,8 @@ const OrderHistory = () => {
                                         <Badge 
                                             className={`px-3 py-2 status-badge ${getStatusBadgeClass(order.orderStatus)}`}
                                         >
-                                            {order.orderStatus === 'READY_FOR_PICKUP' ? 'Being Delivered' : order.orderStatus}
+                                            {getStatusIcon(order.orderStatus)}
+                                            {order.orderStatus === 'READY_FOR_PICKUP' ? 'BEING DELIVERED' : order.orderStatus}
                                         </Badge>
                                     </div>
                                     

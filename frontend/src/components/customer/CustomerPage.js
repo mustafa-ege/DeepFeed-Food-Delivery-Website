@@ -252,25 +252,6 @@ const CustomerPage = () => {
                                                 <strong>Date:</strong> {new Date(order.placedAt).toLocaleString()}<br />
                                                 <strong>Total:</strong> ${order.totalAmount.toFixed(2)}
                                             </Card.Text>
-                                            <div className="d-flex justify-content-between align-items-center">
-                                                <Button 
-                                                    variant="outline-primary"
-                                                    onClick={() => navigate(`/order-history/${order.orderId}`)}
-                                                >
-                                                    View Details
-                                                </Button>
-                                                {order.orderStatus === 'DELIVERED' && (
-                                                    <div className="d-flex gap-2">
-                                                        <Button 
-                                                            variant="outline-success"
-                                                            onClick={() => navigate(`/order-history/${order.orderId}/review`)}
-                                                        >
-                                                            <FontAwesomeIcon icon={faStar} className="me-1" />
-                                                            Review
-                                                        </Button>
-                                                    </div>
-                                                )}
-                                            </div>
                                         </Card.Body>
                                     </Card>
                                 </Col>
