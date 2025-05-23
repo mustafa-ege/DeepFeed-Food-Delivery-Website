@@ -121,6 +121,14 @@ const Header = () => {
                           Order Food
                         </Link>
                         <Link
+                          to="/customer-page"
+                          className={`nav-link ${
+                              location.pathname === '/customer-page' ? 'active' : ''
+                          }`}
+                        >
+                          My Profile
+                        </Link>
+                        <Link
                           to="/order-history"
                           className={`nav-link ${
                               location.pathname === '/order-history' ? 'active' : ''

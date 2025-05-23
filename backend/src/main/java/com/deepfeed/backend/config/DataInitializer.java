@@ -232,6 +232,11 @@ public class DataInitializer {
             // Add the second restaurant to owner2's list
             addRestaurantToOwner(owner2, restaurant2.getId());
 
+            // Add favorite restaurants for the default customer
+            customer.getFavoriteRestaurants().add(asianRestaurant);
+            customer.getFavoriteRestaurants().add(restaurant);
+            customerRepository.save(customer);
+
             // Create Categories for the first restaurant
             System.out.println("Creating categories for first restaurant...");
             Category burgers = createCategory("Burgers", "Delicious burger options", 1, restaurant.getId());

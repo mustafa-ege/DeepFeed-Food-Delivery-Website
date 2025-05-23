@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Data
@@ -27,4 +29,12 @@ public class Customer {
     
     // Phone number for contact
     private String phoneNumber;
+
+    @ManyToMany
+    @JoinTable(
+        name = "customer_favorite_restaurants",
+        joinColumns = @JoinColumn(name = "customer_id"),
+        inverseJoinColumns = @JoinColumn(name = "restaurant_id")
+    )
+    private Set<Restaurant> favoriteRestaurants = new HashSet<>();
 }

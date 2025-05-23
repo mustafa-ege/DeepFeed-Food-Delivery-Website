@@ -32,6 +32,7 @@ import Settings from './components/admin/Settings';
 import RestaurantReviewsManagement from './components/restaurant/RestaurantReviewsManagement';
 import CourierReviewsManagement from './components/courier/CourierReviewsManagement';
 import CourierProfile from './components/courier/CourierProfile';
+import CustomerPage from './components/customer/CustomerPage';
 
 // Pages / Views
 import UseCaseSelection from './components/UseCaseSelection';
@@ -66,6 +67,13 @@ function AppContent() {
       <CartProvider>
         <Router>
           <div className="app">
+            {/* Background Bubbles */}
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+            <div className="bubble"></div>
+            
             <Header />
             <main className="app-content">
               <Routes>
@@ -269,6 +277,16 @@ function AppContent() {
                               allowedRoles={['CUSTOMER']}
                           />
                       }
+                />
+
+                <Route
+                    path="/customer-page"
+                    element={
+                        <ProtectedRoute
+                            element={<CustomerPage />}
+                            allowedRoles={['CUSTOMER']}
+                        />
+                    }
                 />
 
                 {/* Password Reset Routes */}

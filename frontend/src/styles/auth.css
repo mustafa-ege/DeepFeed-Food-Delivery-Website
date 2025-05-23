@@ -129,15 +129,15 @@
   border-radius: 7px;
   transition: var(--transition);
   font-size: 0.98rem;
-  border: 1.5px solid var(--primary-color);
-  color: var(--primary-color);
+  border: 1.5px solid #4F5D2F !important;
+  color: #4F5D2F !important;
   background: #f8faf7;
 }
 
 .default-login-btn:hover, .default-login-btn:focus {
-  background: var(--primary-color);
-  color: #fff;
-  border-color: var(--primary-hover);
+  background: #4F5D2F !important;
+  color: #fff !important;
+  border-color: #4F5D2F !important;
 }
 
 .default-login-btn:not(:first-child) {
@@ -145,9 +145,9 @@
 }
 
 .default-login-btn.active, .default-login-btn:active {
-  background: var(--primary-hover);
-  color: #fff;
-  border-color: var(--primary-hover);
+  background: #4F5D2F !important;
+  color: #fff !important;
+  border-color: #4F5D2F !important;
 }
 
 .auth-link {
