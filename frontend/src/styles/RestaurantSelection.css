@@ -173,29 +173,50 @@
     .restaurant-card {
         transition: transform 0.2s ease-in-out;
         cursor: pointer;
+        background-color: #ffffff;
+        border: 1px solid #e9ecef;
 
         .card-title {
-            color: #2c3e50; /* Dark slate gray color for restaurant names */
+            color: #212529;
             font-weight: 600;
             margin-bottom: 0.5rem;
         }
 
-        /* Rest of existing styles */
-        .dietary-tag.bg-pink {
-            background-color: #ff69b4 !important;
-            color: white;
+        .restaurant-description {
+            color: #495057;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
-        .dietary-tag.bg-info {
-            background-color: #17a2b8 !important;
-            color: white;
+        .restaurant-address {
+            color: #495057;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
         }
 
-        .dietary-tag.bg-primary {
-            background-color: #0d6efd !important;
-            opacity: 0.85;
-            color: white;
+        .cuisine-tag {
+            background-color: #f8f9fa;
+            color: #495057;
+            padding: 0.25rem 0.65rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: inline-block;
         }
+
+        .card-footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e9ecef;
+        }
+    }
+
+    .restaurant-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
     }
 }
 
